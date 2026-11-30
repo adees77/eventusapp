@@ -11,7 +11,7 @@
  * the lead (headline, phone) travels farther than support, exits short and simultaneous,
  * prefers-reduced-motion shows every end state at once and keeps the phone upright.
  */
-import { ArrowDown, ArrowUp, BriefcaseBusiness, UsersRound } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import {
   AnimatePresence,
   motion,
@@ -22,20 +22,14 @@ import {
   useTransform,
   type MotionValue,
 } from "motion/react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Logo } from "@/components/brand/logo";
-import { LinkButton } from "@/components/ui/link-button";
 import { track } from "@/lib/analytics";
 import type { StoryPage } from "@/lib/analytics/events";
-import { useAuth } from "@/lib/auth/store";
 import { useShowcase } from "@/lib/data/views/landing";
 import type { CategoryId } from "@/lib/data/types";
-import { LOCALES, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { routes } from "@/lib/routes";
-import { brand } from "@/config/brand";
+import { SiteTopBar } from "./site-top-bar";
 import { EASE, StoryCtx, type Side } from "./story-kit";
 
 const PHONE_W = 290;
@@ -123,7 +117,7 @@ export function StoryStage<T extends number>({
             cur.dark ? "text-white" : "text-foreground",
           )}
         >
-          <TopBar dark={cur.dark} startHref={startHref} onStart={() => track("landing_cta_clicked", { page, cta: "top_start", scene: scene + 1 })} />
+          <SiteTopBar dark={cur.dark} startHref={startHref} onStart={() => track("landing_cta_clicked", { page, cta: "top_start", scene: scene + 1 })} />
           {/* phones: the second row belongs to the «clients | vendors» switch, so the game bar starts at md */}
           {hud && <div className="absolute inset-x-0 top-20 z-10 max-md:hidden">{hud(scene, cur.dark)}</div>}
 
@@ -207,80 +201,6 @@ function FloatLayer({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-function TopBar({ dark, startHref, onStart }: { dark: boolean; startHref: string; onStart: () => void }) {
-  const { t, locale, setLocale } = useI18n();
-  const pathname = usePathname();
-  // «/» sends a signed-in visitor to their home, so with an account the landing lives at /landing
-  const signedIn = !!useAuth((s) => s.userId);
-  const home = signedIn ? routes.landing : routes.home;
-  const tabs = [
-    { href: home, label: t("landing.navClients"), icon: UsersRound },
-    { href: routes.forVendors, label: t("landing.navVendors"), icon: BriefcaseBusiness },
-  ] as const;
-  const on = dark ? "bg-white/15" : "bg-foreground/[0.07]";
-  return (
-    <header className="container-app absolute inset-x-0 top-0 z-20 flex h-16 items-center gap-2 md:h-20 md:gap-3">
-      <Link href={home} aria-label={brand.name} className={cn("shrink-0 whitespace-nowrap", dark && "[&_*]:!text-white")}>
-        <Logo />
-      </Link>
-      {/* «for clients | I'm a vendor» — the switch between the two stories, centred so vendors find their way at once */}
-      <nav
-        aria-label={t("landing.navLabel")}
-        className={cn(
-          "flex items-center gap-0.5 rounded-full p-1 text-xs backdrop-blur-md sm:text-sm",
-          // phones: its own centred row under the logo; md: in the bar; lg: dead centre of the bar
-          "max-md:absolute max-md:top-full max-md:left-1/2 max-md:-translate-x-1/2 md:mx-auto lg:absolute lg:top-1/2 lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2",
-          dark ? "bg-white/10" : "bg-white/75",
-        )}
-      >
-        {tabs.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href || (href === home && pathname === routes.home);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "flex h-8 items-center gap-1.5 rounded-full px-3 font-medium whitespace-nowrap transition-colors sm:h-9 sm:px-4",
-                active ? "bg-ink text-white" : "opacity-75 hover:opacity-100",
-              )}
-            >
-              <Icon className={cn("size-3.5 max-sm:hidden", active && "text-sun")} />
-              {label}
-            </Link>
-          );
-        })}
-      </nav>
-      <div className="ml-auto flex shrink-0 items-center gap-1.5 md:ml-0 lg:ml-auto">
-        <div className="hidden gap-0.5 lg:flex">
-          {LOCALES.map((x) => (
-            <button
-              key={x}
-              type="button"
-              onClick={() => setLocale(x)}
-              aria-pressed={x === locale}
-              className={cn("h-8 rounded-full px-2.5 text-xs uppercase transition-colors", x === locale ? on : "opacity-60 hover:opacity-100")}
-            >
-              {x}
-            </button>
-          ))}
-        </div>
-        <Link href={routes.blog} className="hidden h-9 items-center px-3 text-sm opacity-75 transition-opacity hover:opacity-100 md:flex">
-          {t("landing.navBlog")}
-        </Link>
-        {!signedIn && (
-          <Link href={routes.welcome} className="hidden h-9 items-center px-3 text-sm opacity-75 transition-opacity hover:opacity-100 md:flex">
-            {t("landing.signIn")}
-          </Link>
-        )}
-        {/* with an account /welcome forwards to the app's home */}
-        <LinkButton href={signedIn ? routes.welcome : startHref} variant="sun" className="h-9 px-3.5 sm:px-4" onClick={onStart}>
-          {t(signedIn ? "landing.openApp" : "landing.start")}
-        </LinkButton>
-      </div>
-    </header>
-  );
-}
 
 function Copy({ def, dark }: { def: CopyDef; dark: boolean }) {
   const reduce = !!useReducedMotion();

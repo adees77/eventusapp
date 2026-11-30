@@ -5,15 +5,13 @@
  * of contents on desktop, and the sections. Placeholders in the text are filled from config/legal.ts and
  * the platform settings, so the numbers always match how the product works.
  */
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { Logo } from "@/components/brand/logo";
 import { Footer } from "@/components/landing/footer";
+import { SiteTopBar } from "@/components/landing/site-top-bar";
 import { usePlatformSettings } from "@/lib/data/views/catalog";
 import type { LText } from "@/lib/data/types";
 import { useI18n } from "@/lib/i18n";
 import type { LegalDoc } from "@/lib/legal/types";
-import { routes } from "@/lib/routes";
 import { brand } from "@/config/brand";
 import { legal } from "@/config/legal";
 
@@ -34,22 +32,9 @@ export function LegalPage({ doc, extra }: { doc: LegalDoc; extra?: Partial<Recor
   return (
     <div className="min-h-dvh bg-background">
       <div className="p-2 md:p-3">
-        <header className="surface-ink rounded-[28px] pb-10 md:rounded-[36px] md:pb-14">
-          <div className="container-app flex h-16 items-center gap-3 md:h-20">
-            <Link href={routes.home} aria-label={brand.name} className="shrink-0 whitespace-nowrap [&_*]:!text-white">
-              <Logo />
-            </Link>
-            <nav className="ml-auto hidden items-center gap-1 text-sm sm:flex">
-              {[
-                [routes.privacy, t("landing.footPrivacy")],
-                [routes.terms, t("landing.footTerms")],
-              ].map(([href, label]) => (
-                <Link key={href} href={href} className="rounded-full px-3 py-1.5 text-white/70 transition-colors hover:bg-white/10 hover:text-white">
-                  {label}
-                </Link>
-              ))}
-            </nav>
-          </div>
+        <header className="surface-ink overflow-hidden rounded-[28px] pb-10 md:rounded-[36px] md:pb-14">
+          {/* on phones the switch drops to its own row under the logo — leave room for it */}
+          <SiteTopBar dark className="relative max-md:mb-12" />
           <div className="container-app mt-8 md:mt-14">
             <h1 className="display max-w-3xl text-[32px] break-words hyphens-auto md:text-6xl">{fill(doc.title)}</h1>
             <p className="mt-3 text-sm text-white/55">
