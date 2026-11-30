@@ -23,6 +23,9 @@ export const routes = {
   forVendors: "/for-vendors",
   privacy: "/privacy",
   terms: "/terms",
+  /** Public blog: articles about weddings, toys and celebrations */
+  blog: "/blog",
+  article: (slug: string) => `/blog/${slug}`,
   /** Where Google sign-in (Supabase OAuth) returns */
   authCallback: "/auth/callback",
   onboarding: "/onboarding",

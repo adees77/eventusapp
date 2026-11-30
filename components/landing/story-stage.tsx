@@ -265,6 +265,9 @@ function TopBar({ dark, startHref, onStart }: { dark: boolean; startHref: string
             </button>
           ))}
         </div>
+        <Link href={routes.blog} className="hidden h-9 items-center px-3 text-sm opacity-75 transition-opacity hover:opacity-100 md:flex">
+          {t("landing.navBlog")}
+        </Link>
         {!signedIn && (
           <Link href={routes.welcome} className="hidden h-9 items-center px-3 text-sm opacity-75 transition-opacity hover:opacity-100 md:flex">
             {t("landing.signIn")}

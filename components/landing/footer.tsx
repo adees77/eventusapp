@@ -37,6 +37,7 @@ export function Footer() {
               {[
                 ["#story", t("landing.navHow")],
                 [routes.forVendors, t("landing.navVendors")],
+                [routes.blog, t("landing.navBlog")],
               ].map(([href, label]) => (
                 <li key={href}>
                   <a href={href} className="hover:text-white">

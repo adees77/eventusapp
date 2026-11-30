@@ -15,9 +15,9 @@ import { HOME_BY_ROLE } from "./nav-items";
 import { routes } from "@/lib/routes";
 
 /** Pages that render without the app chrome */
-const BARE = [routes.landing, routes.adminLogin, routes.welcome, routes.onboarding, routes.authCallback, routes.forVendors, routes.privacy, routes.terms];
+const BARE = [routes.landing, routes.adminLogin, routes.welcome, routes.onboarding, routes.authCallback, routes.forVendors, routes.privacy, routes.terms, routes.blog];
 /** Pages open without an account (guest invitation links, the vendors' landing, the feed and vendor profiles) */
-const PUBLIC = [routes.landing, routes.feed, routes.welcome, routes.publicInvitationPrefix, routes.authCallback, routes.forVendors, routes.privacy, routes.terms];
+const PUBLIC = [routes.landing, routes.feed, routes.welcome, routes.publicInvitationPrefix, routes.authCallback, routes.forVendors, routes.privacy, routes.terms, routes.blog];
 
 /** Open to guests on these exact paths only (the invitations example, the «Profile» tab, the admin entrance) */
 const PUBLIC_EXACT: string[] = [routes.invitations, routes.me, routes.adminLogin];

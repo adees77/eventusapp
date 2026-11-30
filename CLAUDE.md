@@ -16,6 +16,7 @@
 ```
 app/                 маршруты (client components; данные — только через хуки lib/data/views, запись — lib/data/actions)
   page.tsx           лендинг клиента = Story (9 сцен, `landing.story*`) + Footer; landing/ — тот же лендинг, доступный и с аккаунтом («/» уводит вошедших домой)   for-vendors/ — лендинг исполнителя (VendorStory, 7 сцен-игра, `landing.v*`)
+  blog/, blog/[slug]  публичный блог (статьи `lib/blog/articles-{a,b}.ts` как `{ru,en}`, рубрики `BLOG_CATEGORIES`, строки `blog.*`; рамка `components/blog/blog-shell`, на лендинге — блок «Из блога» `blog-teaser`)
   privacy/, terms/   юр. документы (тексты — `lib/legal/{privacy,terms}.ts` как `{ru,en}`, реквизиты — `config/legal.ts`, числа — из settings); публичные, без оболочки
   assistant/         чат с ИИ (вендоров редиректит в /vendor; `?q=` — новый чат с запросом; открытый тред помнится per user — `chat-store.active`)
   vendors/           лента-соцсеть + [slug] профиль (шапка; вкладки — components/vendor-profile/*)   book/[offerId], checkout/[bookingId]

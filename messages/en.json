@@ -1527,7 +1527,8 @@
     "guestFeedBtn": "Browse the feed",
     "backToLanding": "To the home page",
     "aboutService": "About EVENTUS",
-    "openApp": "Open the app"
+    "openApp": "Open the app",
+    "navBlog": "Blog"
   },
   "notif": {
     "title": "Notifications",
@@ -1753,5 +1754,32 @@
     "agreeTerms": "Terms of Use",
     "agreeAnd": "and",
     "agreePrivacy": "Privacy Policy"
+  },
+  "blog": {
+    "title": "Blog",
+    "kicker": "EVENTUS AI blog",
+    "heading": "All about toys, weddings and celebrations",
+    "intro": "Checklists, traditions, budgets and tips on choosing vendors. Written for anyone planning a celebration in Bishkek.",
+    "all": "All",
+    "cat": {
+      "planning": "Planning",
+      "budget": "Budget",
+      "traditions": "Traditions",
+      "vendors": "Vendors",
+      "guests": "Guests",
+      "ideas": "Ideas"
+    },
+    "minutes": "{n} min read",
+    "read": "Read",
+    "back": "All articles",
+    "contents": "In this article",
+    "related": "Read next",
+    "ctaTitle": "We’ll find vendors for your date",
+    "ctaText": "Tell the assistant about your celebration — it shows who is free and helps you book.",
+    "ctaBtn": "Start planning",
+    "fromBlog": "From the blog",
+    "fromBlogText": "Tips and checklists for planning your celebration",
+    "allArticles": "All articles",
+    "notFound": "Article not found"
   }
 }

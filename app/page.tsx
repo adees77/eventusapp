@@ -1,5 +1,6 @@
 "use client";
 
+import { BlogTeaser } from "@/components/blog/blog-teaser";
 import { Footer } from "@/components/landing/footer";
 import { Story } from "@/components/landing/story";
 
@@ -8,6 +9,7 @@ export default function Landing() {
   return (
     <div className="min-h-dvh bg-background">
       <Story />
+      <BlogTeaser />
       <Footer />
     </div>
   );
