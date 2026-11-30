@@ -1528,7 +1528,8 @@
     "backToLanding": "To the home page",
     "aboutService": "About EVENTUS",
     "openApp": "Open the app",
-    "navBlog": "Blog"
+    "navBlog": "Blog",
+    "navDocs": "Documents"
   },
   "notif": {
     "title": "Notifications",

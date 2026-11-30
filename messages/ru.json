@@ -1528,7 +1528,8 @@
     "backToLanding": "На главную страницу",
     "aboutService": "О сервисе EVENTUS",
     "openApp": "Открыть приложение",
-    "navBlog": "Блог"
+    "navBlog": "Блог",
+    "navDocs": "Документы"
   },
   "notif": {
     "title": "Уведомления",
