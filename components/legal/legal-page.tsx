@@ -34,7 +34,7 @@ export function LegalPage({ doc, extra }: { doc: LegalDoc; extra?: Partial<Recor
       <div className="p-2 md:p-3">
         <header className="surface-ink overflow-hidden rounded-[28px] pb-10 md:rounded-[36px] md:pb-14">
           {/* on phones the switch drops to its own row under the logo — leave room for it */}
-          <SiteTopBar dark className="relative max-md:mb-12" />
+          <SiteTopBar dark className="relative mb-12" />
           <div className="container-app mt-8 md:mt-14">
             <h1 className="display max-w-3xl text-[32px] break-words hyphens-auto md:text-6xl">{fill(doc.title)}</h1>
             <p className="mt-3 text-sm text-white/55">

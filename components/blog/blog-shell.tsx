@@ -15,7 +15,7 @@ export function BlogShell({ hero, children, heroClassName }: { hero: ReactNode; 
       <div className="p-2 md:p-3">
         <header className={cn("surface-ink overflow-hidden rounded-[28px] pb-10 md:rounded-[36px] md:pb-14", heroClassName)}>
           {/* on phones the switch drops to its own row under the logo — leave room for it */}
-          <SiteTopBar dark className="relative max-md:mb-12" />
+          <SiteTopBar dark className="relative mb-12" />
           {hero}
         </header>
       </div>

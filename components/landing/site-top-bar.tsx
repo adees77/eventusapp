@@ -2,9 +2,9 @@
 
 /**
  * The landing top bar, shared by both stories, the blog and the legal pages: logo and plain links
- * (blog, privacy, terms) on the left; on the right the «for clients | I'm a vendor» switch next to
- * language, sign-in and the main CTA. On phones and tablets the switch gets its own row under the logo;
- * the links live in the footer there.
+ * (blog, privacy, terms) on the left, language, sign-in and the main CTA on the right. The «for clients |
+ * I'm a vendor» switch hangs centred just under the bar on every screen; on phones and tablets the links
+ * live in the footer.
  */
 import { BriefcaseBusiness, UsersRound } from "lucide-react";
 import Link from "next/link";
@@ -45,7 +45,7 @@ export function SiteTopBar({
   ];
   const on = dark ? "bg-white/15" : "bg-foreground/[0.07]";
   return (
-    <header className={cn("container-app z-20 flex h-16 items-center gap-2 md:h-20 md:gap-3", className)}>
+    <header className={cn("container-app relative z-20 flex h-16 items-center gap-2 md:h-20 md:gap-3", className)}>
       <Link href={home} aria-label={brand.name} className={cn("shrink-0 whitespace-nowrap", dark && "[&_*]:!text-white")}>
         <Logo />
       </Link>
@@ -62,12 +62,11 @@ export function SiteTopBar({
         ))}
       </nav>
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
-        {/* «for clients | I'm a vendor» — which story to read; phones and tablets: its own row under the logo */}
+        {/* «for clients | I'm a vendor» — which story to read; centred under the bar */}
         <nav
           aria-label={t("landing.navLabel")}
           className={cn(
-            "flex items-center gap-0.5 rounded-full p-1 text-xs backdrop-blur-md sm:text-sm",
-            "max-lg:absolute max-lg:top-full max-lg:left-1/2 max-lg:-translate-x-1/2 lg:mr-1",
+            "absolute top-full left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full p-1 text-sm backdrop-blur-md md:-mt-1 md:text-[15px]",
             dark ? "bg-ink/75" : "bg-white/75",
           )}
         >
@@ -77,11 +76,11 @@ export function SiteTopBar({
               href={href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex h-8 items-center gap-1.5 rounded-full px-3 font-medium whitespace-nowrap transition-colors sm:h-9 sm:px-4",
+                "flex h-9 items-center gap-1.5 rounded-full px-3.5 font-medium whitespace-nowrap transition-colors md:h-10 md:px-5",
                 active ? (dark ? "bg-white/15 text-white" : "bg-ink text-white") : "opacity-75 hover:opacity-100",
               )}
             >
-              <Icon className={cn("size-3.5 max-sm:hidden", active && "text-sun")} />
+              <Icon className={cn("size-4 max-sm:hidden", active && "text-sun")} />
               {label}
             </Link>
           ))}
