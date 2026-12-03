@@ -1,5 +1,4 @@
-import { cookies } from "next/headers";
-import { adminCookieName, verifyAdminSession } from "@/lib/admin/session";
+import { adminJson as json, adminRpc, hasAdminSession } from "@/lib/admin/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,26 +23,11 @@ type ProfileRow = {
   created_at: string | null;
 };
 
-const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
-
 export async function GET(req: Request) {
-  const secure = new URL(req.url).protocol === "https:";
-  const store = await cookies();
-  if (!(await verifyAdminSession(store.get(adminCookieName(secure))?.value))) return json({ error: "unauthorized" }, 401);
-
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  const secret = process.env.ADMIN_DB_SECRET;
-  if (!url || !key || !secret) return json({ error: "not_configured" }, 503);
-
-  const res = await fetch(`${url}/rest/v1/rpc/admin_panel_profiles`, {
-    method: "POST",
-    headers: { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json" },
-    body: JSON.stringify({ p_secret: secret }),
-    cache: "no-store",
-  });
-  if (!res.ok) return json({ error: "upstream" }, 502);
-  const rows = (await res.json()) as ProfileRow[];
+  if (!(await hasAdminSession(req))) return json({ error: "unauthorized" }, 401);
+  const res = await adminRpc<ProfileRow[]>("admin_panel_profiles");
+  if (!res.ok) return json({ error: res.status === 503 ? "not_configured" : "upstream" }, res.status);
+  const rows = res.data;
   const users = rows.map((r) => ({
     id: r.id,
     role: r.role,

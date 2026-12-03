@@ -20,9 +20,11 @@ export interface LiveUser {
   provider: "google" | "email";
   /** profiles.role = 'admin' (set by hand in the database) */
   isAdmin: boolean;
+  /** profiles.blocked — set from the admin panel; such an account is signed out at once */
+  blocked: boolean;
 }
 
-export type AuthFailure = "rateLimited" | "invalidEmail" | "providerDisabled" | "network" | "unknown";
+export type AuthFailure = "blocked" | "rateLimited" | "invalidEmail" | "providerDisabled" | "network" | "unknown";
 
 export class LiveAuthError extends Error {
   constructor(public reason: AuthFailure, message?: string) {
@@ -33,6 +35,7 @@ export class LiveAuthError extends Error {
 
 function failure(error: { code?: string; status?: number; message?: string }): LiveAuthError {
   const code = error.code ?? "";
+  if (code === "user_banned" || /banned/i.test(error.message ?? "")) return new LiveAuthError("blocked", error.message);
   if (code.includes("rate_limit") || error.status === 429) return new LiveAuthError("rateLimited", error.message);
   if (code === "email_address_invalid" || code === "validation_failed") return new LiveAuthError("invalidEmail", error.message);
   if (code === "provider_disabled" || code === "otp_disabled" || /not enabled/i.test(error.message ?? "")) return new LiveAuthError("providerDisabled", error.message);
@@ -41,7 +44,7 @@ function failure(error: { code?: string; status?: number; message?: string }): L
 }
 
 async function toLiveUser(user: SupabaseUser): Promise<LiveUser> {
-  const { data: profile } = await supabase().from("profiles").select("name, role").eq("id", user.id).maybeSingle();
+  const { data: profile } = await supabase().from("profiles").select("name, role, blocked").eq("id", user.id).maybeSingle();
   const meta = user.user_metadata ?? {};
   return {
     id: user.id,
@@ -49,6 +52,7 @@ async function toLiveUser(user: SupabaseUser): Promise<LiveUser> {
     name: profile?.name || String(meta.full_name ?? meta.name ?? ""),
     provider: user.app_metadata?.provider === "google" ? "google" : "email",
     isAdmin: profile?.role === "admin",
+    blocked: profile?.blocked === true,
   };
 }
 
@@ -62,6 +66,7 @@ export async function sendEmailCode(email: string): Promise<void> {
 export async function verifyEmailCode(email: string, token: string): Promise<LiveUser | "wrong"> {
   const { data, error } = await supabase().auth.verifyOtp({ email, token, type: "email" });
   if (error) {
+    if (error.code === "user_banned" || /banned/i.test(error.message ?? "")) throw failure(error);
     if (error.code === "otp_expired" || error.status === 403 || error.status === 400) return "wrong";
     throw failure(error);
   }

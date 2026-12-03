@@ -494,11 +494,13 @@
     "callbackTitle": "Signing you in",
     "callbackFailed": "Google sign-in didn't work. Try again or sign in with email",
     "err": {
+      "blocked": "This account has been blocked by the administration. If this is a mistake, contact support",
       "rateLimited": "Too many emails in a row. Wait a minute and try again",
       "invalidEmail": "This email address can't be used",
       "providerDisabled": "This sign-in method isn't enabled yet",
       "network": "Can't reach the server. Check your connection"
     },
+    "blockedTitle": "Account blocked",
     "codeExpired": "The code has expired. Request a new one",
     "codeLocked": "Too many attempts. Request a new code",
     "resend": "Send the code again",

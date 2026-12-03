@@ -21,7 +21,7 @@ import { OTP_MAX_ATTEMPTS } from "../otp";
 import { useAuth } from "../store";
 
 const ID = "6f1c2a3e-0000-4000-8000-000000000001";
-const liveUser = (over = {}) => ({ id: ID, email: "aigerim@example.kg", name: "Айгерим", provider: "email" as const, isAdmin: false, ...over });
+const liveUser = (over = {}) => ({ id: ID, email: "aigerim@example.kg", name: "Айгерим", provider: "email" as const, isAdmin: false, blocked: false, ...over });
 
 describe("real accounts (Supabase Auth)", () => {
   beforeEach(() => {
@@ -66,6 +66,20 @@ describe("real accounts (Supabase Auth)", () => {
 
 describe("the admin role comes only from the server profile", () => {
   beforeEach(() => useAuth.getState().signOut());
+
+  it("a blocked account is refused and its Supabase session ends", async () => {
+    await expect(useAuth.getState().completeLiveSignIn(liveUser({ blocked: true }))).rejects.toThrow();
+    expect(useAuth.getState().userId).toBeNull();
+    expect(useAuth.getState().blockedNotice).toBe(true);
+    expect(live.signOutLive).toHaveBeenCalled();
+  });
+
+  it("a signed-in account that gets blocked is signed out", async () => {
+    await useAuth.getState().completeLiveSignIn(liveUser());
+    expect(useAuth.getState().userId).toBe(ID);
+    await expect(useAuth.getState().completeLiveSignIn(liveUser({ blocked: true }))).rejects.toThrow();
+    expect(useAuth.getState().userId).toBeNull();
+  });
 
   it("profiles.role = admin does not make an admin in the product (the panel has its own password)", async () => {
     await useAuth.getState().completeLiveSignIn(liveUser({ isAdmin: true }));

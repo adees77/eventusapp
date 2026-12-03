@@ -38,6 +38,7 @@ function Welcome() {
   const signInWithGoogle = useAuth((s) => s.signInWithGoogle);
   const signInDemo = useAuth((s) => s.signInDemo);
   const pending = useAuth((s) => s.pending);
+  const blocked = useAuth((s) => s.blockedNotice);
   const { run, pending: googlePending } = useAction();
   // Google is offered only once it is switched on in Supabase (Auth → Providers); until then — email only
   const [google, setGoogle] = useState(true);
@@ -90,7 +91,14 @@ function Welcome() {
             </div>
           )}
 
-          <div className={cn("flex flex-col gap-5", !pending && "mt-10")}>
+          {blocked && !pending && (
+            <div role="alert" className="mt-8 rounded-3xl bg-destructive/10 p-4 text-sm leading-relaxed">
+              <div className="font-medium text-destructive">{t("auth.blockedTitle")}</div>
+              <p className="mt-1 text-text-secondary">{t("auth.err.blocked")}</p>
+            </div>
+          )}
+
+          <div className={cn("flex flex-col gap-5", !pending && (blocked ? "mt-6" : "mt-10"))}>
             {!pending && google && (
               <>
                 <GoogleButton

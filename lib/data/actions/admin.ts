@@ -29,9 +29,20 @@ export async function updateSettings(patch: Partial<PlatformSettings>) {
   }));
 }
 
+const SERVER_ACCOUNT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function setUserBlocked(userId: string, blocked: boolean) {
   const actor = currentActor();
   assert(actor.role === "admin" && userId !== actor.id, "blockUser");
+  // a real account (Supabase, uuid id): the server bans it and ends its sessions first; demo users stay local
+  if (SERVER_ACCOUNT.test(userId)) {
+    const res = await fetch("/api/admin/users/block", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: userId, blocked }),
+    });
+    if (!res.ok) throw new Error(`block on server failed: ${res.status}`);
+  }
   update((d) => ({ ...d, users: d.users.map((u) => (u.id === userId ? { ...u, blocked } : u)) }));
 }
 

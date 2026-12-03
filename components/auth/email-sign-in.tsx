@@ -57,7 +57,13 @@ export function EmailSignIn({ onSignedIn }: { onSignedIn: () => void }) {
   }
 
   async function verify(value: string) {
-    const res = await run(() => verifyEmailCode(value));
+    const res = await run(() => verifyEmailCode(value), {
+      onError: (e) => {
+        if (!(e instanceof LiveAuthError) || e.reason !== "blocked") return false;
+        useAuth.getState().cancelEmailCode();
+        return true; // /welcome shows the block notice
+      },
+    });
     if (!res) return;
     if (res === "ok") return onSignedIn();
     const left = OTP_MAX_ATTEMPTS - (useAuth.getState().pending?.attempts ?? 0);
