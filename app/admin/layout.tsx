@@ -5,6 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { CabinetShell, RoleGate, type CabinetGroup } from "@/components/layout/cabinet-shell";
 import { LogoMark } from "@/components/brand/logo";
+import { importServerUsers } from "@/lib/data/actions";
+import { background } from "@/lib/data/use-action";
+import type { User } from "@/lib/data/types";
 import { useAdminCounters } from "@/lib/data/views/admin";
 import { useI18n } from "@/lib/i18n";
 import { useActor } from "@/lib/session";
@@ -27,6 +30,16 @@ function AdminCabinet({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!panel) router.replace(routes.adminLogin);
   }, [panel, router]);
+  // real sign-ups live in Supabase, not in this browser: pull them in when the panel opens
+  useEffect(() => {
+    if (!panel) return;
+    background(async () => {
+      const res = await fetch("/api/admin/users", { cache: "no-store", credentials: "same-origin" });
+      if (!res.ok) throw new Error(`admin users: ${res.status}`);
+      const { users } = (await res.json()) as { users: User[] };
+      await importServerUsers(users);
+    });
+  }, [panel]);
   const { disputes, waiting, complaints } = useAdminCounters();
   const groups: CabinetGroup[] = [
     { items: [{ href: routes.admin, label: "cabinet.overview", icon: LayoutDashboard, exact: true }] },

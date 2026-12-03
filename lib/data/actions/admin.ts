@@ -2,7 +2,7 @@
 
 /** Platform settings and user blocking (admin). */
 import { assert, DOC_KINDS } from "../policies";
-import type { PlatformSettings } from "../types";
+import type { PlatformSettings, User } from "../types";
 import { currentActor, update } from "./_core";
 
 // ── Platform settings & users (admin) ─────────────────────────
@@ -33,4 +33,19 @@ export async function setUserBlocked(userId: string, blocked: boolean) {
   const actor = currentActor();
   assert(actor.role === "admin" && userId !== actor.id, "blockUser");
   update((d) => ({ ...d, users: d.users.map((u) => (u.id === userId ? { ...u, blocked } : u)) }));
+}
+
+/**
+ * Real sign-ups from Supabase (GET /api/admin/users) into the panel's own data: new accounts are added,
+ * known ones get the server's fields. Until stage 4 the panel otherwise sees only this browser's data.
+ */
+export async function importServerUsers(users: User[]) {
+  const actor = currentActor();
+  assert(actor.role === "admin", "importUsers");
+  update((d) => {
+    const byId = new Map(users.map((u) => [u.id, u]));
+    const known = d.users.map((u) => (byId.has(u.id) ? { ...u, ...byId.get(u.id)! } : u));
+    const added = users.filter((u) => !d.users.some((x) => x.id === u.id));
+    return { ...d, users: [...known, ...added] };
+  });
 }
