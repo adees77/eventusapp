@@ -127,7 +127,8 @@ export const useAuth = create<AuthState>()(
 
       completeLiveSignIn: async (u) => {
         enterMode("live");
-        const user = await upsertAuthUser({ id: u.id, email: u.email, name: u.name, provider: u.provider, serverAdmin: u.isAdmin });
+        const user = await upsertAuthUser({ id: u.id, email: u.email, name: u.name, provider: u.provider, serverAdmin: false });
+        // serverAdmin: false — a Supabase profile never makes an admin in the product; the panel has its own password
         // a returning account set up on another device is restored here instead of going through onboarding again
         await syncAccountWithServer(user.id);
         set({ userId: user.id, pending: null });

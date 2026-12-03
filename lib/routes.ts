@@ -16,8 +16,8 @@ export const routes = {
   welcome: "/welcome",
   /** The client landing for everyone, signed in or not («/» sends signed-in users to their home) */
   landing: "/landing",
-  /** Hidden admin entrance with a password */
-  adminLogin: "/admin/admin",
+  /** Admin panel sign-in (served only on admin.eventusai.app, see proxy.ts) */
+  adminLogin: "/admin/login",
   welcomeVendor: "/welcome?as=vendor",
   /** Marketing story for vendors (the second landing tab) */
   forVendors: "/for-vendors",

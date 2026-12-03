@@ -84,7 +84,9 @@
     "title": "Admin panel",
     "password": "Password",
     "wrong": "Wrong password",
-    "enter": "Sign in"
+    "enter": "Sign in",
+    "tooMany": "Too many attempts. Try again in 15 minutes",
+    "hint": "Access with the administrator password only"
   },
   "home": {
     "titleEvent": "How can I help with the celebration?",

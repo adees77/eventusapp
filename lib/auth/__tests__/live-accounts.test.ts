@@ -67,12 +67,10 @@ describe("real accounts (Supabase Auth)", () => {
 describe("the admin role comes only from the server profile", () => {
   beforeEach(() => useAuth.getState().signOut());
 
-  it("profiles.role = admin makes the account admin and skips onboarding; losing it demotes", async () => {
+  it("profiles.role = admin does not make an admin in the product (the panel has its own password)", async () => {
     await useAuth.getState().completeLiveSignIn(liveUser({ isAdmin: true }));
-    expect(getDB().users.find((u) => u.id === ID)).toMatchObject({ role: "admin", needsOnboarding: false });
-    expect(useSession.getState().role).toBe("admin");
-    await useAuth.getState().completeLiveSignIn(liveUser({ isAdmin: false }));
     expect(getDB().users.find((u) => u.id === ID)?.role).toBe("client");
+    expect(useSession.getState().role).toBe("client");
   });
 
   it("a vendor stays a vendor when the server says not admin", async () => {

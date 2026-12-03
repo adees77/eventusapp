@@ -50,8 +50,11 @@ describe("data modes", () => {
     expect(useSession.getState().role).toBe("client");
     enterMode("demo");
     expect(demoFeature("roleSwitcher")).toBe(true);
+    useSession.getState().setRole("vendor");
+    expect(useSession.getState().role).toBe("vendor");
+    // the admin panel is never one switch away, not even in the demo
     useSession.getState().setRole("admin");
-    expect(useSession.getState().role).toBe("admin");
+    expect(useSession.getState().role).toBe("vendor");
     useModeStore.getState().setMode("live");
   });
 });

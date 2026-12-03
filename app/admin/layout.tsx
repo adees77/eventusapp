@@ -1,12 +1,14 @@
 "use client";
 
 import { BadgeCheck, Flag, Gavel, Images, LayoutDashboard, Receipt, Settings, Star, Store, Users, Wallet } from "lucide-react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { CabinetShell, RoleGate, type CabinetGroup } from "@/components/layout/cabinet-shell";
 import { LogoMark } from "@/components/brand/logo";
 import { useAdminCounters } from "@/lib/data/views/admin";
 import { useI18n } from "@/lib/i18n";
 import { useActor } from "@/lib/session";
+import { PANEL_ADMIN_ID } from "@/lib/auth/store";
 import { routes } from "@/lib/routes";
 import { brand } from "@/config/brand";
 
@@ -19,6 +21,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 function AdminCabinet({ children }: { children: React.ReactNode }) {
   const { t } = useI18n();
   const actor = useActor();
+  const router = useRouter();
+  // only the password session acts here (proxy.ts already checked its cookie); no demo or profile admins
+  const panel = actor.role === "admin" && actor.id === PANEL_ADMIN_ID;
+  useEffect(() => {
+    if (!panel) router.replace(routes.adminLogin);
+  }, [panel, router]);
   const { disputes, waiting, complaints } = useAdminCounters();
   const groups: CabinetGroup[] = [
     { items: [{ href: routes.admin, label: "cabinet.overview", icon: LayoutDashboard, exact: true }] },
@@ -44,7 +52,7 @@ function AdminCabinet({ children }: { children: React.ReactNode }) {
     { items: [{ href: routes.adminSettings, label: "acab.settings", icon: Settings }] },
   ];
   return (
-    <RoleGate ok={actor.role === "admin"}>
+    <RoleGate ok={panel}>
       <CabinetShell
         groups={groups}
         head={

@@ -140,7 +140,7 @@ export function AccountSection() {
           <div>
             <div className="text-xs text-muted-foreground">{t("auth.demoSwitch")}</div>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {(["client", "vendor", "admin"] as Role[]).map((r) => {
+              {(["client", "vendor"] as Role[]).map((r) => {
                 const Icon = ROLE_ICONS[r];
                 const on = r === role && id === DEFAULT_USER_BY_ROLE[r];
                 return (
@@ -182,8 +182,10 @@ export function AccountSection() {
             variant="outline"
             className="h-10 px-4"
             onClick={() => {
+              // the admin panel also drops its server session and goes back to its own sign-in
+              if (role === "admin") void fetch("/api/admin/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
               signOut();
-              router.replace(isDemo ? routes.home : routes.welcome);
+              router.replace(role === "admin" ? routes.adminLogin : isDemo ? routes.home : routes.welcome);
             }}
           >
             <LogOut />

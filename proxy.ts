@@ -1,35 +1,57 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { brand } from "@/config/brand";
+import { adminCookieName, verifyAdminSession } from "@/lib/admin/session";
 
 /**
- * Admin lives on its own subdomain in production: admin.eventusai.app.
- * - admin host: "/" → "/admin"; anything outside the admin area goes back to the main site.
- * - main host (eventusai.app, www): "/admin…" moves to the admin host.
- * Other hosts (localhost, Vercel previews) are left alone.
+ * The admin panel lives only on admin.eventusai.app, behind its own password (lib/admin/session.ts).
+ * - admin host: "/" → the sign-in page /admin/login; /admin/* needs a valid panel session, else sign-in;
+ *   anything outside the panel goes to the main site.
+ * - main host (eventusai.app, www): /admin* moves to the admin host.
+ * - every host (localhost, previews too): /admin pages are never served without a panel session.
  */
 const ADMIN_HOST = `admin.${brand.domain}`;
 const MAIN_HOSTS = new Set([brand.domain, `www.${brand.domain}`]);
 const MAIN_ORIGIN = `https://www.${brand.domain}`;
-
-/** Paths the admin host serves as is: the admin area itself and what sign-in needs. */
-const ADMIN_HOST_PATHS = ["/admin", "/api", "/auth", "/welcome"];
+const LOGIN = "/admin/login";
 
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 
-export function proxy(request: NextRequest) {
+/** The panel is not for search engines, frames or caches */
+function harden(res: NextResponse): NextResponse {
+  res.headers.set("x-robots-tag", "noindex, nofollow");
+  res.headers.set("x-frame-options", "DENY");
+  res.headers.set("referrer-policy", "no-referrer");
+  res.headers.set("cache-control", "no-store");
+  return res;
+}
+
+async function hasPanelSession(request: NextRequest) {
+  const secure = request.nextUrl.protocol === "https:";
+  return verifyAdminSession(request.cookies.get(adminCookieName(secure))?.value);
+}
+
+export async function proxy(request: NextRequest) {
   const host = (request.headers.get("host") ?? "").split(":")[0].toLowerCase();
   const { pathname, search } = request.nextUrl;
+  const onAdminHost = host === ADMIN_HOST;
 
-  if (host === ADMIN_HOST) {
-    if (pathname === "/") return NextResponse.redirect(new URL(`/admin${search}`, request.url));
-    if (ADMIN_HOST_PATHS.some((p) => under(pathname, p))) return NextResponse.next();
-    return NextResponse.redirect(new URL(`${pathname}${search}`, MAIN_ORIGIN));
+  if (MAIN_HOSTS.has(host) && (under(pathname, "/admin") || under(pathname, "/api/admin"))) {
+    return NextResponse.redirect(new URL(under(pathname, "/admin") ? LOGIN : pathname, `https://${ADMIN_HOST}`));
   }
 
-  if (MAIN_HOSTS.has(host) && under(pathname, "/admin")) {
-    return NextResponse.redirect(new URL(`${pathname}${search}`, `https://${ADMIN_HOST}`));
+  if (onAdminHost) {
+    if (pathname === "/") return harden(NextResponse.redirect(new URL(LOGIN, request.url)));
+    if (!under(pathname, "/admin") && !under(pathname, "/api/admin")) {
+      return NextResponse.redirect(new URL(`${pathname}${search}`, MAIN_ORIGIN));
+    }
   }
 
+  if (under(pathname, "/admin") && pathname !== LOGIN) {
+    if (!(await hasPanelSession(request))) return harden(NextResponse.redirect(new URL(LOGIN, request.url)));
+    return harden(NextResponse.next());
+  }
+
+  if (pathname === LOGIN || onAdminHost) return harden(NextResponse.next());
   return NextResponse.next();
 }
 

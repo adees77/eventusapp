@@ -39,6 +39,8 @@ export const useSession = create<SessionState>()(
       setRole: (role, userId) => {
         // acting as a demo user is a demo-only feature: never reachable with real accounts
         if (!userId && !demoFeature("roleSwitcher")) return;
+        // the admin panel is only reachable with its own password (admin.eventusai.app), never by switching
+        if (!userId && role === "admin") return;
         const id = userId ?? DEFAULT_USER_BY_ROLE[role];
         // the role is the account's own, as in a Supabase profile — the caller cannot raise it
         const own = useDataStore.getState().db?.users.find((u) => u.id === id)?.role;
