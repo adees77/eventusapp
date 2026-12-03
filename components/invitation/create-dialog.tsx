@@ -27,7 +27,7 @@ export function CreateInvitationDialog({
   event?: { id: string; date: string };
   busy?: boolean;
 }) {
-  const { t, l, locale } = useI18n();
+  const { t, l, cl: locale } = useI18n();
   const [step, setStep] = useState<"choose" | "templates">("choose");
   const [occasion, setOccasion] = useState<InvitationOccasion | "all">("all");
   const templates = INVITATION_TEMPLATES.filter((tpl) => occasion === "all" || tpl.occasion === occasion);

@@ -3,6 +3,7 @@
 import { getDB } from "@/lib/data/store";
 import type { Actor } from "@/lib/data/policies";
 import type { CategoryId, Locale } from "@/lib/data/types";
+import { CONTENT_LOCALE } from "@/lib/i18n";
 import { useChatStore } from "./chat-store";
 import type { ChatContentBlock, ChatMessage } from "./protocol";
 import type { SearchResult } from "./tool-defs";
@@ -56,7 +57,7 @@ export function importOnboardingThread(actor: Actor, locale: Locale, input: Onbo
       ...(input.date ? { date: input.date } : {}),
       ...(category === "halls" && input.guests ? { guests: input.guests } : {}),
     };
-    const out = executeTool("search_vendors", args, db, actor, locale);
+    const out = executeTool("search_vendors", args, db, actor, CONTENT_LOCALE[locale]);
     if ("error" in out || !((out as SearchResult).vendors?.length || (out as SearchResult).alternatives?.length)) return;
     const id = `toolu_onb_${i}_${Date.now().toString(36)}`;
     uses.push({ type: "tool_use", id, name: "search_vendors", input: args });

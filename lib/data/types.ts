@@ -3,7 +3,9 @@
  * so the mock store can be swapped for Supabase without touching UI code.
  */
 
-export type Locale = "ru" | "en";
+export type Locale = "ru" | "en" | "ky";
+/** Languages the content (seed texts, blog, legal) is written in; Kyrgyz reads the Russian text */
+export type ContentLocale = "ru" | "en";
 export type LText = { ru: string; en: string };
 
 export type Role = "client" | "vendor" | "admin";

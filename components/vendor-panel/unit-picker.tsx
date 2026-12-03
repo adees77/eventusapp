@@ -61,7 +61,7 @@ export function unitText(v: UnitValue): LText {
  * hours, a day, an event, a guest, a piece — or writes their own unit.
  */
 export function UnitPicker({ category, value, onChange }: { category: CategoryId; value: UnitValue; onChange: (v: UnitValue) => void }) {
-  const { t, locale } = useI18n();
+  const { t, cl: locale } = useI18n();
   // the category's usual periods, the universal ones, and whatever the offer already uses (e.g. «вечер» on a hall)
   const periods = [...new Set<PeriodId>([...BY_CATEGORY[category], "hour", "day", "event", ...(value.per !== CUSTOM ? [value.per] : [])])];
   return (

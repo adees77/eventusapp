@@ -14,7 +14,7 @@ import { routes } from "@/lib/routes";
 /** One blog article: title in the dark header, cover, sections with a sticky contents list, CTA and related articles */
 export default function ArticlePage() {
   const { slug } = useParams<{ slug: string }>();
-  const { t, locale } = useI18n();
+  const { t, cl: locale } = useI18n();
   const article = findArticle(slug);
 
   const back = (

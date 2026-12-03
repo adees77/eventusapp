@@ -16,7 +16,7 @@ import { brand } from "@/config/brand";
 import { legal } from "@/config/legal";
 
 export function LegalPage({ doc, extra }: { doc: LegalDoc; extra?: Partial<Record<string, ReactNode>> }) {
-  const { t, locale } = useI18n();
+  const { t, cl: locale } = useI18n();
   const settings = usePlatformSettings();
   const vars: Record<string, string> = {
     operator: legal.operator[locale] || brand.name,

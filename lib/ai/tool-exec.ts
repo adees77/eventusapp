@@ -8,7 +8,7 @@ import { getAvailability } from "@/lib/data/availability";
 import type { Actor } from "@/lib/data/policies";
 import { can } from "@/lib/data/policies";
 import { activeOffers, minPrice, searchVendors, type VendorResult } from "@/lib/data/queries";
-import type { DB, Locale } from "@/lib/data/types";
+import type { ContentLocale, DB } from "@/lib/data/types";
 import {
   toolInputSchemas,
   type AlternativeDate,
@@ -36,7 +36,7 @@ function normalizeQuery(q?: string) {
   return q;
 }
 
-function hit(r: VendorResult, locale: Locale): VendorHit {
+function hit(r: VendorResult, locale: ContentLocale): VendorHit {
   const v = r.vendor;
   const cheapest = r.offers.find((o) => o.price === r.minPrice) ?? r.offers[0];
   const o = r.bestOffer;
@@ -96,7 +96,7 @@ export function executeTool(
   rawInput: unknown,
   db: DB,
   actor: Actor,
-  locale: Locale,
+  locale: ContentLocale,
 ): SearchResult | AvailabilityResult | VendorDetails | { date: string; alternatives: AlternativeDate[] } | ToolError {
   if (!(name in toolInputSchemas)) return { error: `Unknown tool ${name}` };
   const parsed = toolInputSchemas[name as ToolName].safeParse(rawInput);

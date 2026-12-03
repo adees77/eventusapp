@@ -17,7 +17,7 @@ const MAX_STEPS = 6;
 
 /** Drives one conversation: streaming, the browser-side tool loop, persistence. */
 export function useChat(threadId: string | null, onThreadCreated: (id: string) => void) {
-  const { locale } = useI18n();
+  const { locale, cl } = useI18n();
   const actor = useActor();
   const { create, append } = useChatStore();
   const [status, setStatus] = useState<ChatStatus>("idle");
@@ -101,7 +101,7 @@ export function useChat(threadId: string | null, onThreadCreated: (id: string) =
           const db = getDB();
           const results: ChatContentBlock[] = toolUses.map((b) => {
             if (b.type !== "tool_use") throw new Error("unreachable");
-            const out = executeTool(b.name, b.input, db, actor, locale);
+            const out = executeTool(b.name, b.input, db, actor, cl);
             return {
               type: "tool_result",
               tool_use_id: b.id,
@@ -128,7 +128,7 @@ export function useChat(threadId: string | null, onThreadCreated: (id: string) =
         abortRef.current = null;
       }
     },
-    [actor, append, buildContext, create, locale, onThreadCreated, status, threadId],
+    [actor, append, buildContext, create, cl, onThreadCreated, status, threadId],
   );
 
   const stop = useCallback(() => abortRef.current?.abort(), []);

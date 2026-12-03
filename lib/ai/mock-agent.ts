@@ -145,11 +145,11 @@ function isToolResultMessage(m: ChatMessage) {
 }
 
 function fmtDate(iso: string, locale: Locale) {
-  return format(parseISO(iso), locale === "ru" ? "d MMMM" : "MMMM d", { locale: locale === "ru" ? ru : enUS });
+  return format(parseISO(iso), locale !== "en" ? "d MMMM" : "MMMM d", { locale: locale !== "en" ? ru : enUS });
 }
 
 function money(n: number, locale: Locale) {
-  return `${new Intl.NumberFormat(locale === "ru" ? "ru-RU" : "en-US").format(n)} ${locale === "ru" ? "сом" : "som"}`;
+  return `${new Intl.NumberFormat(locale !== "en" ? "ru-RU" : "en-US").format(n)} ${locale !== "en" ? "сом" : "som"}`;
 }
 
 function plural(n: number, one: string, few: string, many: string) {
@@ -179,7 +179,7 @@ export function mockTurn(messages: ChatMessage[], ctx: ChatContext): MockTurn {
   const userTexts = messages.filter((m) => m.role === "user" && !isToolResultMessage(m)).map(textOf);
   const lastUserText = userTexts[userTexts.length - 1] ?? "";
   const locale = detectLocale(lastUserText, ctx.locale);
-  const L = (ruText: string, enText: string) => (locale === "ru" ? ruText : enText);
+  const L = (ruText: string, enText: string) => (locale !== "en" ? ruText : enText);
 
   // 1) We just got tool results → summarise them
   if (isToolResultMessage(last)) {
@@ -256,7 +256,7 @@ export function mockTurn(messages: ChatMessage[], ctx: ChatContext): MockTurn {
   }
 
   const cat = merged.category;
-  const catName = locale === "ru" ? CAT_NAMES[cat].ru[1] : CAT_NAMES[cat].en;
+  const catName = locale !== "en" ? CAT_NAMES[cat].ru[1] : CAT_NAMES[cat].en;
 
   // Need a date to check availability
   if (!date) {
@@ -285,7 +285,7 @@ export function mockTurn(messages: ChatMessage[], ctx: ChatContext): MockTurn {
 }
 
 function summariseSearch(r: SearchResult, input: Record<string, unknown>, locale: Locale, ctx: ChatContext): string {
-  const L = (ruText: string, enText: string) => (locale === "ru" ? ruText : enText);
+  const L = (ruText: string, enText: string) => (locale !== "en" ? ruText : enText);
   const cat = input.category as CategoryId | undefined;
   const dateStr = r.date ? fmtDate(r.date, locale) : "";
 

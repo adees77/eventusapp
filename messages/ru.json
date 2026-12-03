@@ -57,7 +57,8 @@
   "lang": {
     "label": "Язык",
     "ru": "Русский",
-    "en": "English"
+    "en": "English",
+    "ky": "Кыргызча"
   },
   "demo": {
     "reset": "Сбросить демо",

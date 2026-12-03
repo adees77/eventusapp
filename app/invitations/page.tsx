@@ -63,7 +63,7 @@ function InvitationsExample({ onCreate, guest }: { onCreate: () => void; guest: 
 }
 
 export default function InvitationsPage() {
-  const { t, tn, locale, num } = useI18n();
+  const { t, tn, cl: locale, num } = useI18n();
   const actor = useActor();
   const router = useRouter();
   const { run, pending } = useAction();

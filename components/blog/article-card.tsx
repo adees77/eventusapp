@@ -14,7 +14,7 @@ export function articleDate(iso: string, locale: "ru" | "en") {
 }
 
 export function ArticleMeta({ article, className }: { article: BlogArticle; className?: string }) {
-  const { t, locale } = useI18n();
+  const { t, cl: locale } = useI18n();
   return (
     <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground", className)}>
       <span className="rounded-full bg-cream px-2.5 py-1 font-medium text-foreground">{t(`blog.cat.${article.category}`)}</span>
@@ -26,7 +26,7 @@ export function ArticleMeta({ article, className }: { article: BlogArticle; clas
 }
 
 export function ArticleCard({ article, big }: { article: BlogArticle; big?: boolean }) {
-  const { t, locale } = useI18n();
+  const { t, cl: locale } = useI18n();
   return (
     <Link
       href={routes.article(article.slug)}

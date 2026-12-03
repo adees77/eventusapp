@@ -79,7 +79,7 @@ export function VendorOffers({ vendor }: { vendor: Vendor }) {
 
 export function OfferForm({ vendor, initial, onDone }: { vendor: Vendor; initial: Offer | null; onDone: () => void }) {
   const { run } = useAction();
-  const { t, locale } = useI18n();
+  const { t, cl: locale } = useI18n();
   const [title, setTitle] = useState(initial?.title[locale] ?? "");
   const [description, setDescription] = useState(initial?.description[locale] ?? "");
   const [price, setPrice] = useState(String(initial?.price ?? ""));

@@ -11,7 +11,7 @@ import { VendorCalendar } from "@/components/vendor-panel/calendar";
 import { VendorBookingList } from "@/components/vendor-panel/vendor-booking-list";
 import { specsProgress } from "@/lib/data/specs";
 import { useVendorOverview } from "@/lib/data/views/vendor";
-import { useI18n } from "@/lib/i18n";
+import { INTL_LOCALE, useI18n } from "@/lib/i18n";
 import { escrowOf } from "@/lib/payments/escrow";
 import { routes } from "@/lib/routes";
 
@@ -41,7 +41,7 @@ export default function VendorOverview() {
   const weekdays = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(2024, 0, 1 + i); // Monday-first
     return {
-      label: new Intl.DateTimeFormat(locale === "ru" ? "ru-RU" : "en-US", { weekday: "short" }).format(d),
+      label: new Intl.DateTimeFormat(INTL_LOCALE[locale], { weekday: "short" }).format(d),
       value: live.filter((b) => (new Date(b.date).getDay() + 6) % 7 === i).length,
     };
   });

@@ -161,7 +161,7 @@ function FieldRow({ field: f, src, patch }: { field: SpecField; src: Rec; patch:
 
 
 function PeriodSelect({ periods, value, onChange, label, qty, compact }: { periods: PeriodId[]; value: PeriodId; onChange: (p: PeriodId) => void; label: string; qty: number; compact?: boolean }) {
-  const { locale } = useI18n();
+  const { cl: locale } = useI18n();
   return (
     <select
       value={value}
@@ -225,7 +225,7 @@ function PriceInput({ field: f, src, patch, compact }: { field: PriceField; src:
 }
 
 function DurationInput({ field: f, src, patch }: { field: DurationField; src: Rec; patch: Patch }) {
-  const { t, l, locale } = useI18n();
+  const { t, l, cl: locale } = useI18n();
   const qty = src[f.id] as number | undefined;
   const per = (src[`${f.id}Per`] as PeriodId | undefined) ?? f.periods[0];
   return (

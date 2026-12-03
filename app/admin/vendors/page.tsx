@@ -158,7 +158,7 @@ export default function AdminVendors() {
 
 function VendorForm({ initial, onDone }: { initial: Vendor | null; onDone: () => void }) {
   const { run } = useAction();
-  const { t, l, locale } = useI18n();
+  const { t, l, cl: locale } = useI18n();
   const categories = useCategories();
   const [name, setName] = useState(initial?.name ?? "");
   const [owner, setOwner] = useState("");

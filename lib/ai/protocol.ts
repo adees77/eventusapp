@@ -16,7 +16,7 @@ export type ChatEvent =
   | { type: "error"; message: string };
 
 export const chatContextSchema = z.object({
-  locale: z.enum(["ru", "en"]),
+  locale: z.enum(["ru", "en", "ky"]),
   today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   userName: z.string().max(80).optional(),
   event: z

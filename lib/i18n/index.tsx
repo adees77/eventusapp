@@ -1,33 +1,40 @@
 "use client";
 
 /**
- * Minimal i18n. To add a language (ky, uz, tg):
- *  1. add messages/<code>.json with the same keys,
- *  2. register it in DICTIONARIES, LOCALES and DATE_LOCALES below,
- *  3. add the field to LText in lib/data/types.ts (seed texts).
+ * Minimal i18n. To add a language (uz, tg):
+ *  1. add messages/<code>.json (may miss keys: they fall back to Russian),
+ *  2. register it in DICTIONARIES, LOCALES, DATE_LOCALES, PLURAL_ORDER and CONTENT_LOCALE below.
+ * Content (seed texts, blog, legal) exists in ru/en only: `cl` / `l()` pick it (Kyrgyz reads Russian).
  *
- * Plurals: "one|few|many" for Russian, "one|other" for English, picked by
- * Intl.PluralRules. Use `tn(key, n)`.
+ * Plurals: "one|few|many" for Russian, "one|other" for English; Kyrgyz has one form.
+ * Picked by Intl.PluralRules of the language the string came from. Use `tn(key, n)`.
  */
 import { format as formatDate, parseISO, type Locale as DateLocale } from "date-fns";
 import { enUS, ru as ruDate } from "date-fns/locale";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import en from "@/messages/en.json";
+import ky from "@/messages/ky.json";
 import ru from "@/messages/ru.json";
-import type { LText, Locale } from "@/lib/data/types";
+import type { ContentLocale, LText, Locale } from "@/lib/data/types";
+import { kyDate } from "./ky-date";
 
-export const LOCALES: Locale[] = ["ru", "en"];
+export const LOCALES: Locale[] = ["ru", "ky", "en"];
 export const DEFAULT_LOCALE: Locale = "ru";
 export const LOCALE_COOKIE = "eventus-locale";
 
-const DICTIONARIES: Record<Locale, typeof ru> = { ru, en };
-export const DATE_LOCALES: Record<Locale, DateLocale> = { ru: ruDate, en: enUS };
+type Dict = typeof ru;
+type DeepPartial<T> = { [K in keyof T]?: T[K] extends string | readonly unknown[] ? T[K] : DeepPartial<T[K]> };
+
+const DICTIONARIES: Record<Locale, DeepPartial<Dict>> = { ru, en, ky };
+export const DATE_LOCALES: Record<Locale, DateLocale> = { ru: ruDate, en: enUS, ky: kyDate };
 const PLURAL_ORDER: Record<Locale, Intl.LDMLPluralRule[]> = {
   ru: ["one", "few", "many"],
   en: ["one", "other"],
+  ky: ["one", "other"],
 };
-
-type Dict = typeof ru;
+export const CONTENT_LOCALE: Record<Locale, ContentLocale> = { ru: "ru", en: "en", ky: "ru" };
+/** Intl number/date formatting per language */
+export const INTL_LOCALE: Record<Locale, string> = { ru: "ru-RU", en: "en-US", ky: "ky-KG" };
 type Join<K, P> = K extends string ? (P extends string ? `${K}.${P}` : never) : never;
 type Paths<T> = {
   [K in keyof T]: T[K] extends string ? K : T[K] extends readonly unknown[] ? never : Join<K, Paths<T[K]>>;
@@ -39,7 +46,7 @@ export type MessageKey = Paths<Dict>;
 export type ListKey = ListPaths<Dict>;
 type Vars = Record<string, string | number>;
 
-function lookup(dict: Dict, key: string): unknown {
+function lookup(dict: DeepPartial<Dict>, key: string): unknown {
   return key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], dict);
 }
 
@@ -49,21 +56,30 @@ function interpolate(s: string, vars?: Vars) {
   return s;
 }
 
+/** The string and the language it was found in (a missing translation falls back to Russian) */
+function resolve(locale: Locale, key: string): [string, Locale] {
+  const own = lookup(DICTIONARIES[locale], key);
+  if (typeof own === "string") return [own, locale];
+  return [(lookup(DICTIONARIES[DEFAULT_LOCALE], key) as string | undefined) ?? key, DEFAULT_LOCALE];
+}
+
 export function translate(locale: Locale, key: MessageKey, vars?: Vars): string {
-  const raw = (lookup(DICTIONARIES[locale], key) ?? lookup(DICTIONARIES[DEFAULT_LOCALE], key) ?? key) as string;
-  return interpolate(raw, vars);
+  return interpolate(resolve(locale, key)[0], vars);
 }
 
 export function translatePlural(locale: Locale, key: MessageKey, n: number, vars?: Vars): string {
-  const forms = translate(locale, key).split("|");
-  const rule = new Intl.PluralRules(locale).select(n);
-  const idx = Math.max(0, PLURAL_ORDER[locale].indexOf(rule));
+  const [raw, from] = resolve(locale, key);
+  const forms = raw.split("|");
+  const rule = new Intl.PluralRules(from).select(n);
+  const idx = Math.max(0, PLURAL_ORDER[from].indexOf(rule));
   const form = forms[Math.min(idx === -1 ? forms.length - 1 : idx, forms.length - 1)] ?? forms[forms.length - 1];
   return interpolate(form, { n, ...vars });
 }
 
 interface I18nCtx {
   locale: Locale;
+  /** the language of content texts (LText, blog, legal): Kyrgyz reads Russian */
+  cl: ContentLocale;
   setLocale: (l: Locale) => void;
   t: (key: MessageKey, vars?: Vars) => string;
   tn: (key: MessageKey, n: number, vars?: Vars) => string;
@@ -89,14 +105,16 @@ export function I18nProvider({ initialLocale, children }: { initialLocale: Local
   }, []);
 
   const value = useMemo<I18nCtx>(() => {
-    const nf = new Intl.NumberFormat(locale === "ru" ? "ru-RU" : "en-US");
+    const nf = new Intl.NumberFormat(INTL_LOCALE[locale]);
+    const cl = CONTENT_LOCALE[locale];
     return {
       locale,
+      cl,
       setLocale,
       t: (key, vars) => translate(locale, key, vars),
       tn: (key, n, vars) => translatePlural(locale, key, n, vars),
-      list: (key) => (lookup(DICTIONARIES[locale], key) as string[]) ?? [],
-      l: (text) => (text ? (text[locale] ?? text.ru) : ""),
+      list: (key) => ((lookup(DICTIONARIES[locale], key) ?? lookup(DICTIONARIES[DEFAULT_LOCALE], key)) as string[] | undefined) ?? [],
+      l: (text) => (text ? (text[cl] ?? text.ru) : ""),
       money: (n) => `${nf.format(n)} ${translate(locale, "common.som")}`,
       num: (n) => nf.format(n),
       date: (iso, pattern = "d MMMM") => formatDate(parseISO(iso), pattern, { locale: DATE_LOCALES[locale] }),

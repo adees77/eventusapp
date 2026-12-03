@@ -163,7 +163,7 @@ function AltDates({ alts, onPick }: { alts: AlternativeDate[]; onPick: (text: st
         <button
           key={a.date}
           type="button"
-          onClick={() => onPick(locale === "ru" ? `Давайте ${date(a.date, "d MMMM")}` : `Let's do ${date(a.date, "MMMM d")}`)}
+          onClick={() => onPick(locale === "en" ? `Let's do ${date(a.date, "MMMM d")}` : `Давайте ${date(a.date, "d MMMM")}`)}
           className="h-8 rounded-lg bg-card px-3 text-sm text-text-secondary transition-colors hover:bg-muted hover:text-foreground"
         >
           {date(a.date, "d MMMM, EEEEEE")}

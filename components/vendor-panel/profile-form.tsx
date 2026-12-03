@@ -15,7 +15,7 @@ import { useAction } from "@/lib/data/use-action";
 
 export function VendorProfileForm({ vendor }: { vendor: Vendor }) {
   const { run } = useAction();
-  const { t, locale } = useI18n();
+  const { t, cl: locale } = useI18n();
   const [name, setName] = useState(vendor.name);
   const [tagline, setTagline] = useState(vendor.tagline[locale]);
   const [description, setDescription] = useState(vendor.description[locale]);

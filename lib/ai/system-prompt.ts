@@ -17,7 +17,7 @@ How you work:
 /** Dynamic part — stable within a conversation (date, locale, event). */
 export function contextPrompt(ctx: ChatContext) {
   const lines = [
-    `Today is ${ctx.today}. Interface language: ${ctx.locale === "ru" ? "Russian" : "English"}.`,
+    `Today is ${ctx.today}. Interface language: ${ctx.locale === "ru" ? "Russian" : ctx.locale === "ky" ? "Kyrgyz (answer in Kyrgyz; catalog texts are in Russian)" : "English"}.`,
   ];
   if (ctx.userName) lines.push(`The user's name is ${ctx.userName}.`);
   if (ctx.event) {
