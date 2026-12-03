@@ -6,11 +6,14 @@ import { adminCookieName, verifyAdminSession } from "@/lib/admin/session";
  * The admin panel lives only on admin.eventusai.app, behind its own password (lib/admin/session.ts).
  * - admin host: "/" → the sign-in page /admin/login; /admin/* needs a valid panel session, else sign-in;
  *   anything outside the panel goes to the main site.
- * - main host (eventusai.app, www): /admin* moves to the admin host.
- * - every host (localhost, previews too): /admin pages are never served without a panel session.
+ * - any other host (www, eventusai.app, Vercel previews): /admin* and /api/admin* answer 404, as if the
+ *   panel did not exist — no redirect gives the admin address away. Only localhost keeps it for development.
+ * - /admin pages are never served without a panel session.
  */
 const ADMIN_HOST = `admin.${brand.domain}`;
-const MAIN_HOSTS = new Set([brand.domain, `www.${brand.domain}`]);
+const DEV_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+/** A path that matches no route: rewriting to it renders the ordinary 404 page with status 404 */
+const NOWHERE = "/_admin-hidden-404";
 const MAIN_ORIGIN = `https://www.${brand.domain}`;
 const LOGIN = "/admin/login";
 
@@ -35,8 +38,10 @@ export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const onAdminHost = host === ADMIN_HOST;
 
-  if (MAIN_HOSTS.has(host) && (under(pathname, "/admin") || under(pathname, "/api/admin"))) {
-    return NextResponse.redirect(new URL(under(pathname, "/admin") ? LOGIN : pathname, `https://${ADMIN_HOST}`));
+  const panelPath = under(pathname, "/admin") || under(pathname, "/api/admin");
+  if (panelPath && !onAdminHost && !DEV_HOSTS.has(host)) {
+    if (under(pathname, "/api/admin")) return new NextResponse(null, { status: 404 });
+    return NextResponse.rewrite(new URL(NOWHERE, request.url));
   }
 
   if (onAdminHost) {
