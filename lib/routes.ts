@@ -81,6 +81,8 @@ export const routes = {
 
   // admin
   admin: "/admin",
+  /** a vendor's verification paper, opened from the panel */
+  adminDocumentFile: (docId: string) => `/api/admin/documents/${docId}`,
   adminDisputes: "/admin/disputes",
   adminBookings: "/admin/bookings",
   adminFinance: "/admin/finance",

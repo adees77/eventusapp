@@ -17,12 +17,17 @@ import * as remote from "../remote/moderation";
 const admins = () => getDB().users.filter((u) => u.role === "admin").map((u) => u.id);
 
 /** The vendor attaches a document; re-uploading a kind replaces the previous file */
-export async function uploadDocument(vendorId: string, kind: DocKind, fileName: string) {
+export class DocumentFileError extends Error {}
+
+export async function uploadDocument(vendorId: string, kind: DocKind, fileName: string, file?: File) {
   const actor = currentActor();
   const v = getDB().vendors.find((x) => x.id === vendorId);
   assert(can.manageDocuments(actor, v) && DOC_KINDS.includes(kind), "uploadDocument");
   const name = fileName.trim().slice(0, 120) || `${kind}.pdf`;
-  if (catalogOnServer() && isServerId(vendorId)) return remote.uploadDocumentOnServer(vendorId, kind, name);
+  if (catalogOnServer() && isServerId(vendorId)) {
+    if (file && (!remote.DOC_MIME.includes(file.type) || file.size > remote.DOC_MAX_BYTES)) throw new DocumentFileError("file");
+    return remote.uploadDocumentOnServer(vendorId, kind, name, file);
+  }
   const doc: VendorDocument = { id: uid("doc"), vendorId, kind, fileName: name, status: "pending", uploadedAt: now() };
   update((d) => ({ ...d, documents: [...d.documents.filter((x) => !(x.vendorId === vendorId && x.kind === kind)), doc] }));
 }

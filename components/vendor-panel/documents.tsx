@@ -5,7 +5,8 @@ import { useRef } from "react";
 import { Section } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { VerifiedSeal } from "@/components/vendor/badges";
-import { removeDocument, requestVerification, uploadDocument } from "@/lib/data/actions";
+import { DocumentFileError, removeDocument, requestVerification, uploadDocument } from "@/lib/data/actions";
+import { toast } from "sonner";
 import { DOC_KINDS } from "@/lib/data/policies";
 import { usePlatformSettings } from "@/lib/data/views/catalog";
 import { useVendorDocs } from "@/lib/data/views/moderation";
@@ -139,11 +140,18 @@ function DocSlot({
           <input
             ref={input}
             type="file"
-            accept="image/*,application/pdf"
+            accept="application/pdf,image/jpeg,image/png,image/webp"
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f) void run(() => uploadDocument(vendorId, kind, f.name));
+              if (f)
+                void run(() => uploadDocument(vendorId, kind, f.name, f), {
+                  onError: (e) => {
+                    if (!(e instanceof DocumentFileError)) return false;
+                    toast.error(t("mod.fileRule"));
+                    return true;
+                  },
+                });
               e.target.value = "";
             }}
           />

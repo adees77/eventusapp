@@ -1736,6 +1736,8 @@
     "vDocs": "Verification documents",
     "vDocsHint": "The «Verified» badge lifts your profile in search and builds trust. Only EVENTUS AI moderators see the documents.",
     "vUpload": "Upload",
+    "fileRule": "A PDF, JPG, PNG or WebP file up to 5 MB",
+    "openFile": "Open",
     "vReplace": "Replace",
     "vRemove": "Remove",
     "vSend": "Send for review",

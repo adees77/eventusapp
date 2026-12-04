@@ -94,6 +94,8 @@ export interface VendorDocument {
   status: "pending" | "approved" | "rejected";
   note?: string;
   uploadedAt: string;
+  /** the file itself is stored on the server (live mode); the admin panel can open it */
+  hasFile?: boolean;
   reviewedAt?: string;
 }
 

@@ -43,7 +43,18 @@ export const documentFromRow = (d: Row): VendorDocument => ({
   note: opt(d.note),
   uploadedAt: str(d.uploaded_at),
   reviewedAt: opt(d.reviewed_at),
+  ...(opt(d.storage_path) && { hasFile: true }),
 });
+
+export const DOC_MIME = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+export const DOC_MAX_BYTES = 5 * 1024 * 1024;
+
+const toBase64 = async (file: File) => {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+};
 
 export const complaintFromRow = (c: Row): Complaint => ({
   id: str(c.id),
@@ -101,13 +112,21 @@ export async function pullMyDocuments(vendorId: string): Promise<void> {
   useDataStore.getState().update((d) => ({ ...d, documents: [...d.documents.filter((x) => x.vendorId !== vendorId), ...docs] }));
 }
 
-export async function uploadDocumentOnServer(vendorId: string, kind: DocKind, fileName: string) {
+export async function uploadDocumentOnServer(vendorId: string, kind: DocKind, fileName: string, file?: File) {
   const db = supabase();
   // re-uploading a kind replaces the previous file
   const { error: e1 } = await db.from("vendor_documents").delete().eq("vendor_id", vendorId).eq("kind", kind).neq("status", "approved");
   if (e1) throw new Error(`document: ${e1.message}`);
-  const { error } = await db.from("vendor_documents").insert({ vendor_id: vendorId, kind, file_name: fileName });
+  const { data, error } = await db.from("vendor_documents").insert({ vendor_id: vendorId, kind, file_name: fileName }).select("id").single();
   if (error) throw new Error(`document: ${error.message}`);
+  if (file) {
+    const { error: e2 } = await db.rpc("attach_document_file" as never, { p_doc: data.id, p_mime: file.type, p_data: await toBase64(file) } as never);
+    if (e2) {
+      // no file, no document: the vendor tries again
+      await db.from("vendor_documents").delete().eq("id", data.id);
+      throw new Error(`document file: ${(e2 as { message: string }).message}`);
+    }
+  }
   await pullMyDocuments(vendorId);
 }
 

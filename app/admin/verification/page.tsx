@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText } from "lucide-react";
+import { ExternalLink, FileText } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Empty, PageHeader, Section, Segmented, inputClass } from "@/components/panel";
@@ -139,6 +139,17 @@ function DocRow({ doc: d, required }: { doc: VendorDocument; required: boolean }
             {d.fileName} · {date(d.uploadedAt.slice(0, 10), "d MMM")}
           </div>
         </div>
+        {d.hasFile && (
+          <a
+            href={routes.adminDocumentFile(d.id)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-foreground/[0.06] px-3 text-xs font-medium hover:bg-foreground/[0.1]"
+          >
+            <ExternalLink className="size-3.5" />
+            {t("mod.openFile")}
+          </a>
+        )}
         <DocStatus status={d.status} />
         {d.status === "pending" && !rejecting && (
           <span className="flex gap-1.5">
@@ -214,6 +225,11 @@ function DocsRegistry() {
                     <span className="block truncate text-sm">{t(`mod.docKind.${d.kind}`)}</span>
                     <span className="block truncate text-xs text-muted-foreground">{d.fileName}</span>
                   </span>
+                  {d.hasFile && (
+                    <a href={routes.adminDocumentFile(d.id)} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-primary hover:underline">
+                      {t("mod.openFile")}
+                    </a>
+                  )}
                   <Link href={vendorSlug ? routes.vendor(vendorSlug) : "#"} className="w-40 truncate text-sm text-text-secondary hover:underline max-md:w-auto">
                     {vendorName ?? "—"}
                   </Link>
