@@ -225,6 +225,21 @@
       "confirmed": "Confirmed",
       "completed": "Completed",
       "cancelled": "Cancelled"
+    },
+    "req": {
+      "send": "Send request",
+      "title": "Booking request",
+      "pendingClient": "Request sent. The vendor will confirm it in the chat — you pay the vendor directly, online payment is coming soon",
+      "pendingVendor": "The client asks to book this date. Confirm if you're free — agree on payment directly",
+      "confirmed": "Booking confirmed. Agree on payment and details with the vendor in the chat",
+      "confirmedVendor": "You confirmed the booking. Agree on payment and details with the client",
+      "cancelled": "Request cancelled",
+      "confirm": "Confirm",
+      "decline": "Decline",
+      "cancel": "Cancel request",
+      "confirmedToast": "Booking confirmed",
+      "declinedToast": "Request declined",
+      "hint": "Online payment is coming soon — for now you agree on payment with the vendor directly"
     }
   },
   "checkout": {
@@ -284,7 +299,8 @@
       "escrow_released": "Both sides confirmed — money transferred to the vendor",
       "escrow_refunded": "Deal cancelled — prepayment refunded to the client",
       "escrow_disputed": "Dispute opened — money frozen until EVENTUS AI decides",
-      "booking_completed": "The event took place, booking completed"
+      "booking_completed": "The event took place, booking completed",
+      "booking_requested": "The client sent a booking request"
     },
     "autoReplies": [
       "Hello! Thanks for booking, it's all set. If you have wishes about time or address, write them here",

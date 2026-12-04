@@ -1,3 +1,4 @@
+import { allow, tooMany } from "@/lib/server/rate-limit";
 import { vendorReply } from "@/lib/ai/vendor-agent";
 import { mockVendorReply } from "@/lib/ai/vendor-mock";
 import { vendorChatRequestSchema, type VendorChatReply } from "@/lib/ai/vendor-protocol";
@@ -11,6 +12,7 @@ export const dynamic = "force-dynamic";
  * If the provider fails, the scripted assistant answers so the client is never left hanging.
  */
 export async function POST(req: Request) {
+  if (!allow("vendor-chat", req, { perMinute: 30, perDay: 600 })) return tooMany();
   let body: unknown;
   try {
     body = await req.json();

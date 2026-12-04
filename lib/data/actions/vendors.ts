@@ -48,8 +48,13 @@ export async function updateVendor(vendorId: string, patch: Partial<Vendor>) {
     if (hidden !== undefined) safe.hidden = hidden;
     if (verified !== undefined) safe.verified = verified;
   }
+  // verifying by hand settles a pending request too, so the vendor leaves the verification queue
+  const settle = actor.role === "admin" && verified !== undefined;
   if (safe.prepayPercent !== undefined) safe.prepayPercent = Math.min(100, Math.max(0, Math.round(safe.prepayPercent)));
-  update((d) => ({ ...d, vendors: d.vendors.map((x) => (x.id === vendorId ? { ...x, ...safe } : x)) }));
+  update((d) => ({
+    ...d,
+    vendors: d.vendors.map((x) => (x.id === vendorId ? { ...x, ...safe, ...(settle && { verification: undefined }) } : x)),
+  }));
 }
 
 export async function upsertOffer(offer: Omit<Offer, "id"> & { id?: string }): Promise<string> {

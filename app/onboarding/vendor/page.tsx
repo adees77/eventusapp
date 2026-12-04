@@ -53,7 +53,9 @@ export default function VendorSetupPage() {
   const [bizName, setBizName] = useState(prefill?.bizName ?? "");
   const [category, setCategory] = useState<CategoryId | null>(prefill?.category ?? null);
   const [city, setCity] = useState(prefill?.city ?? "bishkek");
-  const [phone, setPhone] = useState(prefill?.phone ?? user?.phone ?? "");
+  // null until typed: the account may load after the first render, so its phone is read on every render
+  const [typedPhone, setPhone] = useState<string | null>(null);
+  const phone = typedPhone ?? prefill?.phone ?? user?.phone ?? "";
   const [tagline, setTagline] = useState(prefill?.tagline ?? "");
   const [offerTitle, setOfferTitle] = useState(prefill?.offerTitle ?? "");
   const [price, setPrice] = useState(prefill?.offerPrice ? String(prefill.offerPrice) : "");

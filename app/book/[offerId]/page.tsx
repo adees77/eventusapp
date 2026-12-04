@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { AvailabilityCalendar } from "@/components/vendor/availability-calendar";
-import { AvailabilityError, createBooking } from "@/lib/data/actions";
+import { AvailabilityError, createBooking, requestBooking } from "@/lib/data/actions";
+import { paymentsEnabled } from "@/lib/payments/provider";
 import { useAvailabilityLookup } from "@/lib/data/views/availability";
 import { useOfferForBooking } from "@/lib/data/views/bookings";
 import { useClientEvents } from "@/lib/data/views/client";
@@ -79,7 +80,9 @@ function Book() {
     try {
       const b = await createBooking({ offerId: offer!.id, date, qty: safeQty, eventId: eventId || undefined, note });
       track("booking_created", { category: vendor?.category ?? "unknown" });
-      router.push(routes.checkout(b.id));
+      if (paymentsEnabled()) return router.push(routes.checkout(b.id));
+      // no online payment yet: the booking goes to the vendor as a request, the client lands in the chat
+      router.push(routes.chat(await requestBooking(b.id)));
     } catch (err) {
       setSubmitting(false);
       if (err instanceof AvailabilityError) toast.error(err.free ? t("booking.notEnough", { n: err.free }) : t("booking.soldOut"));
@@ -189,8 +192,9 @@ function Book() {
             />
             {avail && avail.free === 0 && <p className="mt-3 text-sm text-destructive">{t("booking.soldOut")}</p>}
             <Button className="mt-4 h-12 w-full text-md" disabled={!canPay} pending={submitting} onClick={submit}>
-              {t("booking.pay")} · {money(prepay)}
+              {paymentsEnabled() ? `${t("booking.pay")} · ${money(prepay)}` : t("booking.req.send")}
             </Button>
+            {!paymentsEnabled() && <p className="mt-3 text-center text-xs leading-relaxed text-muted-foreground">{t("booking.req.hint")}</p>}
             {!isClient && <p className="mt-3 text-center text-xs text-muted-foreground">{t("vendor.onlyClients")}</p>}
           </div>
         </aside>

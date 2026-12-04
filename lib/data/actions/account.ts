@@ -144,6 +144,7 @@ export async function signUpVendor(
   assert(actor.role !== "admin", "signUpVendor");
   const db = getDB();
   const existing = db.vendors.find((v) => v.ownerId === actor.id);
+  const retry = !!existing && db.offers.some((o) => o.vendorId === existing.id);
   const name = input.name.trim().slice(0, 80);
   const tagline = input.tagline.trim().slice(0, 160);
   const stock = PHOTOS[CATEGORY_PHOTOS[input.category]];
@@ -227,10 +228,15 @@ export async function signUpVendor(
     ),
     vendors: existing ? d.vendors.map((v) => (v.id === vendor.id ? vendor : v)) : [...d.vendors, vendor],
     stats: existing ? d.stats : [...d.stats, { vendorId: vendor.id, views: 0 }],
-    offers: [...d.offers, offer],
-    posts: [post, ...d.posts],
+    // an interrupted sign-up that is finished again keeps its first offer and post
+    offers: retry ? d.offers : [...d.offers, offer],
+    posts: retry ? d.posts : [post, ...d.posts],
   }));
   await pushVendorSignUp({ ownerName: input.ownerName.trim() || vendor.name, vendor, offer: input.offer });
+  if (retry) {
+    const first = getDB().offers.find((o) => o.vendorId === vendor.id)!;
+    return { vendor, offerId: first.id, postId: getDB().posts.find((p) => p.vendorId === vendor.id)?.id ?? post.id };
+  }
   return { vendor, offerId: offer.id, postId: post.id };
 }
 

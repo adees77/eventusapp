@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { updateSettings } from "@/lib/data/actions";
 import { DOC_KINDS } from "@/lib/data/policies";
 import { useDataStore } from "@/lib/data/store";
+import { useIsDemo } from "@/lib/demo/mode";
 import { readPlatformSettings, useCategories, useCategoryVendorCounts } from "@/lib/data/views/catalog";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -19,6 +20,7 @@ export default function AdminSettings() {
   const categories = useCategories();
   const vendorCounts = useCategoryVendorCounts();
   const [s, setS] = useState(readPlatformSettings);
+  const demo = useIsDemo();
   const { run, pending } = useAction();
   const save = (e: React.FormEvent) => {
     e.preventDefault();
@@ -166,6 +168,7 @@ export default function AdminSettings() {
             ))}
         </ul>
       </Section>
+      {demo && (
       <Section title={t("acab.demoData")}>
         <p className="text-sm text-text-secondary">{t("acab.demoDataHint")}</p>
         <Button
@@ -180,6 +183,7 @@ export default function AdminSettings() {
           {t("demo.reset")}
         </Button>
       </Section>
+      )}
       <AccountSection />
     </div>
   );

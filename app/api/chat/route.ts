@@ -1,3 +1,4 @@
+import { allow, tooMany } from "@/lib/server/rate-limit";
 import { streamClaudeTurn } from "@/lib/ai/claude-agent";
 import { streamDeepSeekTurn } from "@/lib/ai/deepseek-agent";
 import { streamMockTurn } from "@/lib/ai/mock-agent";
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
  * the server.
  */
 export async function POST(req: Request) {
+  if (!allow("chat", req, { perMinute: 20, perDay: 400 })) return tooMany();
   let body: unknown;
   try {
     body = await req.json();

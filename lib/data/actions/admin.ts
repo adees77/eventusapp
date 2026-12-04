@@ -23,6 +23,7 @@ export async function updateSettings(patch: Partial<PlatformSettings>) {
       ...(patch.requiredDocs && { requiredDocs: patch.requiredDocs.filter((k, i, a) => DOC_KINDS.includes(k) && a.indexOf(k) === i) }),
       ...(patch.notifyOnComplaint !== undefined && { notifyOnComplaint: !!patch.notifyOnComplaint }),
       ...(patch.hideUnverified !== undefined && { hideUnverified: !!patch.hideUnverified }),
+      ...(patch.hidePrices !== undefined && { hidePrices: !!patch.hidePrices }),
       ...(patch.supportPhone !== undefined && { supportPhone: patch.supportPhone.trim().slice(0, 40) }),
       ...(patch.supportEmail !== undefined && { supportEmail: patch.supportEmail.trim().slice(0, 80) }),
     },

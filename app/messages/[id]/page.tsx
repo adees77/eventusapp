@@ -9,6 +9,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { BookingSummary } from "@/components/booking/booking-summary";
 import { StatusBadge } from "@/components/booking/status-badge";
 import { DealCard, EscrowBadge } from "@/components/booking/deal-card";
+import { isRequestBooking, RequestCard } from "@/components/booking/request-card";
+import { paymentsEnabled } from "@/lib/payments/provider";
 import { LogoWatermark } from "@/components/chat/logo-watermark";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -83,14 +85,20 @@ function Thread() {
       />
       <div className="flex items-center justify-between px-1">
         <StatusBadge status={booking.status} />
-        {booking.status === "pending" && actor.id === booking.clientId && (
+        {booking.status === "pending" && actor.id === booking.clientId && paymentsEnabled() && !booking.requestedAt && (
           <Link href={routes.checkout(booking.id)} className="text-sm text-primary hover:underline">
             {t("escrow.pay")}
           </Link>
         )}
       </div>
-      <DealCard booking={booking} />
-      <p className="px-1 text-2xs leading-relaxed text-muted-foreground">{t("escrow.refundPolicy")}</p>
+      {isRequestBooking(booking) ? (
+        <RequestCard booking={booking} />
+      ) : (
+        <>
+          <DealCard booking={booking} />
+          <p className="px-1 text-2xs leading-relaxed text-muted-foreground">{t("escrow.refundPolicy")}</p>
+        </>
+      )}
     </>
   );
 
@@ -160,10 +168,10 @@ function Thread() {
         <div className="flex items-center gap-3 bg-background/60 px-3 py-2.5 lg:px-5 xl:hidden">
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm">{l(offer.title)}</div>
-            <EscrowBadge booking={booking} />
+            {isRequestBooking(booking) ? <StatusBadge status={booking.status} /> : <EscrowBadge booking={booking} />}
           </div>
           <Button variant="outline" className="h-9" onClick={() => setDealOpen(true)}>
-            {t("escrow.title")}
+            {t(isRequestBooking(booking) ? "booking.req.title" : "escrow.title")}
           </Button>
         </div>
       )}

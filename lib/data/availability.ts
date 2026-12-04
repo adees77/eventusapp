@@ -10,7 +10,7 @@ export const PENDING_HOLD_MS = 15 * 60 * 1000;
 
 export function holdsInventory(b: Booking, now = Date.now()) {
   if (!HOLDING_STATUSES.includes(b.status)) return false;
-  if (b.status === "pending") return now - new Date(b.createdAt).getTime() < PENDING_HOLD_MS;
+  if (b.status === "pending") return !!b.requestedAt || now - new Date(b.createdAt).getTime() < PENDING_HOLD_MS;
   return true;
 }
 

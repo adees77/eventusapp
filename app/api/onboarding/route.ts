@@ -1,3 +1,4 @@
+import { allow, tooMany } from "@/lib/server/rate-limit";
 import { z } from "zod";
 import { extractOnboardingFields } from "@/lib/ai/onboarding-extract";
 
@@ -16,6 +17,7 @@ const bodySchema = z.object({
  * asks again with a hint. Keys stay on the server.
  */
 export async function POST(req: Request) {
+  if (!allow("onboarding", req, { perMinute: 20, perDay: 200 })) return tooMany();
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid request" }, { status: 400 });
   const { step, text, today } = parsed.data;

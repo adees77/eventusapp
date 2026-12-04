@@ -165,6 +165,8 @@ export interface Booking {
   paymentRef?: string;
   note?: string;
   createdAt: string;
+  /** sent as a request without prepayment (live accounts until online payment is switched on): holds the date until the vendor answers */
+  requestedAt?: string;
   /** P2P escrow: the prepayment is frozen until both sides confirm the deal */
   escrow?: Escrow;
 }

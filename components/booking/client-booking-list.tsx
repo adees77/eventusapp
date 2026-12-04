@@ -11,6 +11,7 @@ import { escrowOf } from "@/lib/payments/escrow";
 import { BookingRow } from "./booking-row";
 import { ReviewDialog } from "./review-dialog";
 import { routes } from "@/lib/routes";
+import { paymentsEnabled } from "@/lib/payments/provider";
 import { useAction } from "@/lib/data/use-action";
 
 /** Client bookings with the next action for each: pay, confirm the deal, chat, review */
@@ -40,9 +41,17 @@ export function ClientBookingList({ rows, empty }: { rows: BookingView[]; empty?
                 <>
                   {b.status === "pending" && (
                     <>
-                      <LinkButton href={routes.checkout(b.id)} className="h-9 px-4">
-                        {t("dashboard.pay")}
-                      </LinkButton>
+                      {paymentsEnabled() && !b.requestedAt ? (
+                        <LinkButton href={routes.checkout(b.id)} className="h-9 px-4">
+                          {t("dashboard.pay")}
+                        </LinkButton>
+                      ) : (
+                        conv && (
+                          <LinkButton href={routes.chat(conv.id)} variant="outline" className="h-9 px-4">
+                            {t("dashboard.chat")}
+                          </LinkButton>
+                        )
+                      )}
                       <Button
                         variant="ghost"
                         className="h-9 px-3 text-muted-foreground"

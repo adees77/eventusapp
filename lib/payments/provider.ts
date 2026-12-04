@@ -86,6 +86,14 @@ export async function fetchPaymentStatus(paymentId: string): Promise<PaymentStat
   return (await res.json()) as PaymentStatusResult;
 }
 
+/**
+ * Prepayment online: the demo imitates it, live accounts only with FreedomPay switched on.
+ * Otherwise a booking is a request: the vendor confirms it and the client pays them directly.
+ */
+export function paymentsEnabled(): boolean {
+  return isDemoMode() || process.env.NEXT_PUBLIC_PAYMENT_PROVIDER === "freedompay";
+}
+
 export function getPaymentProvider(): PaymentProvider {
   if (process.env.NEXT_PUBLIC_PAYMENT_PROVIDER === "freedompay" && !isDemoMode()) return FreedomPayProvider;
   return DemoPaymentProvider;

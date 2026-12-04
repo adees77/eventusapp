@@ -79,6 +79,21 @@ export async function markBookingPrepaid(bookingId: string, paymentRef: string):
   return conversationId;
 }
 
+/** Without online payment: the booking goes to the vendor as a request. Returns the conversation id. */
+export async function requestBooking(bookingId: string): Promise<string> {
+  const actor = currentActor();
+  const db = getDB();
+  const b = db.bookings.find((x) => x.id === bookingId);
+  if (!b) throw new Error("Booking not found");
+  assert(can.payBooking(actor, b) && b.status === "pending", "requestBooking");
+  const conversationId = await ensureConversation(b.vendorId, b.id);
+  update((d) => ({ ...d, bookings: d.bookings.map((x) => (x.id === b.id ? { ...x, requestedAt: x.requestedAt ?? now() } : x)) }));
+  addSystemMessage(conversationId, "booking_requested");
+  const vendor = db.vendors.find((v) => v.id === b.vendorId);
+  if (vendor) notify(vendor.ownerId, "booking_new", { ru: "Новая заявка на бронь — подтвердите или отклоните её в чате", en: "New booking request — confirm or decline it in the chat" }, routes.chat(conversationId));
+  return conversationId;
+}
+
 function checkCategory(e: EventItem, category?: CategoryId): EventItem {
   if (!category) return e;
   return { ...e, checklist: e.checklist.map((c) => (c.category === category ? { ...c, done: true } : c)) };
