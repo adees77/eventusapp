@@ -15,6 +15,7 @@ import type { AvailabilityBlock, CategoryId, LText, Offer, Post, Vendor, VendorS
 import { isServerId } from "./invitations";
 import { uploadPhoto, uploadPhotos } from "./media";
 import { pullMyDocuments, pullSettings } from "./moderation";
+import { pullSocial } from "./social";
 
 type Tables = Database["public"]["Tables"];
 type VendorRow = Tables["vendors"]["Row"];
@@ -195,7 +196,8 @@ async function doPull() {
       blocks: [...blocks, ...d.blocks.filter((b) => !isServerId(b.offerId))],
       stats: [...d.stats, ...serverVendors.filter((v) => !d.stats.some((s) => s.vendorId === v.id)).map((v) => ({ vendorId: v.id, views: 0 }))],
     };
-  });
+  });  // reviews, comments, likes; the signed-in user's saves and liked vendors
+  await pullSocial().catch((e) => console.warn("[social] pull", e));
 }
 
 // ── Push (the vendor's own edits) ─────────────────────────────

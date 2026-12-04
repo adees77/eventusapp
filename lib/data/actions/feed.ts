@@ -10,6 +10,10 @@ import { routes } from "@/lib/routes";
 import { catalogOnServer, deletePostOnServer, pushPost } from "../remote/catalog";
 import { adminAct, adminOnServer } from "../remote/admin";
 import { isServerId } from "../remote/invitations";
+import * as social from "../remote/social";
+
+const live = (actorId: string, id: string) => catalogOnServer() && isServerId(actorId) && isServerId(id);
+
 
 // ── Feed: posts, likes, saves, follows ────────────────────────
 
@@ -19,11 +23,13 @@ function toggleIn<T extends { userId: string }>(list: T[], match: (x: T) => bool
 
 export async function toggleLike(postId: string) {
   const actor = currentActor();
+  if (live(actor.id, postId)) await social.setLikeOnServer(actor.id, postId, !getDB().likes.some((l) => l.userId === actor.id && l.postId === postId));
   update((d) => ({ ...d, likes: toggleIn(d.likes, (l) => l.userId === actor.id && l.postId === postId, { userId: actor.id, postId }) }));
 }
 
 export async function toggleSave(postId: string) {
   const actor = currentActor();
+  if (live(actor.id, postId)) await social.setSaveOnServer(actor.id, postId, !getDB().saved.some((l) => l.userId === actor.id && l.postId === postId));
   update((d) => ({ ...d, saved: toggleIn(d.saved, (l) => l.userId === actor.id && l.postId === postId, { userId: actor.id, postId }) }));
 }
 
@@ -75,10 +81,13 @@ export async function addComment(postId: string, text: string): Promise<PostComm
   if (!p || !clean) return;
   assert(can.commentPost(actor, db, p.vendorId), "commentPost");
   const author = db.users.find((u) => u.id === actor.id)?.name || "Клиент";
-  const comment: PostComment = { id: uid("pc"), postId, userId: actor.id, author, text: clean, createdAt: now() };
+  const comment: PostComment = live(actor.id, postId)
+    ? await social.addCommentOnServer(actor.id, postId, author, clean)
+    : { id: uid("pc"), postId, userId: actor.id, author, text: clean, createdAt: now() };
   update((d) => ({ ...d, comments: [...d.comments, comment] }));
   const v = db.vendors.find((x) => x.id === p.vendorId);
-  if (v) notify(v.ownerId, "review", { ru: `${author} оставил комментарий`, en: `${author} left a comment` }, routes.post(postId));
+  // on the server a trigger tells the vendor
+  if (v && !live(actor.id, postId)) notify(v.ownerId, "review", { ru: `${author} оставил комментарий`, en: `${author} left a comment` }, routes.post(postId));
   return comment;
 }
 
@@ -88,6 +97,7 @@ export async function deleteComment(commentId: string) {
   const c = getDB().comments.find((x) => x.id === commentId);
   if (!c) return;
   assert(actor.role === "admin" || c.userId === actor.id, "deleteComment");
+  if (actor.role !== "admin" && live(actor.id, commentId)) await social.deleteCommentOnServer(commentId);
   update((d) => ({ ...d, comments: d.comments.filter((x) => x.id !== commentId) }));
 }
 

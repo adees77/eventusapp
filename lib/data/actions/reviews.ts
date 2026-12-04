@@ -8,6 +8,8 @@ import { notify } from "./notifications";
 import { routes } from "@/lib/routes";
 import { adminAct, adminOnServer } from "../remote/admin";
 import { isServerId } from "../remote/invitations";
+import { catalogOnServer } from "../remote/catalog";
+import * as social from "../remote/social";
 
 // ── Reviews ───────────────────────────────────────────────────
 
@@ -21,6 +23,12 @@ export async function leaveReview(bookingId: string, rating: number, text: strin
   const clean = text.trim().slice(0, 1000);
   const r = Math.min(5, Math.max(1, Math.round(rating)));
   const author = db.users.find((u) => u.id === actor.id)?.name || "Клиент";
+  if (catalogOnServer() && isServerId(actor.id) && isServerId(bookingId)) {
+    // the server keeps the vendor's rating and tells the vendor (triggers)
+    const saved = await social.leaveReviewOnServer(actor.id, { vendorId: b.vendorId, bookingId, author, rating: r, text: clean });
+    update((d) => ({ ...d, reviews: [saved, ...d.reviews.filter((x) => x.id !== saved.id)] }));
+    return;
+  }
   update((d) => {
     const vendor = d.vendors.find((v) => v.id === b.vendorId)!;
     const count = vendor.reviewsCount + 1;
@@ -42,6 +50,7 @@ export async function replyToReview(reviewId: string, text: string) {
   const v = r && db.vendors.find((x) => x.id === r.vendorId);
   assert(!!v && can.editVendor(actor, v), "replyReview");
   const clean = text.trim().slice(0, 1000);
+  if (catalogOnServer() && isServerId(reviewId)) await social.replyToReviewOnServer(reviewId, clean);
   update((d) => ({ ...d, reviews: d.reviews.map((x) => (x.id === reviewId ? { ...x, reply: clean ? { text: clean, date: now().slice(0, 10) } : undefined } : x)) }));
 }
 

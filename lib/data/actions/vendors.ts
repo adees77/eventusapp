@@ -9,12 +9,15 @@ import { DEFAULT_PREPAY_PERCENT } from "../seed/moderation";
 import { catalogOnServer, deleteOfferOnServer, pushBlock, pushOffer, scheduleVendorPush, trackViewOnServer } from "../remote/catalog";
 import { isServerId } from "../remote/invitations";
 import { adminAct, adminOnServer } from "../remote/admin";
+import * as social from "../remote/social";
 
 // ── Favorites & stats ─────────────────────────────────────────
 
 export async function toggleFavorite(vendorId: string) {
   const actor = currentActor();
   assert(can.favorite(actor), "favorite");
+  const had = getDB().favorites.some((f) => f.userId === actor.id && f.vendorId === vendorId);
+  if (catalogOnServer() && isServerId(actor.id) && isServerId(vendorId)) await social.setFavoriteOnServer(actor.id, vendorId, !had);
   update((db) => {
     const has = db.favorites.some((f) => f.userId === actor.id && f.vendorId === vendorId);
     return {

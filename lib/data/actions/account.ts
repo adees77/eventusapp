@@ -9,7 +9,9 @@ import { sanitizeSpecs } from "../specs";
 import { asActor, currentActor, now, uid, update } from "./_core";
 import { createEvent, setChecklist } from "./events";
 import { DEFAULT_PREPAY_PERCENT } from "../seed/moderation";
-import { pullAccount, pushClientOnboarding, pushVendorSignUp, type RemoteAccount, type VendorSignUpResult } from "../remote-account";
+import { pullAccount, pushClientOnboarding, pushVendorSignUp, remoteAccounts, type RemoteAccount, type VendorSignUpResult } from "../remote-account";
+import { isServerId } from "../remote/invitations";
+import { updateProfileOnServer } from "../remote/social";
 
 // ── Sign-up & onboarding ──────────────────────────────────────
 
@@ -64,6 +66,13 @@ export async function upsertAuthUser(input: {
 export async function updateProfile(patch: { name?: string; city?: string; phone?: string }) {
   const actor = currentActor();
   assert(can.editProfile(actor, actor.id), "editProfile");
+  if (remoteAccounts() && isServerId(actor.id)) {
+    await updateProfileOnServer(actor.id, {
+      ...(patch.name !== undefined && { name: patch.name.trim().slice(0, 80) }),
+      ...(patch.city !== undefined && { city: patch.city }),
+      ...(patch.phone !== undefined && { phone: patch.phone.trim().slice(0, 32) }),
+    });
+  }
   update((d) => ({
     ...d,
     users: d.users.map((u) =>
