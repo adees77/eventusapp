@@ -13,6 +13,8 @@ import { GuestBar, GuestTabbar } from "./guest-bar";
 import { Header } from "./header";
 import { HOME_BY_ROLE } from "./nav-items";
 import { routes } from "@/lib/routes";
+import { useCatalogSync } from "@/lib/data/views/catalog";
+import { useIsDemo } from "@/lib/demo/mode";
 
 /** Pages that render without the app chrome */
 const BARE = [routes.landing, routes.adminLogin, routes.welcome, routes.onboarding, routes.authCallback, routes.forVendors, routes.privacy, routes.terms, routes.blog];
@@ -74,6 +76,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (hydrated && mounted) return syncLiveSession();
   }, [hydrated, mounted]);
+
+  // live mode reads the marketplace from the server (guests too)
+  const demo = useIsDemo();
+  useCatalogSync(`${hydrated && mounted}|${demo}|${userId ?? ""}`);
 
   // the account disappeared (demo reset wipes sign-ups) → back to /welcome
   const orphan = hydrated && !!userId && !user;

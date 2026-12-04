@@ -1,7 +1,9 @@
 "use client";
 
 /** Platform reference data: categories and settings. Supabase: public tables, cached. */
+import { useEffect } from "react";
 import { getDB, useDB } from "../store";
+import { catalogOnServer, pullCatalog } from "../remote/catalog";
 import type { CategoryId, DB } from "../types";
 
 export const selectCategories = (db: Pick<DB, "categories">) => [...db.categories].sort((a, b) => a.order - b.order);
@@ -17,3 +19,22 @@ export const readPlatformSettings = () => getDB().settings;
 /** How many vendors each category has (admin settings) */
 export const useCategoryVendorCounts = () =>
   useDB((db) => Object.fromEntries(db.categories.map((c) => [c.id, db.vendors.filter((v) => v.category === c.id).length])) as Record<CategoryId, number>);
+
+/**
+ * Live mode: the catalog (vendors, offers, posts) comes from the server — on open, when the tab
+ * comes back and every 2 minutes while it is on screen. `key` re-pulls after sign-in or a mode switch.
+ */
+export function useCatalogSync(key: string) {
+  useEffect(() => {
+    if (!catalogOnServer()) return;
+    const pull = () => void pullCatalog().catch((e) => console.warn("[catalog] sync", e));
+    pull();
+    const onVisible = () => document.visibilityState === "visible" && pull();
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = setInterval(() => document.visibilityState === "visible" && pull(), 120_000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      clearInterval(timer);
+    };
+  }, [key]);
+}

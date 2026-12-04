@@ -6,6 +6,8 @@ import { getDB } from "../store";
 import type { CategoryId, LText, Offer, Vendor } from "../types";
 import { currentActor, now, uid, update } from "./_core";
 import { DEFAULT_PREPAY_PERCENT } from "../seed/moderation";
+import { catalogOnServer, deleteOfferOnServer, pushBlock, pushOffer, scheduleVendorPush, trackViewOnServer } from "../remote/catalog";
+import { isServerId } from "../remote/invitations";
 
 // ── Favorites & stats ─────────────────────────────────────────
 
@@ -24,6 +26,7 @@ export async function toggleFavorite(vendorId: string) {
 }
 
 export async function trackView(vendorId: string) {
+  if (catalogOnServer() && isServerId(vendorId)) void trackViewOnServer(vendorId);
   update((db) => ({
     ...db,
     stats: db.stats.map((s) => (s.vendorId === vendorId ? { ...s, views: s.views + 1 } : s)),
@@ -55,6 +58,8 @@ export async function updateVendor(vendorId: string, patch: Partial<Vendor>) {
     ...d,
     vendors: d.vendors.map((x) => (x.id === vendorId ? { ...x, ...safe, ...(settle && { verification: undefined }) } : x)),
   }));
+  // the vendor's own profile is saved to the server (admin edits from the panel go through its server)
+  if (catalogOnServer() && actor.role !== "admin") scheduleVendorPush(vendorId);
 }
 
 export async function upsertOffer(offer: Omit<Offer, "id"> & { id?: string }): Promise<string> {
@@ -72,6 +77,7 @@ export async function upsertOffer(offer: Omit<Offer, "id"> & { id?: string }): P
     ...d,
     offers: d.offers.some((o) => o.id === id) ? d.offers.map((o) => (o.id === id ? clean : o)) : [...d.offers, clean],
   }));
+  if (catalogOnServer()) await pushOffer(id);
   return id;
 }
 
@@ -83,12 +89,14 @@ export async function deleteOffer(offerId: string) {
   assert(can.editOffer(actor, db, o), "editOffer");
   // Keep history: offers with bookings are deactivated, not removed
   const hasBookings = db.bookings.some((b) => b.offerId === offerId);
+  if (catalogOnServer() && !hasBookings) await deleteOfferOnServer(offerId);
   update((d) => ({
     ...d,
     offers: hasBookings
       ? d.offers.map((x) => (x.id === offerId ? { ...x, active: false } : x))
       : d.offers.filter((x) => x.id !== offerId),
   }));
+  if (catalogOnServer() && hasBookings) await pushOffer(offerId);
 }
 
 export async function setBlockedUnits(offerId: string, date: string, units: number) {
@@ -97,6 +105,7 @@ export async function setBlockedUnits(offerId: string, date: string, units: numb
   const offer = db.offers.find((o) => o.id === offerId)!;
   assert(can.editAvailability(actor, db, offer), "editAvailability");
   const clamped = Math.max(0, Math.min(offer.totalUnits, Math.round(units)));
+  if (catalogOnServer()) await pushBlock(offerId, date, clamped);
   update((d) => {
     const rest = d.blocks.filter((b) => !(b.offerId === offerId && b.date === date));
     return { ...d, blocks: [...rest, { id: uid("bl"), offerId, date, units: clamped }] };

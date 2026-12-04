@@ -9,7 +9,7 @@ import { sanitizeSpecs } from "../specs";
 import { asActor, currentActor, now, uid, update } from "./_core";
 import { createEvent, setChecklist } from "./events";
 import { DEFAULT_PREPAY_PERCENT } from "../seed/moderation";
-import { pullAccount, pushClientOnboarding, pushVendorSignUp, type RemoteAccount } from "../remote-account";
+import { pullAccount, pushClientOnboarding, pushVendorSignUp, type RemoteAccount, type VendorSignUpResult } from "../remote-account";
 
 // ── Sign-up & onboarding ──────────────────────────────────────
 
@@ -232,12 +232,41 @@ export async function signUpVendor(
     offers: retry ? d.offers : [...d.offers, offer],
     posts: retry ? d.posts : [post, ...d.posts],
   }));
-  await pushVendorSignUp({ ownerName: input.ownerName.trim() || vendor.name, vendor, offer: input.offer });
+  const server = await pushVendorSignUp({ ownerName: input.ownerName.trim() || vendor.name, vendor, offer: input.offer });
+  if (server) {
+    // the server made the vendor, its first offer and post: the local copies take their ids and uploaded photos
+    const firstOffer = retry ? getDB().offers.find((o) => o.vendorId === vendor.id)?.id : offer.id;
+    const firstPost = retry ? getDB().posts.find((p) => p.vendorId === vendor.id)?.id : post.id;
+    adoptServerVendor(vendor.id, server, firstOffer, firstPost);
+    const v = getDB().vendors.find((x) => x.id === server.vendorId)!;
+    return { vendor: v, offerId: server.offerId, postId: server.postId ?? firstPost ?? post.id };
+  }
   if (retry) {
     const first = getDB().offers.find((o) => o.vendorId === vendor.id)!;
     return { vendor, offerId: first.id, postId: getDB().posts.find((p) => p.vendorId === vendor.id)?.id ?? post.id };
   }
   return { vendor, offerId: offer.id, postId: post.id };
+}
+
+function adoptServerVendor(localId: string, server: VendorSignUpResult, offerId?: string, postId?: string) {
+  const photo = (p: string) => server.photos[p] ?? p;
+  const ids = (id: string | undefined, from: string | undefined, to: string | undefined) => (id && id === from && to ? to : id);
+  update((d) => ({
+    ...d,
+    vendors: d.vendors.map((v) =>
+      v.id === localId ? { ...v, id: server.vendorId, slug: server.slug, cover: photo(v.cover), portfolio: v.portfolio.map(photo) } : v,
+    ),
+    stats: d.stats.map((s) => (s.vendorId === localId ? { ...s, vendorId: server.vendorId } : s)),
+    offers: d.offers.map((o) =>
+      o.vendorId === localId ? { ...o, id: ids(o.id, offerId, server.offerId)!, vendorId: server.vendorId, photos: o.photos.map(photo) } : o,
+    ),
+    posts: d.posts.map((p) =>
+      p.vendorId === localId
+        ? { ...p, id: ids(p.id, postId, server.postId)!, vendorId: server.vendorId, offerId: ids(p.offerId, offerId, server.offerId), photos: p.photos.map(photo) }
+        : p,
+    ),
+    documents: d.documents.map((x) => (x.vendorId === localId ? { ...x, vendorId: server.vendorId } : x)),
+  }));
 }
 
 // ── Returning accounts (real sign-in) ─────────────────────────

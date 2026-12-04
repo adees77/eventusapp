@@ -7,6 +7,7 @@ import type { Post, PostComment } from "../types";
 import { currentActor, now, uid, update } from "./_core";
 import { notify } from "./notifications";
 import { routes } from "@/lib/routes";
+import { catalogOnServer, deletePostOnServer, pushPost } from "../remote/catalog";
 
 // ── Feed: posts, likes, saves, follows ────────────────────────
 
@@ -42,7 +43,8 @@ export async function createPost(input: { vendorId: string; photos: string[]; ca
     createdAt: now(),
   };
   update((d) => ({ ...d, posts: [post, ...d.posts] }));
-  return post;
+  if (catalogOnServer()) await pushPost(post.id);
+  return getDB().posts.find((x) => x.id === post.id) ?? post;
 }
 
 export async function deletePost(postId: string) {
@@ -52,6 +54,7 @@ export async function deletePost(postId: string) {
   const v = p && db.vendors.find((x) => x.id === p.vendorId);
   if (!p || !v) return;
   assert(can.editVendor(actor, v), "deletePost");
+  if (catalogOnServer()) await deletePostOnServer(postId);
   update((d) => ({
     ...d,
     posts: d.posts.filter((x) => x.id !== postId),
