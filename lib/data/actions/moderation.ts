@@ -7,6 +7,10 @@ import type { Complaint, ComplaintReason, ComplaintTarget, DB, DocKind, VendorDo
 import { currentActor, now, uid, update } from "./_core";
 import { notify } from "./notifications";
 import { routes } from "@/lib/routes";
+import { adminAct, adminOnServer } from "../remote/admin";
+import { catalogOnServer } from "../remote/catalog";
+import { isServerId } from "../remote/invitations";
+import * as remote from "../remote/moderation";
 
 // ── Verification (documents) ──────────────────────────────────
 
@@ -18,6 +22,7 @@ export async function uploadDocument(vendorId: string, kind: DocKind, fileName: 
   const v = getDB().vendors.find((x) => x.id === vendorId);
   assert(can.manageDocuments(actor, v) && DOC_KINDS.includes(kind), "uploadDocument");
   const name = fileName.trim().slice(0, 120) || `${kind}.pdf`;
+  if (catalogOnServer() && isServerId(vendorId)) return remote.uploadDocumentOnServer(vendorId, kind, name);
   const doc: VendorDocument = { id: uid("doc"), vendorId, kind, fileName: name, status: "pending", uploadedAt: now() };
   update((d) => ({ ...d, documents: [...d.documents.filter((x) => !(x.vendorId === vendorId && x.kind === kind)), doc] }));
 }
@@ -27,6 +32,7 @@ export async function removeDocument(docId: string) {
   const db = getDB();
   const doc = db.documents.find((x) => x.id === docId);
   assert(!!doc && can.manageDocuments(actor, db.vendors.find((v) => v.id === doc.vendorId)) && doc.status !== "approved", "removeDocument");
+  if (catalogOnServer() && isServerId(docId)) return remote.removeDocumentOnServer(doc.vendorId, docId);
   update((d) => ({ ...d, documents: d.documents.filter((x) => x.id !== docId) }));
 }
 
@@ -36,6 +42,7 @@ export async function requestVerification(vendorId: string) {
   const db = getDB();
   const v = db.vendors.find((x) => x.id === vendorId);
   assert(!!v && actor.role === "vendor" && v.ownerId === actor.id && !v.verified && missingDocs(db, vendorId).length === 0, "requestVerification");
+  if (catalogOnServer() && isServerId(vendorId)) await remote.requestVerificationOnServer(vendorId);
   update((d) => ({ ...d, vendors: d.vendors.map((x) => (x.id === vendorId ? { ...x, verification: { state: "pending", requestedAt: now() } } : x)) }));
   for (const a of admins()) notify(a, "system", { ru: `${v.name} отправил документы на проверку`, en: `${v.name} sent documents for review` }, routes.adminVerification);
 }
@@ -44,6 +51,7 @@ export async function reviewDocument(docId: string, status: "approved" | "reject
   const actor = currentActor();
   assert(can.reviewDocuments(actor), "reviewDocument");
   const clean = note?.trim().slice(0, 300) || undefined;
+  if (adminOnServer() && isServerId(docId)) return adminAct("review_document", { id: docId, status, note: clean });
   update((d) => ({
     ...d,
     documents: d.documents.map((x) => (x.id === docId ? { ...x, status, note: status === "rejected" ? clean : undefined, reviewedAt: now() } : x)),
@@ -54,6 +62,7 @@ export async function reviewDocument(docId: string, status: "approved" | "reject
 export async function decideVerification(vendorId: string, approve: boolean, note?: string) {
   const actor = currentActor();
   assert(can.reviewDocuments(actor), "decideVerification");
+  if (adminOnServer() && isServerId(vendorId)) return adminAct("decide_verification", { id: vendorId, approve, note: note?.trim().slice(0, 300) || undefined });
   const db = getDB();
   const v = db.vendors.find((x) => x.id === vendorId);
   if (!v) return;
@@ -104,6 +113,7 @@ export async function reportContent(target: ComplaintTarget, targetId: string, r
   const vendorId = complaintVendor(db, target, targetId);
   assert(!!vendorId && db.vendors.find((v) => v.id === vendorId)?.ownerId !== actor.id, "report");
   if (db.complaints.some((c) => c.authorId === actor.id && c.targetId === targetId && c.status === "open")) return false;
+  if (catalogOnServer() && isServerId(targetId) && isServerId(actor.id)) return remote.reportOnServer(actor.id, target, targetId, reason, text?.trim().slice(0, 500) || undefined);
   const c: Complaint = {
     id: uid("cmp"),
     authorId: actor.id,
@@ -131,6 +141,7 @@ export async function reportContent(target: ComplaintTarget, targetId: string, r
 export async function resolveComplaint(complaintId: string, hide: boolean) {
   const actor = currentActor();
   assert(can.resolveComplaint(actor), "resolveComplaint");
+  if (adminOnServer() && isServerId(complaintId)) return adminAct("resolve_complaint", { id: complaintId, hide });
   const c = getDB().complaints.find((x) => x.id === complaintId);
   if (!c) return;
   update((d) => {

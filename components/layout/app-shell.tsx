@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { LogoMark } from "@/components/brand/logo";
-import { ensureSessionBound, syncLiveSession, useAuth } from "@/lib/auth/store";
+import { ensureSessionBound, PANEL_ADMIN_ID, syncLiveSession, useAuth } from "@/lib/auth/store";
 import { toast } from "sonner";
 import { STORAGE_FULL_EVENT, useDataStore } from "@/lib/data/store";
 import { useT } from "@/lib/i18n";
@@ -80,7 +80,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // live mode reads the marketplace from the server (guests too)
   const demo = useIsDemo();
-  useCatalogSync(`${hydrated && mounted}|${demo}|${userId ?? ""}`);
+  // the admin panel reads the whole catalog (hidden things too) through its own server instead
+  useCatalogSync(`${hydrated && mounted}|${demo}|${userId ?? ""}`, userId !== PANEL_ADMIN_ID);
   useDealsSync(ready ? userId : null, pathname.startsWith("/messages"), String(demo));
 
   // the account disappeared (demo reset wipes sign-ups) → back to /welcome

@@ -8,6 +8,8 @@ import { currentActor, now, uid, update } from "./_core";
 import { notify } from "./notifications";
 import { routes } from "@/lib/routes";
 import { catalogOnServer, deletePostOnServer, pushPost } from "../remote/catalog";
+import { adminAct, adminOnServer } from "../remote/admin";
+import { isServerId } from "../remote/invitations";
 
 // ── Feed: posts, likes, saves, follows ────────────────────────
 
@@ -92,5 +94,6 @@ export async function deleteComment(commentId: string) {
 export async function setPostHidden(postId: string, hidden: boolean) {
   const actor = currentActor();
   assert(actor.role === "admin", "moderatePost");
+  if (adminOnServer() && isServerId(postId)) return adminAct("post_hidden", { id: postId, hidden });
   update((d) => ({ ...d, posts: d.posts.map((p) => (p.id === postId ? { ...p, hidden } : p)) }));
 }

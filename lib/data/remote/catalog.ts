@@ -14,6 +14,7 @@ import { getDB, useDataStore } from "../store";
 import type { AvailabilityBlock, CategoryId, LText, Offer, Post, Vendor, VendorSpecs } from "../types";
 import { isServerId } from "./invitations";
 import { uploadPhoto, uploadPhotos } from "./media";
+import { pullMyDocuments, pullSettings } from "./moderation";
 
 type Tables = Database["public"]["Tables"];
 type VendorRow = Tables["vendors"]["Row"];
@@ -171,6 +172,10 @@ async function doPull() {
       for (const b of data ?? []) blocks.push({ id: `${b.offer_id}:${b.date}`, offerId: b.offer_id, date: b.date, units: b.units });
     }
   }
+
+  // platform settings (hidden prices, required documents…) and the signed-in vendor's documents
+  await pullSettings().catch(() => {});
+  for (const id of mine) await pullMyDocuments(id).catch(() => {});
 
   useDataStore.getState().update((d) => {
     // the vendor's own copy still being saved wins over the server's

@@ -24,9 +24,9 @@ export const useCategoryVendorCounts = () =>
  * Live mode: the catalog (vendors, offers, posts) comes from the server — on open, when the tab
  * comes back and every 2 minutes while it is on screen. `key` re-pulls after sign-in or a mode switch.
  */
-export function useCatalogSync(key: string) {
+export function useCatalogSync(key: string, enabled = true) {
   useEffect(() => {
-    if (!catalogOnServer()) return;
+    if (!enabled || !catalogOnServer()) return;
     const pull = () => void pullCatalog().catch((e) => console.warn("[catalog] sync", e));
     pull();
     const onVisible = () => document.visibilityState === "visible" && pull();
@@ -36,5 +36,5 @@ export function useCatalogSync(key: string) {
       document.removeEventListener("visibilitychange", onVisible);
       clearInterval(timer);
     };
-  }, [key]);
+  }, [key, enabled]);
 }

@@ -8,6 +8,7 @@ import { currentActor, now, uid, update } from "./_core";
 import { DEFAULT_PREPAY_PERCENT } from "../seed/moderation";
 import { catalogOnServer, deleteOfferOnServer, pushBlock, pushOffer, scheduleVendorPush, trackViewOnServer } from "../remote/catalog";
 import { isServerId } from "../remote/invitations";
+import { adminAct, adminOnServer } from "../remote/admin";
 
 // ── Favorites & stats ─────────────────────────────────────────
 
@@ -53,6 +54,10 @@ export async function updateVendor(vendorId: string, patch: Partial<Vendor>) {
   }
   // verifying by hand settles a pending request too, so the vendor leaves the verification queue
   const settle = actor.role === "admin" && verified !== undefined;
+  if (actor.role === "admin" && adminOnServer() && isServerId(vendorId)) {
+    const { name, category, city, tagline } = safe;
+    return adminAct("vendor", { id: vendorId, hidden: safe.hidden, verified: safe.verified, name, category, city, tagline });
+  }
   if (safe.prepayPercent !== undefined) safe.prepayPercent = Math.min(100, Math.max(0, Math.round(safe.prepayPercent)));
   update((d) => ({
     ...d,

@@ -11,6 +11,8 @@ import { addSystemMessage, ensureConversation } from "./messaging";
 import { notify } from "./notifications";
 import { routes } from "@/lib/routes";
 import * as remote from "../remote/deals";
+import { adminAct, adminOnServer } from "../remote/admin";
+import { isServerId } from "../remote/invitations";
 
 // ── Bookings ──────────────────────────────────────────────────
 
@@ -224,6 +226,7 @@ export async function openDispute(bookingId: string, reason: string) {
 export async function resolveDispute(bookingId: string, resolution: "release" | "refund") {
   const actor = currentActor();
   assert(actor.role === "admin", "resolveDispute");
+  if (adminOnServer() && isServerId(bookingId)) return adminAct("resolve_dispute", { id: bookingId, resolution });
   const db = getDB();
   const b = db.bookings.find((x) => x.id === bookingId);
   if (!b) throw new Error("Booking not found");

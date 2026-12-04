@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { CabinetShell, RoleGate, type CabinetGroup } from "@/components/layout/cabinet-shell";
 import { LogoMark } from "@/components/brand/logo";
-import { importServerUsers } from "@/lib/data/actions";
+import { importServerUsers, pullAdminData } from "@/lib/data/actions";
 import { background } from "@/lib/data/use-action";
 import type { User } from "@/lib/data/types";
 import { useAdminCounters } from "@/lib/data/views/admin";
@@ -33,12 +33,23 @@ function AdminCabinet({ children }: { children: React.ReactNode }) {
   // real sign-ups live in Supabase, not in this browser: pull them in when the panel opens
   useEffect(() => {
     if (!panel) return;
-    background(async () => {
-      const res = await fetch("/api/admin/users", { cache: "no-store", credentials: "same-origin" });
-      if (!res.ok) throw new Error(`admin users: ${res.status}`);
-      const { users } = (await res.json()) as { users: User[] };
-      await importServerUsers(users);
-    });
+    const pull = () =>
+      background(async () => {
+        const res = await fetch("/api/admin/users", { cache: "no-store", credentials: "same-origin" });
+        if (!res.ok) throw new Error(`admin users: ${res.status}`);
+        const { users } = (await res.json()) as { users: User[] };
+        await importServerUsers(users);
+        // vendors, posts, reviews, bookings, money, documents, complaints, settings
+        await pullAdminData();
+      });
+    pull();
+    const onVisible = () => document.visibilityState === "visible" && pull();
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = setInterval(() => document.visibilityState === "visible" && pull(), 30_000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      clearInterval(timer);
+    };
   }, [panel]);
   const { disputes, waiting, complaints } = useAdminCounters();
   const groups: CabinetGroup[] = [

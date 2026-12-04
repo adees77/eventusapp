@@ -24,9 +24,11 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
 import { useAction } from "@/lib/data/use-action";
+import { useIsDemo } from "@/lib/demo/mode";
 
 export default function AdminVendors() {
   const { run } = useAction();
+  const demo = useIsDemo();
   const { t, tn, l } = useI18n();
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<Vendor | "new" | null>(null);
@@ -41,10 +43,13 @@ export default function AdminVendors() {
         title={t("admin.title")}
         subtitle={tn("admin.count", total)}
         action={
-          <Button className="h-10 px-4" onClick={() => setEditing("new")}>
-            <Plus />
-            {t("admin.add")}
-          </Button>
+          // a real vendor signs up with their own account; the panel adds made-up ones only in the demo
+          demo && (
+            <Button className="h-10 px-4" onClick={() => setEditing("new")}>
+              <Plus />
+              {t("admin.add")}
+            </Button>
+          )
         }
       />
 

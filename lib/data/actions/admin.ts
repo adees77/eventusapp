@@ -4,12 +4,14 @@
 import { assert, DOC_KINDS } from "../policies";
 import type { PlatformSettings, User } from "../types";
 import { currentActor, update } from "./_core";
+import { adminAct, adminOnServer, pullAdminData as pullServer } from "../remote/admin";
 
 // ── Platform settings & users (admin) ─────────────────────────
 
 export async function updateSettings(patch: Partial<PlatformSettings>) {
   const actor = currentActor();
   assert(actor.role === "admin", "settings");
+  if (adminOnServer()) return adminAct("settings", patch as Record<string, unknown>);
   const clamp = (n: number | undefined, max: number) => (n === undefined ? undefined : Math.min(max, Math.max(0, Math.round(n))));
   update((d) => ({
     ...d,
@@ -60,4 +62,10 @@ export async function importServerUsers(users: User[]) {
     const added = users.filter((u) => !d.users.some((x) => x.id === u.id));
     return { ...d, users: [...known, ...added] };
   });
+}
+
+/** The panel's real data (live mode): vendors, posts, reviews, bookings, money, documents, complaints, settings */
+export async function pullAdminData() {
+  assert(currentActor().role === "admin", "adminData");
+  await pullServer();
 }

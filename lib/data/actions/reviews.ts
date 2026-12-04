@@ -6,6 +6,8 @@ import { getDB } from "../store";
 import { currentActor, now, uid, update } from "./_core";
 import { notify } from "./notifications";
 import { routes } from "@/lib/routes";
+import { adminAct, adminOnServer } from "../remote/admin";
+import { isServerId } from "../remote/invitations";
 
 // ── Reviews ───────────────────────────────────────────────────
 
@@ -46,5 +48,6 @@ export async function replyToReview(reviewId: string, text: string) {
 export async function setReviewHidden(reviewId: string, hidden: boolean) {
   const actor = currentActor();
   assert(actor.role === "admin", "moderateReview");
+  if (adminOnServer() && isServerId(reviewId)) return adminAct("review_hidden", { id: reviewId, hidden });
   update((d) => ({ ...d, reviews: d.reviews.map((x) => (x.id === reviewId ? { ...x, hidden } : x)) }));
 }
