@@ -14,6 +14,7 @@ import { Header } from "./header";
 import { HOME_BY_ROLE } from "./nav-items";
 import { routes } from "@/lib/routes";
 import { useCatalogSync } from "@/lib/data/views/catalog";
+import { useDealsSync } from "@/lib/data/views/messaging";
 import { useIsDemo } from "@/lib/demo/mode";
 
 /** Pages that render without the app chrome */
@@ -80,6 +81,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // live mode reads the marketplace from the server (guests too)
   const demo = useIsDemo();
   useCatalogSync(`${hydrated && mounted}|${demo}|${userId ?? ""}`);
+  useDealsSync(ready ? userId : null, pathname.startsWith("/messages"), String(demo));
 
   // the account disappeared (demo reset wipes sign-ups) → back to /welcome
   const orphan = hydrated && !!userId && !user;

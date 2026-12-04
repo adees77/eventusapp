@@ -155,7 +155,7 @@ export function DealCard({ booking, className }: { booking: Booking; className?:
                     onClick={() =>
                       run(() => confirmDeal(booking.id), {
                         key: "confirm",
-                        success: (next) => (next.state === "released" ? t("escrow.releasedToast") : t("escrow.confirmedToast")),
+                        success: (next) => (next?.state === "released" ? t("escrow.releasedToast") : t("escrow.confirmedToast")),
                       })
                     }
                   >

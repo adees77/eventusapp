@@ -6,6 +6,7 @@ import { assert, can } from "../policies";
 import { getDB } from "../store";
 import type { Message } from "../types";
 import { currentActor, now, uid, update } from "./_core";
+import * as remote from "../remote/deals";
 
 // ── Messaging ─────────────────────────────────────────────────
 
@@ -15,6 +16,7 @@ export async function ensureConversation(vendorId: string, bookingId?: string): 
   const db = getDB();
   const clientId = actor.role === "client" ? actor.id : db.bookings.find((b) => b.id === bookingId)?.clientId;
   if (!clientId) throw new Error("No client for conversation");
+  if (remote.dealsOnServer(actor.id)) return remote.ensureConversationOnServer(actor.id, vendorId, bookingId);
   const existing =
     db.conversations.find((c) => bookingId && c.bookingId === bookingId) ??
     db.conversations.find((c) => c.clientId === clientId && c.vendorId === vendorId && (!bookingId || !c.bookingId));
@@ -60,6 +62,10 @@ export async function sendMessage(conversationId: string, text: string) {
   assert(can.sendMessage(actor, db, c), "sendMessage");
   const clean = text.trim().slice(0, 4000);
   if (!clean) return;
+  if (remote.dealsOnServer(actor.id)) {
+    await remote.sendMessageOnServer(actor.id, conversationId, clean);
+    return;
+  }
   pushMessage({ id: uid("m"), conversationId, senderId: actor.id, text: clean, createdAt: now() });
 }
 
@@ -94,6 +100,7 @@ export async function sendAutoReply(conversationId: string, text: string) {
 export async function markRead(conversationId: string) {
   const actorId = currentActor().id;
   const ts = now();
+  if (remote.dealsOnServer(actorId) && remote.isServerId(conversationId)) void remote.markReadOnServer(conversationId);
   update((d) => ({
     ...d,
     conversations: d.conversations.map((c) =>

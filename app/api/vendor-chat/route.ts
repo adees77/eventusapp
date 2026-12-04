@@ -1,7 +1,9 @@
 import { allow, tooMany } from "@/lib/server/rate-limit";
 import { vendorReply } from "@/lib/ai/vendor-agent";
 import { mockVendorReply } from "@/lib/ai/vendor-mock";
-import { vendorChatRequestSchema, type VendorChatReply } from "@/lib/ai/vendor-protocol";
+import { vendorChatRequestSchema, type VendorChatReply, type VendorChatRequest } from "@/lib/ai/vendor-protocol";
+import { adminRpc } from "@/lib/admin/db";
+import { z } from "zod";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,6 +13,64 @@ export const dynamic = "force-dynamic";
  * vendor chat. Same provider order as /api/chat (DeepSeek → Claude → scripted).
  * If the provider fails, the scripted assistant answers so the client is never left hanging.
  */
+/** The vendor must not have written in the chat themselves for this long */
+const OWNER_QUIET_MS = 12 * 3600_000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+interface AssistantContext {
+  client_id: string;
+  owner_id: string;
+  ai_assistant: boolean;
+  client_blocked: boolean | null;
+  client_name: string | null;
+  last_owner_message_at: string | null;
+  history: { from: "client" | "vendor"; text: string }[];
+}
+
+/** The Supabase user behind the bearer token, or null */
+async function userOf(req: Request): Promise<string | null> {
+  const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!token || !url || !key) return null;
+  const res = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, authorization: `Bearer ${token}` }, cache: "no-store" });
+  if (!res.ok) return null;
+  const u = (await res.json()) as { id?: string };
+  return u.id ?? null;
+}
+
+/**
+ * Live chats (a conversation on the server): the thread is read from the database, the rules are
+ * checked here (the caller is this chat's client, the assistant is on, the vendor has been quiet for
+ * 12 hours, the last word is the client's) and the reply is written to the chat by the server.
+ */
+async function serverReply(req: Request, conversationId: string, body: VendorChatRequest): Promise<Response> {
+  const me = await userOf(req);
+  if (!me) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  const ctx = await adminRpc<AssistantContext | null>("assistant_context", { p_conversation: conversationId });
+  if (!ctx.ok) return Response.json({ error: "Unavailable" }, { status: ctx.status });
+  const c = ctx.data;
+  if (!c || c.client_id !== me) return Response.json({ error: "Forbidden" }, { status: 403 });
+  const quiet = !c.last_owner_message_at || Date.now() - Date.parse(c.last_owner_message_at) > OWNER_QUIET_MS;
+  const history = c.history.filter((m) => m.text.trim()).slice(-30).map((m) => ({ ...m, text: m.text.slice(0, 4000) }));
+  if (!c.ai_assistant || c.client_blocked || !quiet || !history.length || history[history.length - 1].from !== "client") {
+    return Response.json({ posted: false });
+  }
+  const input: VendorChatRequest = { ...body, clientName: c.client_name?.split(" ")[0] || body.clientName, history };
+  let reply: VendorChatReply;
+  try {
+    reply = await vendorReply(input);
+  } catch (err) {
+    console.error("[vendor-chat]", err);
+    reply = { ...mockVendorReply(input), mode: "mock" };
+  }
+  if (!reply.text) return Response.json({ posted: false });
+  const posted = await adminRpc<string | null>("assistant_post_reply", { p_conversation: conversationId, p_text: reply.text, p_offer_ids: reply.offerIds });
+  return Response.json({ posted: posted.ok && !!posted.data, mode: reply.mode });
+}
+
+const liveSchema = z.object({ conversationId: z.string().regex(UUID) });
+
 export async function POST(req: Request) {
   if (!allow("vendor-chat", req, { perMinute: 30, perDay: 600 })) return tooMany();
   let body: unknown;
@@ -23,6 +83,8 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return Response.json({ error: "Invalid request", issues: parsed.error.issues.slice(0, 5) }, { status: 400 });
   }
+  const live = liveSchema.safeParse(body);
+  if (live.success) return serverReply(req, live.data.conversationId, parsed.data);
   try {
     return Response.json(await vendorReply(parsed.data));
   } catch (err) {

@@ -13,6 +13,27 @@ import { specFacts } from "../specs";
 import { getDB, useDB } from "../store";
 import type { Conversation, DB } from "../types";
 import { nameOf, vendorNameOf } from "./_shared";
+import { useEffect } from "react";
+import { dealsOnServer, pullDeals } from "../remote/deals";
+
+/**
+ * Live accounts: bookings, chats and notifications come from the server — on open, when the tab is
+ * shown again, and on a timer (often while a chat is open, rarely elsewhere).
+ */
+export function useDealsSync(userId: string | null | undefined, inChat: boolean, key = "") {
+  useEffect(() => {
+    if (!userId || !dealsOnServer(userId)) return;
+    const pull = () => void pullDeals(userId).catch((e) => console.warn("[deals] sync", e));
+    pull();
+    const onVisible = () => document.visibilityState === "visible" && pull();
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = setInterval(() => document.visibilityState === "visible" && pull(), inChat ? 5_000 : 30_000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      clearInterval(timer);
+    };
+  }, [userId, inChat, key]);
+}
 
 /** The name shown for the other side of a chat */
 const counterpart = (db: DB, actor: Actor, c: Pick<Conversation, "clientId" | "vendorId">) =>

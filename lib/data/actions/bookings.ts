@@ -10,6 +10,7 @@ import { currentActor, now, uid, update } from "./_core";
 import { addSystemMessage, ensureConversation } from "./messaging";
 import { notify } from "./notifications";
 import { routes } from "@/lib/routes";
+import * as remote from "../remote/deals";
 
 // ── Bookings ──────────────────────────────────────────────────
 
@@ -25,6 +26,14 @@ export async function createBooking(
   const actor = currentActor();
   const db = getDB();
   assert(can.createBooking(actor, actor.id), "createBooking");
+  if (remote.dealsOnServer(actor.id)) {
+    try {
+      return await remote.createBookingOnServer(actor.id, input);
+    } catch (e) {
+      if (e instanceof remote.ServerAvailabilityError) throw new AvailabilityError(e.free);
+      throw e;
+    }
+  }
   const offer = db.offers.find((o) => o.id === input.offerId);
   if (!offer || !offer.active) throw new Error("Offer not found");
   const vendor = db.vendors.find((v) => v.id === offer.vendorId)!;
@@ -86,6 +95,7 @@ export async function requestBooking(bookingId: string): Promise<string> {
   const b = db.bookings.find((x) => x.id === bookingId);
   if (!b) throw new Error("Booking not found");
   assert(can.payBooking(actor, b) && b.status === "pending", "requestBooking");
+  if (remote.dealsOnServer(actor.id)) return remote.requestBookingOnServer(actor.id, b.id);
   const conversationId = await ensureConversation(b.vendorId, b.id);
   update((d) => ({ ...d, bookings: d.bookings.map((x) => (x.id === b.id ? { ...x, requestedAt: x.requestedAt ?? now() } : x)) }));
   addSystemMessage(conversationId, "booking_requested");
@@ -105,6 +115,7 @@ export async function setBookingStatus(bookingId: string, status: Booking["statu
   const b = db.bookings.find((x) => x.id === bookingId);
   if (!b) throw new Error("Booking not found");
   assert(can.setBookingStatus(actor, db, b, status), "setBookingStatus");
+  if (remote.dealsOnServer(actor.id)) return remote.setBookingStatusOnServer(actor.id, b.id, status);
   // cancelling a booking with frozen money always refunds the client
   if (status === "cancelled" && b.escrow?.state === "held") return cancelDeal(bookingId);
   update((d) => ({ ...d, bookings: d.bookings.map((x) => (x.id === bookingId ? { ...x, status } : x)) }));
@@ -151,6 +162,10 @@ export async function confirmDeal(bookingId: string) {
   const b = db.bookings.find((x) => x.id === bookingId);
   if (!b) throw new Error("Booking not found");
   const party = partyOf(actor, b);
+  if (remote.dealsOnServer(actor.id)) {
+    await remote.confirmDealOnServer(actor.id, b.id);
+    return getDB().bookings.find((x) => x.id === b.id)?.escrow;
+  }
   const t = escrow.confirm(b, party, now(), db.settings.feePercent);
   applyTransition(b.id, t);
   const { vendorOwner, href, convId } = dealParties(b);
@@ -171,7 +186,9 @@ export async function unconfirmDeal(bookingId: string) {
   const actor = currentActor();
   const b = getDB().bookings.find((x) => x.id === bookingId);
   if (!b) throw new Error("Booking not found");
-  applyTransition(b.id, escrow.unconfirm(b, partyOf(actor, b)));
+  const party = partyOf(actor, b);
+  if (remote.dealsOnServer(actor.id)) return remote.unconfirmDealOnServer(actor.id, b.id);
+  applyTransition(b.id, escrow.unconfirm(b, party));
 }
 
 /** Cancel before both confirmed → full refund of the frozen prepayment */
@@ -180,6 +197,7 @@ export async function cancelDeal(bookingId: string) {
   const b = getDB().bookings.find((x) => x.id === bookingId);
   if (!b) throw new Error("Booking not found");
   if (actor.role !== "admin") partyOf(actor, b);
+  if (remote.dealsOnServer(actor.id)) return remote.cancelDealOnServer(actor.id, b.id);
   applyTransition(b.id, escrow.refund(b, now()));
   const { vendorOwner, href, convId } = dealParties(b);
   if (convId) addSystemMessage(convId, "escrow_refunded");
@@ -193,6 +211,7 @@ export async function openDispute(bookingId: string, reason: string) {
   const b = getDB().bookings.find((x) => x.id === bookingId);
   if (!b) throw new Error("Booking not found");
   partyOf(actor, b);
+  if (remote.dealsOnServer(actor.id)) return remote.openDisputeOnServer(actor.id, b.id, reason);
   applyTransition(b.id, escrow.openDispute(b, actor.id, reason, now()));
   const { vendorOwner, href, convId } = dealParties(b);
   if (convId) addSystemMessage(convId, "escrow_disputed");

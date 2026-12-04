@@ -19,6 +19,8 @@ import { demoFeature } from "@/lib/demo/mode";
 import { markRead, postAssistantReply, sendAutoReply, sendMessage } from "@/lib/data/actions";
 import type { VendorChatReply } from "@/lib/ai/vendor-protocol";
 import { readAssistantRequest, useThread } from "@/lib/data/views/messaging";
+import { dealsOnServer, pullDeals } from "@/lib/data/remote/deals";
+import { liveAccessToken } from "@/lib/auth/supabase";
 import { useI18n } from "@/lib/i18n";
 import { useActor } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -115,10 +117,21 @@ function Thread() {
     if (req) {
       setTyping(true);
       try {
-        const res = await fetch("/api/vendor-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req) });
-        if (res.ok) {
-          const reply = (await res.json()) as VendorChatReply;
-          if (reply.text) await run(() => postAssistantReply(conv!.id, reply.text, reply.offerIds));
+        if (dealsOnServer(actor.id)) {
+          // live: the server checks the rules, writes the reply into the chat; we fetch it
+          const token = await liveAccessToken();
+          const res = await fetch("/api/vendor-chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) },
+            body: JSON.stringify({ ...req, conversationId: conv!.id }),
+          });
+          if (res.ok) await pullDeals(actor.id);
+        } else {
+          const res = await fetch("/api/vendor-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req) });
+          if (res.ok) {
+            const reply = (await res.json()) as VendorChatReply;
+            if (reply.text) await run(() => postAssistantReply(conv!.id, reply.text, reply.offerIds));
+          }
         }
       } catch {
         // network trouble: the message is delivered, the vendor answers by hand
