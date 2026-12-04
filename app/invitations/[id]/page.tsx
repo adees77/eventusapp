@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { deleteInvitation, duplicateInvitation } from "@/lib/data/actions";
 import { can } from "@/lib/data/policies";
-import { useInvitation } from "@/lib/data/views/client";
+import { useInvitation, useInvitationsSync } from "@/lib/data/views/client";
 import { useI18n } from "@/lib/i18n";
 import { invitationStats } from "@/lib/invitations/design";
 import { useActor } from "@/lib/session";
@@ -48,6 +48,7 @@ function Editor() {
   const { t } = useI18n();
   const actor = useActor();
   const inv = useInvitation(id);
+  useInvitationsSync(actor.id);
   const [confirmDelete, setConfirmDelete] = useState(false);
   // the guest list now lives in «Статистика»: old ?tab=guests links land there
   const asked = params.get("tab") === "guests" ? "stats" : params.get("tab");

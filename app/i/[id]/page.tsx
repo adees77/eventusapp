@@ -6,7 +6,7 @@ import { Suspense, useEffect } from "react";
 import { LogoMark } from "@/components/brand/logo";
 import { InvitationPage } from "@/components/invitation/page/invitation-page";
 import { recordInvitationView } from "@/lib/data/actions";
-import { useInvitation } from "@/lib/data/views/client";
+import { usePublicInvitation } from "@/lib/data/views/client";
 import { useI18n } from "@/lib/i18n";
 import { background } from "@/lib/data/use-action";
 import { brand } from "@/config/brand";
@@ -24,8 +24,8 @@ function Guest() {
   const { id } = useParams<{ id: string }>();
   const params = useSearchParams();
   const { t } = useI18n();
-  const inv = useInvitation(id);
   const guestId = params.get("g") ?? undefined;
+  const { inv, loading } = usePublicInvitation(id, guestId);
   const guest = inv?.guests.find((g) => g.id === guestId);
   const found = !!inv;
 
@@ -47,6 +47,8 @@ function Guest() {
     const timer = setTimeout(() => window.print(), 800);
     return () => clearTimeout(timer);
   }, [found, params]);
+
+  if (loading) return <div className="m-auto py-24" role="status" aria-busy="true" />;
 
   if (!inv) {
     return (

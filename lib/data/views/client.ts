@@ -1,13 +1,15 @@
 "use client";
 
 /** The client cabinet (/dashboard/*, /invitations). Supabase: rows where client_id = auth.uid(). */
+import { useEffect, useState } from "react";
 import { invitationStats } from "@/lib/invitations/design";
 import { clientMoney, escrowOf } from "@/lib/payments/escrow";
 import type { Actor } from "../policies";
 import { feedItem, searchPosts } from "../feed";
 import { activeOffers, minPrice, type VendorResult } from "../queries";
 import { useDB } from "../store";
-import type { DB } from "../types";
+import { fetchPublicInvitation, invitationsOnServer, isServerId, pullInvitations } from "../remote/invitations";
+import type { DB, Invitation } from "../types";
 import { bookingView } from "./_shared";
 import { selectClientBookings } from "./bookings";
 
@@ -117,3 +119,49 @@ export const useSaved = (actor: Actor) => useDB((db) => selectSaved(db, actor));
 export const useMyInvitations = (ownerId: string) =>
   useDB((db) => db.invitations.filter((i) => i.ownerId === ownerId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
 export const useInvitation = (id: string) => useDB((db) => db.invitations.find((i) => i.id === id));
+
+/**
+ * Keeps the owner's invitations in step with the server (live accounts): guests' answers and views
+ * arrive on open, when the tab comes back and every 30 s while it is on screen.
+ */
+export function useInvitationsSync(ownerId: string) {
+  useEffect(() => {
+    if (!invitationsOnServer(ownerId)) return;
+    const pull = () => void pullInvitations(ownerId).catch((e) => console.warn("[invitations] sync", e));
+    pull();
+    const onVisible = () => document.visibilityState === "visible" && pull();
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = setInterval(() => document.visibilityState === "visible" && pull(), 30_000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      clearInterval(timer);
+    };
+  }, [ownerId]);
+}
+
+/**
+ * The guest page: this browser's copy when the owner previews it, otherwise the server's
+ * (`public_invitation`), so a shared link opens on any device. `loading` while it is being fetched.
+ */
+export function usePublicInvitation(id: string, guestId?: string) {
+  const local = useInvitation(id);
+  const remote = !local && isServerId(id);
+  const [state, setState] = useState<{ key: string; inv: Invitation | null } | null>(null);
+  const key = `${id}|${guestId ?? ""}`;
+  useEffect(() => {
+    if (!remote) return;
+    let alive = true;
+    fetchPublicInvitation(id, guestId)
+      .then((inv) => alive && setState({ key, inv }))
+      .catch((e) => {
+        console.warn("[invitations] public", e);
+        if (alive) setState({ key, inv: null });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [remote, id, guestId, key]);
+  if (local) return { inv: local, loading: false };
+  if (!remote) return { inv: undefined, loading: false };
+  return state?.key === key ? { inv: state.inv ?? undefined, loading: false } : { inv: undefined, loading: true };
+}

@@ -1,11 +1,16 @@
 "use client";
 
 /** Shared helpers for the action modules (ids, timestamps, the store writer, the acting user). */
+import { getMode } from "@/lib/demo/mode";
 import { useSession } from "@/lib/session";
 import type { Actor } from "../policies";
 import { useDataStore } from "../store";
 
-export const uid = (p: string) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+/** Live data moves to Supabase, so its ids are UUIDs like the server's; the demo keeps short readable ones */
+export const uid = (p: string) =>
+  getMode() === "live" && typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 export const now = () => new Date().toISOString();
 export const update = useDataStore.getState().update;
 

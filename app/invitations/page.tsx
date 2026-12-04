@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { createInvitation } from "@/lib/data/actions";
 import { draftFromTemplate, type InvitationTemplate } from "@/lib/data/invitation-templates";
-import { useMyInvitations, useNextEvent } from "@/lib/data/views/client";
+import { useInvitationsSync, useMyInvitations, useNextEvent } from "@/lib/data/views/client";
 import { track } from "@/lib/analytics";
 import { useI18n } from "@/lib/i18n";
 import { guestRows, invitationStats, RSVP_BUCKETS, type RsvpBucket } from "@/lib/invitations/design";
@@ -71,6 +71,7 @@ export default function InvitationsPage() {
   const [picked, setPicked] = useState<string | null>(null);
   const guest = !useAuth((s) => s.userId);
   const mine = useMyInvitations(actor.id);
+  useInvitationsSync(actor.id);
   const event = useNextEvent(actor.id);
   // a guest sees the example; creating one starts with an account
   const create = () => (guest ? router.push(routes.welcome) : setCreating(true));

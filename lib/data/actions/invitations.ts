@@ -7,6 +7,16 @@ import type { Invitation, InvitationGuest, InvitationRsvp } from "../types";
 import { currentActor, now, uid, update } from "./_core";
 import { notify } from "./notifications";
 import { routes } from "@/lib/routes";
+import {
+  deleteInvitationOnServer,
+  invitationsOnServer,
+  isServerId,
+  pushInvitation,
+  recordViewOnServer,
+  schedulePush,
+  submitRsvpOnServer,
+} from "../remote/invitations";
+import { isSupabaseConfigured } from "@/lib/supabase/client";
 
 // ── Invitations ───────────────────────────────────────────────
 
@@ -17,6 +27,8 @@ export async function createInvitation(input: InvitationInput): Promise<Invitati
   assert(can.manageInvitation(actor, actor.id), "manageInvitation");
   const inv: Invitation = { ...input, id: uid("inv"), ownerId: actor.id, rsvps: [], guests: [], views: [], createdAt: now(), updatedAt: now() };
   update((d) => ({ ...d, invitations: [...d.invitations, inv] }));
+  // saved on the server at once, so the link works for guests right away
+  if (invitationsOnServer(actor.id)) await pushInvitation(inv.id);
   return inv;
 }
 
@@ -29,6 +41,7 @@ export async function updateInvitation(id: string, patch: Partial<InvitationInpu
     ...d,
     invitations: d.invitations.map((x) => (x.id === id ? { ...x, ...patch, id: x.id, ownerId: x.ownerId, rsvps: x.rsvps, guests: x.guests, views: x.views, updatedAt: now() } : x)),
   }));
+  if (invitationsOnServer(inv.ownerId)) schedulePush(id);
 }
 
 export async function duplicateInvitation(id: string): Promise<Invitation | undefined> {
@@ -60,6 +73,7 @@ export async function deleteInvitation(id: string) {
   const inv = getDB().invitations.find((x) => x.id === id);
   if (!inv) return;
   assert(can.manageInvitation(actor, inv.ownerId), "manageInvitation");
+  if (invitationsOnServer(inv.ownerId) && isServerId(id)) await deleteInvitationOnServer(id);
   update((d) => ({ ...d, invitations: d.invitations.filter((x) => x.id !== id) }));
 }
 
@@ -78,6 +92,13 @@ export async function submitRsvp(invitationId: string, input: Omit<InvitationRsv
     note: input.note?.trim().slice(0, 300) || undefined,
     createdAt: now(),
   };
+  // a server invitation (any device): the answer goes to the owner through Supabase
+  if (isServerId(invitationId) && isSupabaseConfigured()) {
+    const sentGuest = isServerId(input.guestId) ? input.guestId : undefined;
+    rsvp.id = await submitRsvpOnServer(invitationId, { ...rsvp, guestId: sentGuest });
+    rsvp.guestId = sentGuest;
+    if (!inv) return rsvp;
+  }
   update((d) => ({
     ...d,
     invitations: d.invitations.map((x) =>
@@ -92,7 +113,7 @@ export async function submitRsvp(invitationId: string, input: Omit<InvitationRsv
         : x,
     ),
   }));
-  if (inv) {
+  if (inv && !isServerId(invitationId)) {
     notify(
       inv.ownerId,
       "rsvp",
@@ -107,6 +128,7 @@ export async function submitRsvp(invitationId: string, input: Omit<InvitationRsv
 
 /** Public: a guest opened the page (personal link → marks the guest as opened) */
 export async function recordInvitationView(invitationId: string, guestId?: string) {
+  if (isServerId(invitationId) && isSupabaseConfigured()) return recordViewOnServer(invitationId, guestId);
   const ts = now();
   update((d) => ({
     ...d,
@@ -127,6 +149,7 @@ function editGuests(actor: Actor, invitationId: string, fn: (g: InvitationGuest[
   if (!inv) return;
   assert(can.manageInvitation(actor, inv.ownerId), "manageInvitation");
   update((d) => ({ ...d, invitations: d.invitations.map((x) => (x.id === invitationId ? { ...x, guests: fn(x.guests) } : x)) }));
+  if (invitationsOnServer(inv.ownerId)) schedulePush(invitationId, 300);
 }
 
 export async function addGuests(invitationId: string, list: Omit<InvitationGuest, "id">[]) {
