@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { addCategory, asActor, removeCategory } from "../actions";
 import { PolicyError } from "../policies";
 import { buildSeed } from "../seed";
-import { useDataStore } from "../store";
+import { getDB, useDataStore } from "../store";
 import { selectAdminUsers, selectRecentUserActivity } from "../views/admin";
 
 const ADMIN = { id: "panel-admin", role: "admin" as const };
@@ -14,10 +14,10 @@ describe("admin categories & user activity", () => {
   });
 
   it("lets an admin add a new category and remove an unused one", async () => {
-    const initialCount = useDataStore.getState().db.categories.length;
+    const initialCount = getDB().categories.length;
 
     await asActor(ADMIN, () => addCategory({ name: { ru: "Кейтеринг", en: "Catering" }, icon: "utensils" }));
-    const afterAdd = useDataStore.getState().db.categories;
+    const afterAdd = getDB().categories;
     expect(afterAdd.length).toBe(initialCount + 1);
     const added = afterAdd.find((c) => c.id === "catering");
     expect(added).toBeDefined();
@@ -25,11 +25,11 @@ describe("admin categories & user activity", () => {
     expect(added?.icon).toBe("utensils");
 
     await asActor(ADMIN, () => removeCategory("catering"));
-    expect(useDataStore.getState().db.categories.length).toBe(initialCount);
+    expect(getDB().categories.length).toBe(initialCount);
   });
 
   it("refuses to remove a category that still has vendors", async () => {
-    const usedCategory = useDataStore.getState().db.vendors[0].category;
+    const usedCategory = getDB().vendors[0].category;
     await expect(asActor(ADMIN, () => removeCategory(usedCategory))).rejects.toThrow(/vendors/i);
   });
 
@@ -44,7 +44,7 @@ describe("admin categories & user activity", () => {
       ...d,
       users: d.users.map((u, i) => (i === 0 ? { ...u, lastActiveAt: ts } : u)),
     }));
-    const db = useDataStore.getState().db;
+    const db = getDB();
     const { rows } = selectAdminUsers(db, "", "all", "recent");
     expect(rows[0].lastActiveAt).toBe(ts);
 
