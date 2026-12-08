@@ -11,13 +11,14 @@ import type { Database, Json } from "@/lib/supabase/database.types";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/session";
 import { getDB, useDataStore } from "../store";
-import type { AvailabilityBlock, CategoryId, LText, Offer, Post, Vendor, VendorSpecs } from "../types";
+import type { AvailabilityBlock, Category, CategoryId, LText, Offer, Post, Vendor, VendorSpecs } from "../types";
 import { isServerId } from "./invitations";
 import { uploadPhoto, uploadPhotos } from "./media";
 import { pullMyDocuments, pullSettings } from "./moderation";
 import { pullSocial } from "./social";
 
 type Tables = Database["public"]["Tables"];
+type CategoryRow = Tables["categories"]["Row"];
 type VendorRow = Tables["vendors"]["Row"];
 type OfferRow = Tables["offers"]["Row"];
 type PostRow = Tables["posts"]["Row"];
@@ -32,6 +33,13 @@ export const ltext = (j: Json | null | undefined): LText => {
   return { ru: o.ru ?? "", en: o.en || o.ru || "" };
 };
 const lt = (t: LText) => ({ ru: t.ru ?? "", en: t.en || t.ru || "" }) as unknown as Json;
+
+export const categoryFromRow = (c: CategoryRow): Category => ({
+  id: c.id as CategoryId,
+  name: ltext(c.name),
+  icon: c.icon,
+  order: c.sort_order,
+});
 
 export const vendorFromRow = (v: VendorRow): Vendor => ({
   id: v.id,
@@ -151,18 +159,25 @@ export function pullCatalog(): Promise<void> {
   return pulling;
 }
 
+let lastActivePing = 0;
+
 async function doPull() {
   const db = supabase();
-  const [vendors, offers, posts] = await Promise.all([
+  const [vendors, offers, posts, categories] = await Promise.all([
     db.from("vendors").select("*").limit(2000),
     db.from("offers").select("*").limit(5000),
     db.from("posts").select("*").order("created_at", { ascending: false }).limit(5000),
+    db.from("categories").select("*").order("sort_order"),
   ]);
   if (vendors.error || offers.error || posts.error) throw new Error(`catalog pull: ${(vendors.error ?? offers.error ?? posts.error)!.message}`);
   const sv = (vendors.data ?? []).map(vendorFromRow);
   const owners = new Set(sv.map((v) => v.ownerId));
   // the signed-in vendor's own blocked dates (owners only; others see free counts at booking)
   const me = useSession.getState().id;
+  if (me && isServerId(me) && Date.now() - lastActivePing > 120_000) {
+    lastActivePing = Date.now();
+    void Promise.resolve(db.rpc("touch_last_active" as never)).catch(() => {});
+  }
   const mine = new Set(sv.filter((v) => v.ownerId === me).map((v) => v.id));
   const myOffers = new Set((offers.data ?? []).filter((o) => mine.has(o.vendor_id)).map((o) => o.id));
   const blocks: AvailabilityBlock[] = [];
@@ -187,8 +202,10 @@ async function doPull() {
     const vendorIds = new Set([...serverVendors, ...localOnly].map((v) => v.id));
     const so = (offers.data ?? []).map(offerFromRow);
     const sp = (posts.data ?? []).map(postFromRow);
+    const sc = !categories.error && categories.data?.length ? categories.data.map(categoryFromRow) : null;
     return {
       ...d,
+      ...(sc ? { categories: sc } : {}),
       vendors: [...serverVendors, ...localOnly],
       offers: [...so, ...d.offers.filter((o) => !isServerId(o.id) && vendorIds.has(o.vendorId))],
       posts: [...sp, ...d.posts.filter((p) => !isServerId(p.id) && vendorIds.has(p.vendorId))],

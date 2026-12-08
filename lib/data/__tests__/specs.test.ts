@@ -8,7 +8,7 @@ const sp = (s: string) => s.replace(/\s/g, " ");
 describe("vendor specs schema", () => {
   it("every category has a schema with unique field ids and at least one price", () => {
     for (const [cat, groups] of Object.entries(CATEGORY_SPECS)) {
-      const fields = groups.flatMap((g) => g.fields);
+      const fields = (groups ?? []).flatMap((g) => g.fields);
       const ids = fields.map((f) => f.id);
       expect(new Set(ids).size, cat).toBe(ids.length);
       const hasPrice = fields.some((f) => f.kind === "price" || (f.kind === "list" && f.item.some((it) => it.kind === "price")) || f.id === "minOrder");

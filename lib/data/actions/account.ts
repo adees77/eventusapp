@@ -15,7 +15,7 @@ import { updateProfileOnServer } from "../remote/social";
 
 // ── Sign-up & onboarding ──────────────────────────────────────
 
-const CHECKLIST_TITLES: Record<CategoryId, string> = {
+const CHECKLIST_TITLES: Partial<Record<CategoryId, string>> = {
   halls: "Банкетный зал",
   cars: "Кортеж",
   hosts: "Ведущий",
@@ -120,9 +120,10 @@ export async function completeClientOnboarding(
   const e = await asActor(client, () => createEvent({ ...input.event, city: input.city }));
   const order: CategoryId[] = [...input.priorities, ...e.checklist.flatMap((c) => (c.category ? [c.category] : []))];
   const seen = new Set<CategoryId>();
+  const categories = getDB().categories;
   const checklist: ChecklistItem[] = order
     .filter((c) => !seen.has(c) && seen.add(c))
-    .map((c, i) => ({ id: `c${i}`, title: CHECKLIST_TITLES[c], done: false, category: c }));
+    .map((c, i) => ({ id: `c${i}`, title: CHECKLIST_TITLES[c] ?? categories.find((x) => x.id === c)?.name.ru ?? c, done: false, category: c }));
   await asActor(client, () => setChecklist(e.id, checklist));
   finishOnboarding(actor.id, "client");
   // the server remembers the account is set up: the next sign-in on any device skips onboarding

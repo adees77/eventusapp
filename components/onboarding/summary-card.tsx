@@ -57,23 +57,26 @@ export function SummaryCard({
   const heading = answers.role === "vendor" ? answers.bizName : eventTitle(answers, t);
 
   return (
-    <div className="w-full max-w-md animate-rise rounded-2xl bg-[var(--paper)] p-3 shadow-lift">
-      <div className="rounded-md border border-gold/50 px-5 pt-7 pb-5 sm:px-7">
+    <div className="w-full max-w-md animate-rise rounded-2xl bg-[var(--paper)] p-2.5 shadow-lift sm:p-3">
+      <div className="rounded-md border border-gold/50 px-4 pt-6 pb-4 sm:px-7 sm:pt-7 sm:pb-5">
         <div className="flex flex-col items-center text-center">
           <LogoMark className="h-2.5 w-auto text-gold" title="" />
-          <p className="mt-4 font-serif text-2xl leading-tight [text-wrap:balance]">{heading}</p>
+          <p className="mt-4 font-serif text-xl leading-tight [text-wrap:balance] sm:text-2xl">{heading}</p>
           <span className="mt-4 h-px w-10 bg-gold/60" aria-hidden />
         </div>
         <dl className="mt-5 divide-y divide-border/70">
           {rows.map((r) => (
-            <div key={r.step} className="flex items-baseline gap-3 py-2.5">
-              <dt className="w-28 shrink-0 text-xs text-muted-foreground">{r.label}</dt>
-              <dd className="min-w-0 flex-1 text-sm break-words">{r.value}</dd>
+            <div
+              key={r.step}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 py-2.5 sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:gap-y-0"
+            >
+              <dt className="text-xs text-muted-foreground">{r.label}</dt>
+              <dd className="col-span-2 text-sm leading-snug break-words sm:col-span-1 sm:col-start-2 sm:row-start-1">{r.value}</dd>
               <button
                 type="button"
                 onClick={() => onEdit(r.step)}
                 disabled={busy}
-                className="shrink-0 text-xs text-primary transition-colors hover:text-primary-hover disabled:opacity-50"
+                className="col-start-2 row-start-1 shrink-0 text-xs text-primary transition-colors hover:text-primary-hover disabled:opacity-50 sm:col-start-3"
               >
                 {t("onboarding.edit")}
               </button>

@@ -19,6 +19,7 @@ type ProfileRow = {
   city: string | null;
   needs_onboarding: boolean | null;
   onboarded_at: string | null;
+  last_active_at?: string | null;
   blocked: boolean | null;
   created_at: string | null;
 };
@@ -39,6 +40,7 @@ export async function GET(req: Request) {
     city: r.city ?? undefined,
     needsOnboarding: r.needs_onboarding ?? undefined,
     onboardedAt: r.onboarded_at ?? undefined,
+    lastActiveAt: r.last_active_at ?? undefined,
     blocked: r.blocked ?? undefined,
     createdAt: r.created_at ?? undefined,
   }));

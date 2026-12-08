@@ -11,7 +11,7 @@ type Rec = Record<string, unknown>;
 export function SpecSheet({ category, specs }: { category: CategoryId; specs: VendorSpecs | undefined }) {
   const { l, num } = useI18n();
   const src = (specs ?? {}) as Rec;
-  const groups = CATEGORY_SPECS[category]
+  const groups = (CATEGORY_SPECS[category] ?? [])
     .map((g) => ({ ...g, fields: g.fields.filter((f) => isFilled(specs?.[f.id])) }))
     .filter((g) => g.fields.length);
   if (!groups.length) return null;

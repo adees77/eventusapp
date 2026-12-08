@@ -2,7 +2,8 @@
 
 /** Platform settings and user blocking (admin). */
 import { assert, DOC_KINDS } from "../policies";
-import type { PlatformSettings, User } from "../types";
+import { getDB } from "../store";
+import type { CategoryId, LText, PlatformSettings, User } from "../types";
 import { currentActor, update } from "./_core";
 import { adminAct, adminOnServer, pullAdminData as pullServer } from "../remote/admin";
 
@@ -68,4 +69,62 @@ export async function importServerUsers(users: User[]) {
 export async function pullAdminData() {
   assert(currentActor().role === "admin", "adminData");
   await pullServer();
+}
+
+const CYR_LAT: Record<string, string> = {
+  а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "zh", з: "z", и: "i", й: "j",
+  к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f",
+  х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sch", ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya",
+  ң: "n", ү: "u", ө: "o",
+};
+
+function slugifyCategory(raw: string): string {
+  const lat = raw
+    .toLowerCase()
+    .split("")
+    .map((ch) => CYR_LAT[ch] ?? ch)
+    .join("");
+  const clean = lat.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
+  return clean.length >= 2 ? clean : `cat-${Date.now().toString(36)}`;
+}
+
+export async function addCategory(input: { id?: string; name: LText; icon?: string }) {
+  const actor = currentActor();
+  assert(actor.role === "admin", "settings");
+  const ru = input.name.ru.trim().slice(0, 60);
+  const en = (input.name.en.trim() || ru).slice(0, 60);
+  if (!ru) throw new Error("Category name is required");
+  const existing = new Set(getDB().categories.map((c) => c.id));
+  const base = (input.id?.trim() || slugifyCategory(en || ru)).toLowerCase().replace(/[^a-z0-9-]/g, "");
+  let id = base.length >= 2 ? base.slice(0, 40) : `cat-${Date.now().toString(36)}`;
+  let suffix = 2;
+  while (existing.has(id)) {
+    id = `${base.slice(0, 34)}-${suffix++}`;
+  }
+  const icon = (input.icon ?? "tag").trim().slice(0, 30) || "tag";
+  if (adminOnServer()) {
+    await adminAct("category_add", { id, name: { ru, en }, icon });
+    return;
+  }
+  update((d) => ({
+    ...d,
+    categories: [
+      ...d.categories,
+      { id, name: { ru, en }, icon, order: d.categories.reduce((m, c) => Math.max(m, c.order), 0) + 1 },
+    ],
+  }));
+}
+
+export async function removeCategory(id: CategoryId) {
+  const actor = currentActor();
+  assert(actor.role === "admin", "settings");
+  const db = getDB();
+  if (db.vendors.some((v) => v.category === id)) {
+    throw new Error("Category has vendors");
+  }
+  if (adminOnServer()) {
+    await adminAct("category_remove", { id });
+    return;
+  }
+  update((d) => ({ ...d, categories: d.categories.filter((c) => c.id !== id) }));
 }

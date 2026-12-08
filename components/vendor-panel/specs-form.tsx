@@ -37,7 +37,7 @@ export function SpecsForm({ category, value, onChange }: { category: CategoryId;
 
   return (
     <div className="flex flex-col gap-8">
-      {CATEGORY_SPECS[category].map((g) => {
+      {(CATEGORY_SPECS[category] ?? []).map((g) => {
         const toggles = g.fields.filter((f) => f.kind === "bool");
         const rest = g.fields.filter((f) => f.kind !== "bool");
         return (

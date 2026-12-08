@@ -6,7 +6,7 @@ import { PageHeader, Segmented, inputClass } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { Monogram } from "@/components/vendor/badges";
 import { setUserBlocked } from "@/lib/data/actions";
-import { useAdminUsers } from "@/lib/data/views/admin";
+import { useAdminUsers, type AdminUserSort } from "@/lib/data/views/admin";
 import type { Role } from "@/lib/data/types";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -17,27 +17,38 @@ export default function AdminUsers() {
   const { t, date } = useI18n();
   const [q, setQ] = useState("");
   const [role, setR] = useState<Role | "all">("all");
-  const { rows, total } = useAdminUsers(q, role);
+  const [sort, setSort] = useState<AdminUserSort>("recent");
+  const { rows, total } = useAdminUsers(q, role, sort);
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("acab.users")} subtitle={t("acab.usersCount", { n: total })} />
-      <Segmented
-        value={role}
-        onChange={setR}
-        options={[
-          { value: "all", label: t("common.all") },
-          { value: "client", label: t("roles.client") },
-          { value: "vendor", label: t("roles.vendor") },
-          { value: "admin", label: t("roles.admin") },
-        ]}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Segmented
+          value={role}
+          onChange={setR}
+          options={[
+            { value: "all", label: t("common.all") },
+            { value: "client", label: t("roles.client") },
+            { value: "vendor", label: t("roles.vendor") },
+            { value: "admin", label: t("roles.admin") },
+          ]}
+        />
+        <Segmented
+          value={sort}
+          onChange={setSort}
+          options={[
+            { value: "recent", label: t("acab.sortRecent") },
+            { value: "created", label: t("acab.sortCreated") },
+          ]}
+        />
+      </div>
       <label className="relative block max-w-sm">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.5} />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("admin.search")} className={cn(inputClass, "pl-9")} />
       </label>
       <ul className="divide-y divide-border rounded-2xl bg-card">
-        {rows.map(({ user: u, bookings }) => (
+        {rows.map(({ user: u, bookings, lastActiveAt }) => (
           <li key={u.id} className={cn("flex flex-wrap items-center gap-3 px-4 py-3", u.blocked && "bg-muted/40")}>
             <Monogram name={u.name || "?"} className="size-9 rounded-full text-sm" />
             <div className="min-w-0 flex-1">
@@ -49,6 +60,9 @@ export default function AdminUsers() {
                 {u.email && ` · ${u.email}`}
                 {u.createdAt && ` · ${date(u.createdAt.slice(0, 10), "d MMM yyyy")}`}
                 {u.role === "client" && ` · ${t("acab.bookingsCount", { n: bookings })}`}
+                {lastActiveAt
+                  ? ` · ${t("acab.lastActive", { time: date(lastActiveAt, lastActiveAt.length > 10 ? "d MMM, HH:mm" : "d MMM yyyy") })}`
+                  : ` · ${t("acab.lastActiveNever")}`}
               </div>
             </div>
             {u.role !== "admin" && (

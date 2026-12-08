@@ -624,11 +624,11 @@
         "500": "500 or more"
       },
       "budget": {
+        "0": "Not sure yet",
         "500000": "Up to 500k",
         "1000000": "Up to 1M",
         "2000000": "1–2M",
-        "4000000": "2–4M",
-        "0": "Not sure yet"
+        "4000000": "2–4M"
       },
       "offerPrice": {
         "10000": "10k",
@@ -991,7 +991,28 @@
     "autoRelease": "Auto-release, days",
     "autoReleaseHint": "after the event date if there is no dispute",
     "demoData": "Demo data",
-    "demoDataHint": "Restore vendors, bookings and deals to the initial state."
+    "demoDataHint": "Restore vendors, bookings and deals to the initial state.",
+    "categoryNameRu": "Name (RU)",
+    "categoryNameEn": "Name (EN, optional)",
+    "categoryIcon": "Icon",
+    "categoryAdd": "Add",
+    "categoryAdded": "Category added",
+    "categoryRemoved": "Category removed",
+    "categoryRemove": "Remove category",
+    "categoryInUse": "Cannot remove: {n} vendor(s) in this category",
+    "categoryRemoveConfirm": "Remove category “{name}”?",
+    "recentActivity": "Recent user activity",
+    "lastActive": "Active: {time}",
+    "lastActiveNever": "Active: no data",
+    "sortRecent": "Recently active",
+    "sortCreated": "By sign-up",
+    "activityBooking": "Booked {vendor}",
+    "activityReview": "Reviewed {vendor}",
+    "activityPost": "New post ({vendor})",
+    "activityMessage": "Chat with {vendor}",
+    "activitySignup": "Signed up",
+    "activityOnline": "Visited the platform",
+    "noActivity": "No recent activity yet"
   },
   "inv": {
     "dear": "{name}, this invitation is for you",

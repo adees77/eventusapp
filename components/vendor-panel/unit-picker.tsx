@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** Periods a service is usually sold by, most likely first */
-const BY_CATEGORY: Record<CategoryId, PeriodId[]> = {
+const BY_CATEGORY: Partial<Record<CategoryId, PeriodId[]>> = {
   cars: ["hour", "day", "event"],
   halls: ["event", "guest", "hour", "day"],
   hosts: ["event", "evening", "hour"],
@@ -22,6 +22,7 @@ const BY_CATEGORY: Record<CategoryId, PeriodId[]> = {
   traditional: ["day", "event", "piece", "set"],
   shows: ["show", "minute", "piece"],
 };
+const DEFAULT_PERIODS: PeriodId[] = ["event", "hour", "day", "piece"];
 const CUSTOM = "custom";
 
 export interface UnitValue {
@@ -31,7 +32,11 @@ export interface UnitValue {
   text: string;
 }
 
-export const defaultUnit = (category: CategoryId): UnitValue => ({ per: BY_CATEGORY[category][0], qty: category === "cars" ? 4 : 1, text: "" });
+export const defaultUnit = (category: CategoryId): UnitValue => ({
+  per: (BY_CATEGORY[category] ?? DEFAULT_PERIODS)[0],
+  qty: category === "cars" ? 4 : 1,
+  text: "",
+});
 
 /** Reads an existing offer unit back into the picker: «4 часа» → 4 × hour, anything else → custom text */
 export function parseUnit(unit: LText | undefined, locale: "ru" | "en", category: CategoryId): UnitValue {
@@ -63,7 +68,7 @@ export function unitText(v: UnitValue): LText {
 export function UnitPicker({ category, value, onChange }: { category: CategoryId; value: UnitValue; onChange: (v: UnitValue) => void }) {
   const { t, cl: locale } = useI18n();
   // the category's usual periods, the universal ones, and whatever the offer already uses (e.g. «вечер» on a hall)
-  const periods = [...new Set<PeriodId>([...BY_CATEGORY[category], "hour", "day", "event", ...(value.per !== CUSTOM ? [value.per] : [])])];
+  const periods = [...new Set<PeriodId>([...(BY_CATEGORY[category] ?? DEFAULT_PERIODS), "hour", "day", "event", ...(value.per !== CUSTOM ? [value.per] : [])])];
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       {value.per !== CUSTOM && (

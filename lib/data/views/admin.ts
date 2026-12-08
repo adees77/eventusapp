@@ -113,18 +113,131 @@ export function selectAdminReviews(db: DB, f: ReviewFilter) {
 }
 export const useAdminReviews = (f: ReviewFilter) => useDB((db) => selectAdminReviews(db, f));
 
-export function selectAdminUsers(db: DB, q: string, role: Role | "all") {
+export type AdminUserSort = "recent" | "created";
+
+function effectiveLastActive(db: DB, u: User): string | undefined {
+  const vendorIds = new Set(db.vendors.filter((v) => v.ownerId === u.id).map((v) => v.id));
+  const candidates: (string | undefined)[] = [u.lastActiveAt, u.onboardedAt, u.createdAt];
+  for (const b of db.bookings) {
+    if (b.clientId === u.id || vendorIds.has(b.vendorId)) candidates.push(b.createdAt);
+  }
+  for (const r of db.reviews) {
+    if (r.authorId === u.id) candidates.push(r.date);
+  }
+  for (const p of db.posts) {
+    if (vendorIds.has(p.vendorId)) candidates.push(p.createdAt);
+  }
+  for (const c of db.conversations) {
+    if (c.clientId === u.id || vendorIds.has(c.vendorId)) candidates.push(c.updatedAt);
+  }
+  let best: string | undefined;
+  for (const ts of candidates) {
+    if (ts && (!best || ts > best)) best = ts;
+  }
+  return best;
+}
+
+export function selectAdminUsers(db: DB, q: string, role: Role | "all", sort: AdminUserSort = "recent") {
   const needle = q.trim().toLowerCase();
   const match = (u: User) => (role === "all" || u.role === role) && (!needle || `${u.name} ${u.email ?? ""}`.toLowerCase().includes(needle));
+  const enriched = db.users.filter(match).map((u) => ({
+    user: u,
+    bookings: db.bookings.filter((b) => b.clientId === u.id).length,
+    lastActiveAt: effectiveLastActive(db, u),
+  }));
+  enriched.sort((a, b) =>
+    sort === "recent"
+      ? (b.lastActiveAt ?? "").localeCompare(a.lastActiveAt ?? "")
+      : (b.user.createdAt ?? "").localeCompare(a.user.createdAt ?? ""),
+  );
   return {
-    rows: db.users
-      .filter(match)
-      .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))
-      .map((u) => ({ user: u, bookings: db.bookings.filter((b) => b.clientId === u.id).length })),
+    rows: enriched,
     total: db.users.length,
   };
 }
-export const useAdminUsers = (q: string, role: Role | "all") => useDB((db) => selectAdminUsers(db, q, role));
+export const useAdminUsers = (q: string, role: Role | "all", sort: AdminUserSort = "recent") =>
+  useDB((db) => selectAdminUsers(db, q, role, sort));
+
+export type UserActivityKind = "booking" | "review" | "post" | "message" | "online" | "signup";
+
+export interface UserActivityItem {
+  id: string;
+  userId: string;
+  userName: string;
+  kind: UserActivityKind;
+  targetName?: string;
+  at: string;
+}
+
+export function selectRecentUserActivity(db: DB, limit = 12): UserActivityItem[] {
+  const items: UserActivityItem[] = [];
+  const vendorById = new Map(db.vendors.map((v) => [v.id, v]));
+
+  for (const b of db.bookings) {
+    items.push({
+      id: `b:${b.id}`,
+      userId: b.clientId,
+      userName: nameOf(db, b.clientId),
+      kind: "booking",
+      targetName: vendorNameOf(db, b.vendorId),
+      at: b.createdAt,
+    });
+  }
+  for (const r of db.reviews) {
+    items.push({
+      id: `r:${r.id}`,
+      userId: r.authorId ?? "",
+      userName: r.author || nameOf(db, r.authorId),
+      kind: "review",
+      targetName: vendorNameOf(db, r.vendorId),
+      at: r.date,
+    });
+  }
+  for (const p of db.posts) {
+    const v = vendorById.get(p.vendorId);
+    if (!v) continue;
+    items.push({
+      id: `p:${p.id}`,
+      userId: v.ownerId,
+      userName: nameOf(db, v.ownerId),
+      kind: "post",
+      targetName: v.name,
+      at: p.createdAt,
+    });
+  }
+  for (const c of db.conversations) {
+    items.push({
+      id: `c:${c.id}`,
+      userId: c.clientId,
+      userName: nameOf(db, c.clientId),
+      kind: "message",
+      targetName: vendorNameOf(db, c.vendorId),
+      at: c.updatedAt,
+    });
+  }
+  for (const u of db.users) {
+    if (u.lastActiveAt) {
+      items.push({
+        id: `u-on:${u.id}`,
+        userId: u.id,
+        userName: u.name || u.email || u.id,
+        kind: "online",
+        at: u.lastActiveAt,
+      });
+    } else if (u.createdAt) {
+      items.push({
+        id: `u-in:${u.id}`,
+        userId: u.id,
+        userName: u.name || u.email || u.id,
+        kind: "signup",
+        at: u.createdAt,
+      });
+    }
+  }
+
+  return items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
+}
+export const useRecentUserActivity = (limit = 12) => useDB((db) => selectRecentUserActivity(db, limit));
 
 export function selectAdminPosts(db: DB, f: "recent" | "hidden") {
   return {

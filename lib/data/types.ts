@@ -10,7 +10,7 @@ export type LText = { ru: string; en: string };
 
 export type Role = "client" | "vendor" | "admin";
 
-export type CategoryId =
+export type KnownCategoryId =
   | "cars"
   | "halls"
   | "furniture"
@@ -24,6 +24,8 @@ export type CategoryId =
   | "traditional"
   | "shows";
 
+export type CategoryId = KnownCategoryId | (string & {});
+
 export interface User {
   id: string;
   role: Role;
@@ -36,6 +38,8 @@ export interface User {
   /** Set for accounts created through sign-up; cleared when the chat onboarding is done */
   needsOnboarding?: boolean;
   onboardedAt?: string;
+  /** Last seen / activity timestamp */
+  lastActiveAt?: string;
   /** admin moderation */
   blocked?: boolean;
   createdAt?: string;

@@ -186,7 +186,7 @@ const overtime = (): PriceField => ({ id: "overtime", kind: "price", label: L("�
 
 // ── Categories ──────────────────────────────────────────────────
 
-export const CATEGORY_SPECS: Record<CategoryId, SpecGroup[]> = {
+export const CATEGORY_SPECS: Partial<Record<CategoryId, SpecGroup[]>> = {
   // ─────────── Кортежи ───────────
   cars: [
     {
@@ -798,7 +798,7 @@ export const CATEGORY_SPECS: Record<CategoryId, SpecGroup[]> = {
 
 // ── Helpers ─────────────────────────────────────────────────────
 
-export const specFields = (category: CategoryId) => CATEGORY_SPECS[category].flatMap((g) => g.fields);
+export const specFields = (category: CategoryId) => (CATEGORY_SPECS[category] ?? []).flatMap((g) => g.fields);
 
 export function listTotal(f: ListField, rows: SpecItem[]) {
   return rows.reduce((s, r) => s + (f.countField ? Number(r[f.countField]) || 0 : 1), 0);
@@ -813,7 +813,7 @@ export function isFilled(v: SpecValue | undefined): boolean {
 
 export function specsProgress(category: CategoryId, specs: VendorSpecs | undefined) {
   const fields = specFields(category);
-  return fields.filter((f) => isFilled(specs?.[f.id])).length / fields.length;
+  return fields.length ? fields.filter((f) => isFilled(specs?.[f.id])).length / fields.length : 0;
 }
 
 /** `{v}` → number, with «one|few|many» (ru) / «one|other» (en) forms */

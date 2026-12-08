@@ -46,6 +46,18 @@ const body = z.discriminatedUnion("action", [
       })
       .partial(),
   }),
+  z.object({
+    action: z.literal("category_add"),
+    payload: z.object({
+      id: z.string().regex(/^[a-z0-9-]{2,40}$/),
+      name: z.object({ ru: z.string().min(1).max(60), en: z.string().min(1).max(60) }),
+      icon: z.string().min(1).max(30).optional(),
+    }),
+  }),
+  z.object({
+    action: z.literal("category_remove"),
+    payload: z.object({ id: z.string().min(1).max(40) }),
+  }),
 ]);
 
 /** POST /api/admin/act {action, payload} — one moderation action on the real data (function admin_panel_act) */

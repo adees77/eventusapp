@@ -8,8 +8,8 @@
 import { getMode } from "@/lib/demo/mode";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { useDataStore } from "../store";
-import type { Conversation } from "../types";
-import { offerFromRow, postFromRow, vendorFromRow } from "./catalog";
+import type { Category, Conversation } from "../types";
+import { ltext, offerFromRow, postFromRow, vendorFromRow } from "./catalog";
 import { bookingFromRow } from "./deals";
 import { isServerId } from "./invitations";
 import { complaintFromRow, documentFromRow, reviewFromRow, settingsFromRow, transactionFromRow } from "./moderation";
@@ -27,9 +27,12 @@ export type AdminAction =
   | "decide_verification"
   | "resolve_complaint"
   | "resolve_dispute"
-  | "settings";
+  | "settings"
+  | "category_add"
+  | "category_remove";
 
 export interface AdminSnapshot {
+  categories?: Row[];
   vendors: Row[];
   offers: Row[];
   posts: Row[];
@@ -68,8 +71,17 @@ export function applySnapshot(s: AdminSnapshot) {
     updatedAt: String(c.updated_at),
     readAt: {},
   }));
+  const categories: Category[] | null = s.categories?.length
+    ? s.categories.map((c, idx) => ({
+        id: String(c.id),
+        name: ltext(c.name as never),
+        icon: String(c.icon ?? "tag"),
+        order: Number(c.order ?? c.sort_order ?? idx + 1),
+      }))
+    : null;
   useDataStore.getState().update((d) => ({
     ...d,
+    ...(categories ? { categories } : {}),
     vendors: [...s.vendors.map((v) => vendorFromRow(v as never)), ...local(d.vendors)],
     offers: [...s.offers.map((o) => offerFromRow(o as never)), ...local(d.offers)],
     posts: [...s.posts.map((p) => postFromRow(p as never)), ...local(d.posts)],

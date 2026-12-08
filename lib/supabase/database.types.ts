@@ -171,19 +171,19 @@ export type Database = {
       categories: {
         Row: {
           icon: string
-          id: Database["public"]["Enums"]["category_id"]
+          id: string
           name: Json
           sort_order: number
         }
         Insert: {
           icon: string
-          id: Database["public"]["Enums"]["category_id"]
+          id: string
           name: Json
           sort_order: number
         }
         Update: {
           icon?: string
-          id?: Database["public"]["Enums"]["category_id"]
+          id?: string
           name?: Json
           sort_order?: number
         }
@@ -1018,7 +1018,7 @@ export type Database = {
         Row: {
           base_likes: number
           caption: Json
-          category: Database["public"]["Enums"]["category_id"]
+          category: string
           created_at: string
           hidden: boolean
           id: string
@@ -1030,7 +1030,7 @@ export type Database = {
         Insert: {
           base_likes?: number
           caption: Json
-          category: Database["public"]["Enums"]["category_id"]
+          category: string
           created_at?: string
           hidden?: boolean
           id?: string
@@ -1042,7 +1042,7 @@ export type Database = {
         Update: {
           base_likes?: number
           caption?: Json
-          category?: Database["public"]["Enums"]["category_id"]
+          category?: string
           created_at?: string
           hidden?: boolean
           id?: string
@@ -1305,7 +1305,7 @@ export type Database = {
       vendors: {
         Row: {
           ai_assistant: boolean
-          category: Database["public"]["Enums"]["category_id"]
+          category: string
           city: string
           cover: string
           created_at: string
@@ -1336,7 +1336,7 @@ export type Database = {
         }
         Insert: {
           ai_assistant?: boolean
-          category: Database["public"]["Enums"]["category_id"]
+          category: string
           city: string
           cover?: string
           created_at?: string
@@ -1367,7 +1367,7 @@ export type Database = {
         }
         Update: {
           ai_assistant?: boolean
-          category?: Database["public"]["Enums"]["category_id"]
+          category?: string
           city?: string
           cover?: string
           created_at?: string
