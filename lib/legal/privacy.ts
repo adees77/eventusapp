@@ -6,7 +6,7 @@ import type { LegalDoc } from "./types";
 
 export const PRIVACY: LegalDoc = {
   title: { ru: "Политика конфиденциальности", en: "Privacy Policy" },
-  updated: "2026-11-19",
+  updated: "2026-12-08",
   intro: {
     ru: "Здесь простыми словами описано, какие данные собирает EVENTUS AI, зачем, где они хранятся и как вы можете ими управлять. Политика действует для всех, кто пользуется сайтом и приложением: клиентов, исполнителей, гостей приглашений и посетителей.",
     en: "This page explains in plain words what data EVENTUS AI collects, why, where it is stored and how you can control it. It applies to everyone who uses the site and the app: clients, vendors, invitation guests and visitors.",
@@ -109,8 +109,8 @@ export const PRIVACY: LegalDoc = {
       blocks: [
         {
           p: {
-            ru: "Сообщения ИИ-ассистенту и ИИ-помощнику исполнителя передаются поставщику языковой модели (DeepSeek или Anthropic) только для того, чтобы получить ответ. Не пишите в чат паспортные данные, номера карт и другие сведения, которые не нужны для праздника.",
-            en: "Messages to the AI assistant and to a vendor’s AI assistant are sent to a language-model provider (DeepSeek or Anthropic) only to get a reply. Please don’t write passport data, card numbers or anything not needed for the event.",
+            ru: "Сообщения ИИ-ассистенту и ИИ-помощнику исполнителя передаются поставщику языковой модели (OpenAI, DeepSeek или Anthropic) только для того, чтобы получить ответ. Не пишите в чат паспортные данные, номера карт и другие сведения, которые не нужны для праздника.",
+            en: "Messages to the AI assistant and to a vendor’s AI assistant are sent to a language-model provider (OpenAI, DeepSeek or Anthropic) only to get a reply. Please don’t write passport data, card numbers or anything not needed for the event.",
           },
         },
         {
@@ -139,7 +139,7 @@ export const PRIVACY: LegalDoc = {
             { ru: "Vercel — хостинг сайта и журналы запросов.", en: "Vercel — site hosting and request logs." },
             { ru: "Resend — отправка писем с кодом входа.", en: "Resend — sending sign-in code emails." },
             { ru: "Google — вход через аккаунт Google, если вы его выбрали.", en: "Google — sign-in with a Google account, if you choose it." },
-            { ru: "DeepSeek (Китай) и Anthropic (США) — ответы ИИ-ассистента.", en: "DeepSeek (China) and Anthropic (USA) — AI assistant replies." },
+            { ru: "OpenAI (США), DeepSeek (Китай) и Anthropic (США) — ответы ИИ-ассистента.", en: "OpenAI (USA), DeepSeek (China) and Anthropic (USA) — AI assistant replies." },
             { ru: "PostHog — аналитика (серверы в ЕС), только с вашего согласия.", en: "PostHog — analytics (servers in the EU), only with your consent." },
             { ru: "Unsplash — часть иллюстраций загружается с его серверов.", en: "Unsplash — some illustrations load from its servers." },
             { ru: "Платёжный партнёр — когда будут подключены реальные оплаты.", en: "A payment partner — once real payments are enabled." },

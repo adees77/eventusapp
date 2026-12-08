@@ -2,16 +2,14 @@ import "server-only";
 import type { ChatContentBlock, ChatContext, ChatEvent, ChatMessage } from "./protocol";
 import { SYSTEM_PROMPT, contextPrompt } from "./system-prompt";
 import { TOOL_DEFINITIONS } from "./tool-defs";
+import { chatCompletions } from "./provider";
 
 /**
- * DeepSeek (OpenAI-compatible Chat Completions API).
+ * OpenAI and DeepSeek (Chat Completions API).
  * Our transcript is stored in Anthropic block format (text / tool_use /
  * tool_result); here we translate it to OpenAI messages and translate the
  * streamed answer back, so the browser and the tool loop stay unchanged.
  */
-
-const BASE_URL = process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com";
-export const DEEPSEEK_DEFAULT_MODEL = "deepseek-chat";
 
 type OAIToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
 type OAIMessage =
@@ -57,24 +55,25 @@ function toOpenAI(messages: ChatMessage[], ctx: ChatContext): OAIMessage[] {
   return out;
 }
 
-export async function* streamDeepSeekTurn(messages: ChatMessage[], ctx: ChatContext): AsyncGenerator<ChatEvent> {
-  const res = await fetch(`${BASE_URL}/chat/completions`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      // Server-only env var — never sent to the browser
-      Authorization: `Bearer ${process.env.DEEPSEEK_API_KEY}`,
-    },
-    body: JSON.stringify({
-      model: process.env.DEEPSEEK_MODEL || DEEPSEEK_DEFAULT_MODEL,
-      stream: true,
-      temperature: 0.4,
-      max_tokens: 2000,
-      messages: toOpenAI(messages, ctx),
-      tools: OAI_TOOLS,
-      tool_choice: "auto",
-    }),
-  });
+export async function* streamOpenAITurn(
+  mode: "openai" | "deepseek",
+  messages: ChatMessage[],
+  ctx: ChatContext,
+): AsyncGenerator<ChatEvent> {
+  const body = { messages: toOpenAI(messages, ctx), tools: OAI_TOOLS, tool_choice: "auto" };
+  let res = await chatCompletions(mode, "chat", { ...body, stream: true });
+  let streamed = true;
+  if (res.status === 400) {
+    const detail = await res.text();
+    console.error("[chat]", mode, detail.slice(0, 500));
+    // OpenAI refuses to stream some models until the organization is verified
+    if (!/"param":\s*"stream"/.test(detail)) {
+      yield { type: "error", message: "api_400" };
+      return;
+    }
+    res = await chatCompletions(mode, "chat", body);
+    streamed = false;
+  }
 
   if (!res.ok || !res.body) {
     const status = res.status;
@@ -86,7 +85,7 @@ export async function* streamDeepSeekTurn(messages: ChatMessage[], ctx: ChatCont
   const calls = new Map<number, { id: string; name: string; args: string }>();
   let finish: string | null = null;
 
-  const reader = res.body.getReader();
+  const reader = (streamed ? res.body : await asStream(res)).getReader();
   const decoder = new TextDecoder();
   let buffer = "";
   for (;;) {
@@ -151,4 +150,14 @@ export async function* streamDeepSeekTurn(messages: ChatMessage[], ctx: ChatCont
   }
   if (!content.length) content.push({ type: "text", text: "…" });
   yield { type: "done", content, stop_reason: runTools ? "tool_use" : finish === "length" ? "max_tokens" : "end_turn" };
+}
+
+/** A whole (non-streamed) completion re-shaped as one stream chunk */
+async function asStream(res: Response): Promise<ReadableStream<Uint8Array>> {
+  const data = (await res.json()) as {
+    choices?: { message?: { content?: string | null; tool_calls?: OAIToolCall[] }; finish_reason?: string | null }[];
+  };
+  const c = data.choices?.[0];
+  const delta = { content: c?.message?.content, tool_calls: c?.message?.tool_calls?.map((t, index) => ({ ...t, index })) };
+  return new Response(`data: ${JSON.stringify({ choices: [{ delta, finish_reason: c?.finish_reason }] })}\n`).body!;
 }

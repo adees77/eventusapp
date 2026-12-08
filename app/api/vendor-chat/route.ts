@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * POST /api/vendor-chat — one answer of a vendor's AI assistant in the client ↔
- * vendor chat. Same provider order as /api/chat (DeepSeek → Claude → scripted).
+ * vendor chat. Same provider order as /api/chat (OpenAI → DeepSeek → Claude → scripted).
  * If the provider fails, the scripted assistant answers so the client is never left hanging.
  */
 /** The vendor must not have written in the chat themselves for this long */

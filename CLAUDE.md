@@ -52,7 +52,7 @@ lib/data/
   specs.ts           схема характеристик по категориям (цена+период: x, xQty, xPer)
   seed/              buildSeed() — демо целиком; buildLiveSeed() — пустая live-база (только категории и настройки; старые live-базы чистит `withoutDemoCatalog` в migrate); макеты лендинга всегда из демо-каталога (`useShowcase`); `SEED_VERSION` — поднять при смене формы сида;
                      catalog, posts, photos (Unsplash), specs, moderation (документы, жалобы, DEFAULT_SETTINGS, DEFAULT_PREPAY_PERCENT)
-lib/ai/              protocol, tool-defs (zod), tool-exec (в браузере по стору), claude-agent, deepseek-agent,
+lib/ai/              protocol, tool-defs (zod), tool-exec (в браузере по стору), provider (выбор модели и её настройки), claude-agent, openai-agent (OpenAI и DeepSeek),
                      mock-agent (без ключей), system-prompt, use-chat, chat-store, onboarding-extract; vendor-{protocol,agent,mock} — ИИ-помощник исполнителя (карточку собирает `selectAssistantRequest` в views/messaging)
 lib/feed-prefs.ts, lib/photos.ts (файл → data URL)
 lib/analytics/       PostHog (EU) только после согласия в баннере (`consent.ts`, ключ `eventus-consent`, `CONSENT_VERSION`) и при `NEXT_PUBLIC_POSTHOG_KEY`; `track(event, props)` — события только из `events.ts` (без ПДн и текста); `useVariant(flag, variants)` — A/B; components/analytics/ — провайдер (pageview, identify) и баннер cookie
@@ -74,7 +74,7 @@ lib/supabase/        client.ts — браузерный клиент (URL и pub
 - Чтение в UI — только хук из `lib/data/views/*` (новый экран → селектор + хук там же); запись — только `lib/data/actions/*` с `assert(can.x(currentActor(), …))`. Вызов действия в UI — `run(() => action(…), { success, onSuccess })` + `<Button pending>`; для ввода с клавиатуры (автосейв) — `background()`. Голый вызов без `await`/`void` ловит ESLint `no-floating-promises`; итог действия без результата — в `onSuccess`. Новая сущность → `types.ts` + `DB` + `migrate()` в store.ts + сид + `supabase/schema.sql`.
 - Все строки UI — в **оба** `messages/ru.json` и `en.json` (одинаковые ключи; плюралы ru `one|few|many`, en `one|other`). Секции верхнего уровня: common nav home chat catalog vendor booking checkout messages dashboard vp admin invitations auth onboarding escrow feed profile cabinet vcab acab inv landing notif vsetup reviews specs create owner …  Найти секцию: `grep -n '"<секция>": {' messages/ru.json`.
 - Тексты сида — `LText` `{ru, en}`.
-- Ключи ИИ только на сервере. Порядок провайдеров: DeepSeek → Claude → mock (`AI_PROVIDER` форсит).
+- Ключи ИИ только на сервере. Порядок провайдеров: OpenAI (gpt-5, онбординг — gpt-5-mini) → DeepSeek → Claude → mock (`AI_PROVIDER` форсит), всё в `lib/ai/provider.ts`.
 - Аналитика: событие сначала в `lib/analytics/events.ts`, в свойствах — никаких имён/телефонов/почты/текста. Новые собираемые данные или сторонний сервис → обновить `lib/legal/privacy.ts` (+ `updated`), новая цель аналитики → поднять `CONSENT_VERSION`.
 
 ## Как вносить изменения (рецепты)

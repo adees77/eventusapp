@@ -45,10 +45,13 @@ npm run dev        # http://localhost:3000
 
 | Переменная | Нужна | Описание |
 | --- | --- | --- |
-| `DEEPSEEK_API_KEY` | нет | С ключом ассистент работает на DeepSeek (используется первым, если задан) |
+| `OPENAI_API_KEY` | нет | С ключом ассистент работает на OpenAI (используется первым, если задан) |
+| `OPENAI_MODEL` | нет | Чаты ассистента и помощника исполнителя; по умолчанию `gpt-5` |
+| `OPENAI_MINI_MODEL` | нет | Разбор ответов онбординга; по умолчанию `gpt-5-mini` |
+| `DEEPSEEK_API_KEY` | нет | DeepSeek, если нет ключа OpenAI |
 | `DEEPSEEK_MODEL` | нет | По умолчанию `deepseek-chat` |
 | `ANTHROPIC_API_KEY` | нет | С ключом ассистент работает на Claude. Без ключей — демо-режим по правилам |
-| `AI_PROVIDER` | нет | Принудительно выбрать `deepseek`, `claude` или `mock` |
+| `AI_PROVIDER` | нет | Принудительно выбрать `openai`, `deepseek`, `claude` или `mock` |
 | `ANTHROPIC_MODEL` | нет | По умолчанию `claude-opus-5-5`. Для удешевления можно поставить `claude-sonnet-5-5` |
 
 ## Как устроено
@@ -83,7 +86,7 @@ lib/supabase/database.types.ts  типы базы, сгенерированы и
 
 ### Ассистент
 - `POST /api/chat` стримит один ход ответа (SSE).
-- Если на сервере есть `DEEPSEEK_API_KEY`, ответ идёт через DeepSeek (`lib/ai/deepseek-agent.ts`, OpenAI-совместимый API с tool calling; история переводится в его формат и обратно).
+- Провайдер выбирается в `lib/ai/provider.ts` (там же настройки моделей). Если на сервере есть `OPENAI_API_KEY` или `DEEPSEEK_API_KEY`, ответ идёт через `lib/ai/openai-agent.ts` (Chat Completions с tool calling; история переводится в его формат и обратно).
 - Если есть `ANTHROPIC_API_KEY`, ответ идёт через Claude:
   - streaming, tool calling;
   - серверный fallback при отказе модели (`fallbacks: "default"`);

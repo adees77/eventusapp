@@ -1,7 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { DEFAULT_MODEL } from "./claude-agent";
-import { DEEPSEEK_DEFAULT_MODEL } from "./deepseek-agent";
+import { aiMode, chatCompletions, type AiMode } from "./provider";
 
 /**
  * Turns one free-text onboarding answer into structured fields.
@@ -45,34 +45,20 @@ function parseJson(s: string): unknown {
   }
 }
 
-export type ExtractMode = "deepseek" | "claude" | "mock";
-
-export function extractMode(): ExtractMode {
-  const forced = process.env.AI_PROVIDER;
-  if (forced === "mock") return "mock";
-  if ((forced === "deepseek" || !forced) && process.env.DEEPSEEK_API_KEY) return "deepseek";
-  if (process.env.ANTHROPIC_API_KEY) return "claude";
-  return "mock";
-}
+export type ExtractMode = AiMode;
 
 export async function extractOnboardingFields(step: string, text: string, today: string, signal?: AbortSignal) {
-  const mode = extractMode();
+  const mode = aiMode();
   if (mode === "mock") return { mode, fields: null };
 
-  if (mode === "deepseek") {
-    const res = await fetch(`${process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com"}/chat/completions`, {
-      method: "POST",
+  if (mode === "openai" || mode === "deepseek") {
+    const res = await chatCompletions(
+      mode,
+      "extract",
+      { response_format: { type: "json_object" }, messages: [{ role: "user", content: prompt(step, text, today) }] },
       signal,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.DEEPSEEK_API_KEY}` },
-      body: JSON.stringify({
-        model: process.env.DEEPSEEK_MODEL || DEEPSEEK_DEFAULT_MODEL,
-        temperature: 0,
-        max_tokens: 300,
-        response_format: { type: "json_object" },
-        messages: [{ role: "user", content: prompt(step, text, today) }],
-      }),
-    });
-    if (!res.ok) throw new Error(`deepseek ${res.status}`);
+    );
+    if (!res.ok) throw new Error(`${mode} ${res.status}`);
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     return { mode, fields: parseJson(data.choices?.[0]?.message?.content ?? "") };
   }

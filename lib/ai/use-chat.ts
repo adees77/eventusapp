@@ -23,7 +23,7 @@ export function useChat(threadId: string | null, onThreadCreated: (id: string) =
   const [status, setStatus] = useState<ChatStatus>("idle");
   const [live, setLive] = useState("");
   const [tool, setTool] = useState<string | null>(null);
-  const [mode, setMode] = useState<"claude" | "deepseek" | "mock" | null>(null);
+  const [mode, setMode] = useState<"openai" | "claude" | "deepseek" | "mock" | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   const buildContext = useCallback((): ChatContext => {
@@ -74,7 +74,7 @@ export function useChat(threadId: string | null, onThreadCreated: (id: string) =
             signal: controller.signal,
           });
           const m = res.headers.get("X-Eventus-Mode");
-          setMode(m === "claude" || m === "deepseek" ? m : "mock");
+          setMode(m === "openai" || m === "claude" || m === "deepseek" ? m : "mock");
           if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
 
           const done = await readStream(res.body, (e) => {

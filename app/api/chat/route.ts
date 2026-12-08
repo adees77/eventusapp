@@ -1,6 +1,7 @@
 import { allow, tooMany } from "@/lib/server/rate-limit";
 import { streamClaudeTurn } from "@/lib/ai/claude-agent";
-import { streamDeepSeekTurn } from "@/lib/ai/deepseek-agent";
+import { streamOpenAITurn } from "@/lib/ai/openai-agent";
+import { aiMode } from "@/lib/ai/provider";
 import { streamMockTurn } from "@/lib/ai/mock-agent";
 import { chatRequestSchema, sse, type ChatEvent, type ChatRequest } from "@/lib/ai/protocol";
 
@@ -9,9 +10,8 @@ export const dynamic = "force-dynamic";
 
 /**
  * POST /api/chat — one assistant turn as Server-Sent Events.
- * Uses DeepSeek (DEEPSEEK_API_KEY) or Claude (ANTHROPIC_API_KEY) when a key
- * is set on the server, otherwise the scripted demo agent. Keys never leave
- * the server.
+ * The model is picked by lib/ai/provider.ts (OpenAI → DeepSeek → Claude →
+ * scripted demo agent). Keys never leave the server.
  */
 export async function POST(req: Request) {
   if (!allow("chat", req, { perMinute: 20, perDay: 400 })) return tooMany();
@@ -26,19 +26,10 @@ export async function POST(req: Request) {
     return Response.json({ error: "Invalid request", issues: parsed.error.issues.slice(0, 5) }, { status: 400 });
   }
   const { messages, context } = parsed.data as unknown as ChatRequest;
-  // Provider: AI_PROVIDER forces one; otherwise the first configured key wins
-  const forced = process.env.AI_PROVIDER;
-  const mode =
-    forced === "mock"
-      ? "mock"
-      : (forced === "deepseek" || !forced) && process.env.DEEPSEEK_API_KEY
-        ? "deepseek"
-        : process.env.ANTHROPIC_API_KEY
-          ? "claude"
-          : "mock";
+  const mode = aiMode();
   const turn: AsyncGenerator<ChatEvent> =
-    mode === "deepseek"
-      ? streamDeepSeekTurn(messages, context)
+    mode === "openai" || mode === "deepseek"
+      ? streamOpenAITurn(mode, messages, context)
       : mode === "claude"
         ? streamClaudeTurn(messages, context)
         : streamMockTurn(messages, context);

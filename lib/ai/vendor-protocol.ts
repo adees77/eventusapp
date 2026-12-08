@@ -60,7 +60,7 @@ export interface VendorChatReply {
   text: string;
   /** services the assistant suggests booking right from the chat */
   offerIds: string[];
-  mode: "deepseek" | "claude" | "mock";
+  mode: "openai" | "deepseek" | "claude" | "mock";
 }
 
 /** The model marks a booking suggestion with [[book:OFFER_ID]]; we cut the markers out of the text */

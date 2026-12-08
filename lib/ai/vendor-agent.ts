@@ -2,7 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { brand } from "@/config/brand";
 import { DEFAULT_MODEL } from "./claude-agent";
-import { DEEPSEEK_DEFAULT_MODEL } from "./deepseek-agent";
+import { aiMode, chatCompletions } from "./provider";
 import { mockVendorReply } from "./vendor-mock";
 import { parseBookingMarkers, type VendorCard, type VendorChatReply, type VendorChatRequest } from "./vendor-protocol";
 
@@ -69,33 +69,18 @@ function turns(req: VendorChatRequest): Turn[] {
 }
 
 export async function vendorReply(req: VendorChatRequest): Promise<VendorChatReply> {
-  const forced = process.env.AI_PROVIDER;
-  const mode: VendorChatReply["mode"] =
-    forced === "mock"
-      ? "mock"
-      : (forced === "deepseek" || !forced) && process.env.DEEPSEEK_API_KEY
-        ? "deepseek"
-        : process.env.ANTHROPIC_API_KEY
-          ? "claude"
-          : "mock";
+  const mode: VendorChatReply["mode"] = aiMode();
   const ids = req.vendor.offers.map((o) => o.id);
   if (mode === "mock") return { ...mockVendorReply(req), mode };
-  const raw = mode === "deepseek" ? await deepseek(req) : await claude(req);
+  const raw = mode === "claude" ? await claude(req) : await openai(mode, req);
   return { ...parseBookingMarkers(raw, ids), mode };
 }
 
-async function deepseek(req: VendorChatRequest): Promise<string> {
-  const res = await fetch(`${process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com"}/chat/completions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.DEEPSEEK_API_KEY}` },
-    body: JSON.stringify({
-      model: process.env.DEEPSEEK_MODEL || DEEPSEEK_DEFAULT_MODEL,
-      temperature: 0.5,
-      max_tokens: 600,
-      messages: [{ role: "system", content: vendorSystemPrompt(req) }, ...turns(req)],
-    }),
+async function openai(mode: "openai" | "deepseek", req: VendorChatRequest): Promise<string> {
+  const res = await chatCompletions(mode, "reply", {
+    messages: [{ role: "system", content: vendorSystemPrompt(req) }, ...turns(req)],
   });
-  if (!res.ok) throw new Error(`deepseek_${res.status}`);
+  if (!res.ok) throw new Error(`${mode}_${res.status}`);
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
   return data.choices?.[0]?.message?.content ?? "";
 }
