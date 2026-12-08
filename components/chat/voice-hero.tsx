@@ -36,7 +36,8 @@ export function VoiceHero({
       setLive("");
     }
   });
-  const listening = speech.state === "listening";
+  const connecting = speech.state === "connecting";
+  const listening = speech.state === "listening" || connecting;
 
   useEffect(() => {
     if (speech.state === "denied") toast.error(t("voice.denied"));
@@ -46,6 +47,7 @@ export function VoiceHero({
 
   function toggle() {
     if (!speech.supported) return toast(t("voice.unsupported"));
+    if (connecting) return speech.cancel();
     if (listening) return speech.stop();
     setLive("");
     speech.start();
@@ -84,7 +86,7 @@ export function VoiceHero({
 
       <div className="mt-3 min-h-6 max-w-sm px-4 text-[14px] leading-relaxed md:mt-5 md:min-h-12 md:text-[15px]" aria-live="polite">
         {listening ? (
-          <span className={live ? "text-foreground" : "text-muted-foreground"}>{live || t("voice.listening")}</span>
+          <span className={live ? "text-foreground" : "text-muted-foreground"}>{live || t(connecting ? "voice.connecting" : "voice.listening")}</span>
         ) : (
           <span className="text-muted-foreground">{t("voice.tapToTalk")}</span>
         )}

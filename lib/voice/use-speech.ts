@@ -1,17 +1,19 @@
 "use client";
 
 /**
- * Voice input via the Web Speech API (Chrome, Edge, Safari).
- * Languages: ru-RU by default, ky-KG and en-US selectable. Browsers without
- * the API get state "unsupported" and the UI explains it.
- * For production-grade Kyrgyz recognition, swap this for a server STT
- * (send the recorded audio to a route handler) behind the same hook.
+ * Voice input. OpenAI live transcription (./realtime) when the server has a key; otherwise, or when
+ * it is unavailable, the browser's Web Speech API (Chrome, Edge, Safari).
+ * Languages: ru-RU by default, ky-KG and en-US selectable.
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { realtimeSupported, startRealtime } from "./realtime";
 
 export const VOICE_LANGS = ["ru-RU", "ky-KG", "en-US"] as const;
 export type VoiceLang = (typeof VOICE_LANGS)[number];
-export type SpeechState = "idle" | "listening" | "denied" | "error";
+export type SpeechState = "idle" | "connecting" | "listening" | "denied" | "error";
+
+/** The server said it has no transcription: don't ask again until the page is reloaded */
+let serverOff = false;
 
 interface RecognitionResultEvent {
   resultIndex: number;
@@ -39,7 +41,7 @@ function getCtor(): RecognitionCtor | null {
 const noop = () => () => {};
 
 export function useSpeech(onText: (text: string, final: boolean) => void) {
-  const supported = useSyncExternalStore(noop, () => getCtor() !== null, () => true);
+  const supported = useSyncExternalStore(noop, () => realtimeSupported() || getCtor() !== null, () => true);
   const [state, setState] = useState<SpeechState>("idle");
   const [lang, setLang] = useState<VoiceLang>("ru-RU");
   const recRef = useRef<Recognition | null>(null);
@@ -48,11 +50,28 @@ export function useSpeech(onText: (text: string, final: boolean) => void) {
     cbRef.current = onText;
   }, [onText]);
 
-  const stop = useCallback(() => recRef.current?.stop(), []);
+  const liveRef = useRef<ReturnType<typeof startRealtime> | null>(null);
 
-  const start = useCallback(() => {
+  const stop = useCallback(() => {
+    liveRef.current?.stop();
+    recRef.current?.stop();
+  }, []);
+
+  /** Stop and drop whatever has not arrived yet (the text was already sent) */
+  const cancel = useCallback(() => {
+    liveRef.current?.cancel();
+    const rec = recRef.current;
+    if (!rec) return;
+    rec.onresult = null;
+    rec.onend = null;
+    rec.abort();
+    recRef.current = null;
+    setState("idle");
+  }, []);
+
+  const startBrowser = useCallback(() => {
     const Ctor = getCtor();
-    if (!Ctor) return;
+    if (!Ctor) return setState("error");
     const rec = new Ctor();
     rec.lang = lang;
     rec.interimResults = true;
@@ -82,7 +101,31 @@ export function useSpeech(onText: (text: string, final: boolean) => void) {
     }
   }, [lang]);
 
-  useEffect(() => () => recRef.current?.abort(), []);
+  const start = useCallback(() => {
+    // a second tap while connecting cancels
+    if (liveRef.current) return liveRef.current.cancel();
+    if (serverOff || !realtimeSupported()) return startBrowser();
+    setState("connecting");
+    liveRef.current = startRealtime(lang.slice(0, 2) as "ru" | "ky" | "en", {
+      onReady: () => setState("listening"),
+      onText: (text, final) => cbRef.current(text, final),
+      onEnd: (failure) => {
+        liveRef.current = null;
+        if (failure !== "unavailable") return setState(failure ?? "idle");
+        serverOff = true;
+        if (getCtor()) startBrowser();
+        else setState("error");
+      },
+    });
+  }, [lang, startBrowser]);
 
-  return { supported, state, lang, setLang, start, stop, setState };
+  useEffect(
+    () => () => {
+      liveRef.current?.cancel();
+      recRef.current?.abort();
+    },
+    [],
+  );
+
+  return { supported, state, lang, setLang, start, stop, cancel, setState };
 }

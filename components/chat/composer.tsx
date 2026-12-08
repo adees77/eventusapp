@@ -51,7 +51,7 @@ export function Composer({
 
   function submit() {
     if (!value.trim() || busy) return;
-    if (speech.state === "listening") speech.stop();
+    speech.cancel();
     onSubmit(value);
     baseRef.current = "";
   }
@@ -59,11 +59,14 @@ export function Composer({
   function toggleMic() {
     if (!speech.supported) return toast(t("voice.unsupported"));
     if (speech.state === "listening") return speech.stop();
+    if (speech.state === "connecting") return speech.cancel();
     baseRef.current = value.trim();
     speech.start();
   }
 
-  const listening = speech.state === "listening";
+  const connecting = speech.state === "connecting";
+  const listening = speech.state === "listening" || connecting;
+  const status = connecting ? t("voice.connecting") : t("voice.listening");
   const langShort = speech.lang.slice(0, 2).toUpperCase();
 
   const micButton = (cls?: string) => (
@@ -127,7 +130,7 @@ export function Composer({
         rows={1}
         maxLength={4000}
         autoFocus={autoFocus}
-        placeholder={listening ? t("voice.listening") : placeholder}
+        placeholder={listening ? status : placeholder}
         aria-label={placeholder}
         className="block max-h-[200px] min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-[16px] leading-6 outline-none placeholder:truncate placeholder:text-muted-foreground md:min-h-12 md:w-full md:px-3 md:pt-2.5 md:pb-0 md:text-md md:leading-relaxed"
       />
@@ -141,7 +144,7 @@ export function Composer({
                 <span className="w-[3px] animate-[voice_900ms_ease-in-out_150ms_infinite] rounded-full bg-primary" />
                 <span className="w-[3px] animate-[voice_900ms_ease-in-out_300ms_infinite] rounded-full bg-primary" />
               </span>
-              {t("voice.listening")}
+              {status}
             </span>
           )}
         </div>

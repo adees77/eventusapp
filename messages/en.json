@@ -136,6 +136,7 @@
     "start": "Voice input",
     "stop": "Stop recording",
     "listening": "Listening",
+    "connecting": "Connecting",
     "unsupported": "Voice input isn't supported in this browser. Try Chrome or Safari",
     "denied": "Microphone access denied. Allow it in your browser settings",
     "failed": "Couldn't recognise speech",

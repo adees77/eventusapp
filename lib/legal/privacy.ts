@@ -115,8 +115,8 @@ export const PRIVACY: LegalDoc = {
         },
         {
           p: {
-            ru: "ИИ-помощник исполнителя отвечает от его имени и видит переписку в чате с этим исполнителем. Голосовой ввод распознаёт ваш браузер (в Chrome — сервис Google, в Safari — Apple); мы получаем только текст.",
-            en: "A vendor’s AI assistant replies on the vendor’s behalf and sees the conversation with that vendor. Voice input is recognised by your browser (Google in Chrome, Apple in Safari); we receive only the text.",
+            ru: "ИИ-помощник исполнителя отвечает от его имени и видит переписку в чате с этим исполнителем. При голосовом вводе звук с микрофона на время записи передаётся напрямую в OpenAI для распознавания; если этот сервис недоступен, речь распознаёт ваш браузер (в Chrome — сервис Google, в Safari — Apple). Мы получаем только текст и запись не храним.",
+            en: "A vendor’s AI assistant replies on the vendor’s behalf and sees the conversation with that vendor. With voice input, microphone audio is sent straight to OpenAI for transcription while you record; if that service is unavailable, your browser recognises the speech (Google in Chrome, Apple in Safari). We receive only the text and keep no recording.",
           },
         },
       ],
@@ -139,7 +139,7 @@ export const PRIVACY: LegalDoc = {
             { ru: "Vercel — хостинг сайта и журналы запросов.", en: "Vercel — site hosting and request logs." },
             { ru: "Resend — отправка писем с кодом входа.", en: "Resend — sending sign-in code emails." },
             { ru: "Google — вход через аккаунт Google, если вы его выбрали.", en: "Google — sign-in with a Google account, if you choose it." },
-            { ru: "OpenAI (США), DeepSeek (Китай) и Anthropic (США) — ответы ИИ-ассистента.", en: "OpenAI (USA), DeepSeek (China) and Anthropic (USA) — AI assistant replies." },
+            { ru: "OpenAI (США), DeepSeek (Китай) и Anthropic (США) — ответы ИИ-ассистента; OpenAI также распознаёт голосовой ввод.", en: "OpenAI (USA), DeepSeek (China) and Anthropic (USA) — AI assistant replies; OpenAI also transcribes voice input." },
             { ru: "PostHog — аналитика (серверы в ЕС), только с вашего согласия.", en: "PostHog — analytics (servers in the EU), only with your consent." },
             { ru: "Unsplash — часть иллюстраций загружается с его серверов.", en: "Unsplash — some illustrations load from its servers." },
             { ru: "Платёжный партнёр — когда будут подключены реальные оплаты.", en: "A payment partner — once real payments are enabled." },
