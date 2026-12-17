@@ -23,7 +23,12 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
+    // vendors' own photos live in Supabase Storage (bucket «media»): without this host next/image refuses them and the feed shows grey boxes
+    remotePatterns: [
+      { protocol: "https", hostname: "images.unsplash.com" },
+      { protocol: "https", hostname: new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || SUPABASE_URL).hostname, pathname: "/storage/v1/object/public/**" },
+      { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" },
+    ],
   },
 };
 
