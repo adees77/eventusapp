@@ -811,7 +811,9 @@
     "prev": "Previous post",
     "next": "Next post",
     "orders": "{n} order|{n} orders|{n} orders",
-    "topRated": "Top rated"
+    "special": "Special offers",
+    "specialEmpty": "Special offers are coming soon",
+    "specialEmptyHint": "Special terms from the platform's vendors — stay tuned."
   },
   "profile": {
     "posts": "posts",

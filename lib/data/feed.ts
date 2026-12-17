@@ -6,10 +6,11 @@ import { hash } from "./availability";
 import { isFinishedDeal, type Actor } from "./policies";
 import { searchVendors, type VendorFilters } from "./queries";
 import type { DB, Post, Vendor } from "./types";
+import { audienceOf, isPromoted, promoScore } from "./promo";
 
 export interface FeedFilters extends VendorFilters {
-  /** «Высокий рейтинг»: well-rated vendors with a track record first */
-  tab?: "foryou" | "top";
+  /** «Особые предложения»: only promoted vendors (the paid / targeted slot), most relevant to this client first */
+  tab?: "foryou" | "special";
 }
 
 export interface FeedItem {
@@ -54,7 +55,7 @@ export function searchPosts(db: DB, f: FeedFilters, actor: Actor | null, now = D
   const boost = interests(db, actor);
 
   let posts = db.posts.filter((p) => !p.hidden && allowed.has(p.vendorId));
-  if (f.tab === "top") posts = posts.filter((p) => (allowed.get(p.vendorId)!.vendor.rating ?? 0) >= 4.7);
+  if (f.tab === "special") posts = posts.filter((p) => isPromoted(allowed.get(p.vendorId)!.vendor));
   if (q) {
     posts = posts.filter((p) => {
       const v = allowed.get(p.vendorId)!.vendor;
@@ -66,9 +67,9 @@ export function searchPosts(db: DB, f: FeedFilters, actor: Actor | null, now = D
   }
 
   const items = posts.flatMap((p) => feedItem(db, p, actor) ?? []);
-  if (f.tab === "top") {
-    const trust = (i: FeedItem) => i.vendor.rating * 10 + Math.log10(ordersDone(db, i.vendor) + 1);
-    return spread(items.sort((a, b) => trust(b) - trust(a) || b.post.createdAt.localeCompare(a.post.createdAt)));
+  if (f.tab === "special") {
+    const audience = audienceOf(db, actor, boost);
+    return spread(items.sort((a, b) => promoScore(b, audience) - promoScore(a, audience) || b.post.createdAt.localeCompare(a.post.createdAt)));
   }
   const sort = f.sort ?? "rating";
   if (vendorFilterActive && sort !== "rating") {

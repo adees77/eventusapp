@@ -30,7 +30,7 @@ function Feed() {
   const params = useSearchParams();
   const actor = useActor();
 
-  const tab = params.get("tab") === "top" ? "top" : "foryou";
+  const tab = params.get("tab") === "special" ? "special" : "foryou";
   const state: SearchState = {
     query: params.get("q") ?? "",
     category: (params.get("category") as CategoryId | null) ?? null,
@@ -109,18 +109,18 @@ function Feed() {
           <FeedSearch value={state} onChange={onChange} onReset={reset} />
         </div>
         <nav className="mx-auto mt-4 flex max-w-3xl items-center justify-center gap-1 text-sm" aria-label={t("nav.feed")}>
-          {(["foryou", "top"] as const).map((k) => (
+          {(["foryou", "special"] as const).map((k) => (
             <button
               key={k}
               type="button"
-              onClick={() => setParams({ tab: k === "top" ? "top" : null })}
+              onClick={() => setParams({ tab: k === "special" ? "special" : null })}
               aria-pressed={tab === k}
               className={cn(
                 "h-9 rounded-full px-4 transition-colors",
                 tab === k ? "bg-ink text-white" : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground",
               )}
             >
-              {k === "foryou" ? t("feed.forYou") : t("feed.topRated")}
+              {k === "foryou" ? t("feed.forYou") : t("feed.special")}
             </button>
           ))}
         </nav>
@@ -140,16 +140,16 @@ function Feed() {
         </Masonry>
       ) : (
         <div className="mx-auto mt-20 flex max-w-sm flex-col items-center gap-2 text-center">
-          <p className="font-heading tracking-[-0.025em] text-2xl">{t("feed.empty")}</p>
+          <p className="font-heading tracking-[-0.025em] text-2xl">{tab === "special" && !filtered ? t("feed.specialEmpty") : t("feed.empty")}</p>
           <p className="text-sm text-text-secondary">
-            {t("feed.emptyHint")}
+            {tab === "special" && !filtered ? t("feed.specialEmptyHint") : t("feed.emptyHint")}
           </p>
           {filtered ? (
             <Button variant="outline" className="mt-4" onClick={reset}>
               {t("feed.reset")}
             </Button>
           ) : (
-            tab === "top" && (
+            tab === "special" && (
               <Button variant="outline" className="mt-4" onClick={() => setParams({ tab: null })}>
                 {t("feed.forYou")}
               </Button>
