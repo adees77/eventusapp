@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarHeart, CreditCard, Heart, LayoutDashboard, Receipt, UserRound } from "lucide-react";
+import { CalendarHeart, CreditCard, Heart, LayoutDashboard, LifeBuoy, Receipt, UserRound } from "lucide-react";
 import { CabinetShell, RoleGate, type CabinetGroup } from "@/components/layout/cabinet-shell";
 import { Monogram } from "@/components/vendor/badges";
 import { useClientTodoCount } from "@/lib/data/views/client";
@@ -23,6 +23,7 @@ export default function ClientCabinetLayout({ children }: { children: React.Reac
         { href: routes.events, label: "cabinet.events", icon: CalendarHeart },
         { href: routes.bookings, label: "cabinet.bookings", icon: Receipt, badge: todo },
         { href: routes.payments, label: "cabinet.payments", icon: CreditCard },
+        { href: routes.support, label: "cabinet.support", icon: LifeBuoy },
       ],
     },
     {

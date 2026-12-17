@@ -214,3 +214,51 @@ export async function createVendor(
   }));
   return vendor;
 }
+
+// ── The vendor's AI assistant ─────────────────────────────────
+
+/** Saves a client-style question with the vendor's answer; a pending question from clients gets its answer */
+export async function saveVendorKnowledge(vendorId: string, question: string, answer: string) {
+  const actor = currentActor();
+  const v = getDB().vendors.find((x) => x.id === vendorId);
+  assert(!!v && can.editVendor(actor, v), "editVendor");
+  const q = question.replace(/\s+/g, " ").trim().slice(0, 300);
+  const a = answer.trim().slice(0, 1000);
+  if (q.length < 3 || !a) return;
+  const list = [...(v.aiKnowledge ?? [])];
+  const i = list.findIndex((k) => k.q.toLowerCase() === q.toLowerCase());
+  if (i >= 0) list[i] = { ...list[i], a, at: now() };
+  else list.push({ id: uid("k"), q, a, at: now(), source: "vendor" });
+  await updateVendor(vendorId, { aiKnowledge: list.slice(-80) });
+}
+
+/** Forgets one saved answer or pending question */
+export async function removeVendorKnowledge(vendorId: string, id: string) {
+  const actor = currentActor();
+  const v = getDB().vendors.find((x) => x.id === vendorId);
+  assert(!!v && can.editVendor(actor, v), "editVendor");
+  await updateVendor(vendorId, { aiKnowledge: (v.aiKnowledge ?? []).filter((k) => k.id !== id) });
+}
+
+/**
+ * A direction the vendor named: a platform category when the name matches one (added to the extra
+ * categories), otherwise the vendor's own direction, which the admin sees as a candidate category.
+ */
+export async function addVendorDirection(vendorId: string, name: string): Promise<{ added: string; category?: string }> {
+  const actor = currentActor();
+  const db = getDB();
+  const v = db.vendors.find((x) => x.id === vendorId);
+  assert(!!v && can.editVendor(actor, v), "editVendor");
+  const clean = name.replace(/\s+/g, " ").trim().slice(0, 40);
+  const key = clean.toLowerCase();
+  const stem = key.slice(0, Math.max(4, key.length - 2));
+  const cat = db.categories.find((c) => [c.name.ru, c.name.en, c.id].some((n) => n && (n.toLowerCase() === key || n.toLowerCase().startsWith(stem))));
+  if (cat) {
+    if (cat.id !== v.category && !(v.extraCategories ?? []).includes(cat.id)) {
+      await updateVendor(vendorId, { extraCategories: [...(v.extraCategories ?? []), cat.id] });
+    }
+    return { added: cat.name.ru, category: cat.id };
+  }
+  await updateVendor(vendorId, { customDirections: [...(v.customDirections ?? []), clean] });
+  return { added: clean };
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, LayoutDashboard, Receipt, Settings, Wallet } from "lucide-react";
+import { ExternalLink, LayoutDashboard, LifeBuoy, Receipt, Settings, Sparkles, Wallet } from "lucide-react";
 import Link from "next/link";
 import { CabinetShell, RoleGate, type CabinetGroup } from "@/components/layout/cabinet-shell";
 import { Monogram, VerifiedSeal } from "@/components/vendor/badges";
@@ -21,6 +21,8 @@ export default function VendorCabinetLayout({ children }: { children: React.Reac
       items: [
         { href: routes.vendorHome, label: "cabinet.overview", icon: LayoutDashboard, exact: true },
         { href: routes.vendorBookings, label: "cabinet.bookings", icon: Receipt, badge: toConfirm },
+        { href: routes.vendorAssistant, label: "vcab.assistant", icon: Sparkles },
+        { href: routes.support, label: "cabinet.support", icon: LifeBuoy },
       ],
     },
     // posts, services and details live in the «+» menu; reviews live on the profile; chats in the bottom bar;

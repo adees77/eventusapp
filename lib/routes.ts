@@ -66,6 +66,8 @@ export const routes = {
 
   // vendor cabinet
   vendorHome: "/vendor",
+  vendorAssistant: "/vendor/assistant",
+  support: "/support",
   vendorCalendar: "/vendor#calendar",
   vendorBookings: "/vendor/bookings",
   vendorFinance: "/vendor/finance",

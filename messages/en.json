@@ -896,7 +896,8 @@
     "reviewSubmit": "Publish",
     "reviewThanks": "Thanks for the review!",
     "likedVendors": "Vendors",
-    "noLikedVendors": "Like the vendors the assistant suggests — they gather here"
+    "noLikedVendors": "Like the vendors the assistant suggests — they gather here",
+    "support": "Support"
   },
   "vcab": {
     "groupShowcase": "Showcase",
@@ -955,7 +956,8 @@
     "setupDetails": "Fill in your details (now {p}%)",
     "groupClients": "Clients",
     "cabinetTitle": "Business",
-    "detailsChangedElsewhere": "The details were changed in another tab. Saving keeps your version."
+    "detailsChangedElsewhere": "The details were changed in another tab. Saving keeps your version.",
+    "assistant": "AI assistant"
   },
   "acab": {
     "console": "Control panel",
@@ -1856,5 +1858,50 @@
     "fromBlogText": "Tips and checklists for planning your celebration",
     "allArticles": "All articles",
     "notFound": "Article not found"
+  },
+  "vassist": {
+    "title": "AI assistant",
+    "lead": "Tell it about your work: the assistant asks what clients usually ask and answers them for you before booking. Send photos with a description and it publishes a post.",
+    "placeholder": "Message the assistant…",
+    "photoPlaceholder": "What is in the photos? A few words for the caption…",
+    "attach": "Attach photos",
+    "attached": "attached photos no. {nums}",
+    "photosOnly": "Post these photos",
+    "photoFailed": "Could not read the photo",
+    "posted": "posted",
+    "starter": {
+      "fill": "What is missing in my profile for clients?",
+      "post": "I want to post photos from my last event",
+      "direction": "We also offer other services, add them"
+    }
+  },
+  "support": {
+    "title": "Support",
+    "lead": "We answer questions about bookings, payments, verification and the app.",
+    "whatsapp": "Message on WhatsApp",
+    "call": "Call",
+    "email": "Email us",
+    "hours": "Daily 9:00–21:00 (Bishkek time).",
+    "faq": "Frequent questions",
+    "q": {
+      "book": "How do I book a vendor?",
+      "pay": "How is my payment protected?",
+      "cancel": "How do I cancel a booking?",
+      "invite": "How do I send an invitation to guests?",
+      "verify": "How do I get verified?",
+      "fee": "What does the platform cost?",
+      "payout": "When do payouts arrive?",
+      "assistant": "How does the AI assistant work?"
+    },
+    "a": {
+      "book": "Open a post or a profile and tap «Chat and book». The vendor's assistant answers your questions and sends a booking card for your date.",
+      "pay": "The prepayment is held by the platform and released to the vendor only after the event. If something goes wrong, open a dispute in the booking card.",
+      "cancel": "In your cabinet → Bookings open the deal and tap «Cancel». The refund terms are shown in the booking card.",
+      "invite": "In «Invitations» create one from a template and tap «Share» at the bottom of the editor: every guest gets their own link.",
+      "verify": "Cabinet → Settings → Documents: upload the documents and tap «Send for review». It usually takes 1–2 working days; the result comes in notifications.",
+      "fee": "A fixed fee per completed booking: the amount depends on the category and is shown in the deal card and in Finance.",
+      "payout": "The prepayment minus the fee is paid out after the event once the client confirms it went well, or automatically a few days later.",
+      "assistant": "It answers clients on your behalf while you are busy and sends booking cards. Tell it about your work in «AI assistant» so the answers are more precise."
+    }
   }
 }

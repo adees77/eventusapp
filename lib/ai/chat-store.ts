@@ -12,6 +12,8 @@ export interface Thread {
   createdAt: string;
   updatedAt: string;
   messages: ChatMessage[];
+  /** "vendor": a conversation with the vendor's own assistant (cabinet), kept apart from the client's planner */
+  persona?: "vendor";
 }
 
 interface ChatState {
@@ -19,7 +21,7 @@ interface ChatState {
   /** the thread each user had open last: coming back to the assistant reopens it */
   active: Record<string, string | null>;
   setActive: (userId: string, threadId: string | null) => void;
-  create: (userId: string, firstText: string) => string;
+  create: (userId: string, firstText: string, persona?: "vendor") => string;
   /** a finished transcript written elsewhere (onboarding) becomes a regular thread and opens next */
   importThread: (userId: string, title: string, messages: ChatMessage[]) => string;
   append: (threadId: string, message: ChatMessage) => void;
@@ -35,13 +37,13 @@ export const useChatStore = create<ChatState>()(
       threads: [],
       active: {},
       setActive: (userId, threadId) => set((s) => ({ active: { ...s.active, [userId]: threadId } })),
-      create: (userId, firstText) => {
+      create: (userId, firstText, persona) => {
         const id = uid();
         const ts = new Date().toISOString();
         const title = firstText.trim().replace(/\s+/g, " ").slice(0, 60);
         set((s) => ({
-          threads: [{ id, userId, title, createdAt: ts, updatedAt: ts, messages: [] }, ...s.threads],
-          active: { ...s.active, [userId]: id },
+          threads: [{ id, userId, title, createdAt: ts, updatedAt: ts, messages: [], ...(persona && { persona }) }, ...s.threads],
+          active: persona ? s.active : { ...s.active, [userId]: id },
         }));
         return id;
       },

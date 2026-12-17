@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { ChatContext, ChatEvent, ChatMessage } from "./protocol";
 import { SYSTEM_PROMPT, contextPrompt } from "./system-prompt";
 import { TOOL_DEFINITIONS } from "./tool-defs";
+import { VENDOR_SELF_PROMPT, VENDOR_SELF_TOOLS, vendorSelfContext } from "./vendor-self";
 
 /** Default model; override with ANTHROPIC_MODEL. */
 export const DEFAULT_MODEL = "claude-opus-5-5";
@@ -29,10 +30,10 @@ export async function* streamClaudeTurn(messages: ChatMessage[], ctx: ChatContex
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     system: [
-      { type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
-      { type: "text", text: contextPrompt(ctx) },
+      { type: "text", text: ctx.persona === "vendor" ? VENDOR_SELF_PROMPT : SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
+      { type: "text", text: ctx.persona === "vendor" ? vendorSelfContext(ctx) : contextPrompt(ctx) },
     ],
-    tools: TOOL_DEFINITIONS,
+    tools: (ctx.persona === "vendor" ? VENDOR_SELF_TOOLS : TOOL_DEFINITIONS) as typeof TOOL_DEFINITIONS,
     messages,
   });
 

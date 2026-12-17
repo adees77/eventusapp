@@ -16,7 +16,12 @@ export type ChatEvent =
   | { type: "error"; message: string };
 
 export const chatContextSchema = z.object({
-  locale: z.enum(["ru", "en", "ky"]),
+  locale: z.enum(["ru", "en", "ky", "uz"]),
+  /** whose assistant: the client's planner (default) or the vendor's own helper in the cabinet */
+  persona: z.enum(["client", "vendor"]).optional(),
+  /** vendor persona: photos attached in this chat, and how many of them are not posted yet */
+  photos: z.number().int().min(0).max(20).optional(),
+  unpostedPhotos: z.number().int().min(0).max(20).optional(),
   today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   userName: z.string().max(80).optional(),
   event: z

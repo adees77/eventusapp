@@ -3,6 +3,7 @@ import { streamClaudeTurn } from "@/lib/ai/claude-agent";
 import { streamOpenAITurn } from "@/lib/ai/openai-agent";
 import { aiMode } from "@/lib/ai/provider";
 import { streamMockTurn } from "@/lib/ai/mock-agent";
+import { streamVendorSelfMock } from "@/lib/ai/vendor-self-mock";
 import { chatRequestSchema, sse, type ChatEvent, type ChatRequest } from "@/lib/ai/protocol";
 
 export const runtime = "nodejs";
@@ -32,7 +33,9 @@ export async function POST(req: Request) {
       ? streamOpenAITurn(mode, messages, context)
       : mode === "claude"
         ? streamClaudeTurn(messages, context)
-        : streamMockTurn(messages, context);
+        : context.persona === "vendor"
+          ? streamVendorSelfMock(messages, context)
+          : streamMockTurn(messages, context);
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({

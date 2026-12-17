@@ -11,12 +11,18 @@ import { useActor } from "@/lib/session";
 import { useChatStore } from "./chat-store";
 import type { ChatContentBlock, ChatContext, ChatEvent, ChatMessage } from "./protocol";
 import { executeTool } from "./tool-exec";
+import { executeVendorTool, type ChatPhotos } from "./vendor-self-exec";
 
 export type ChatStatus = "idle" | "thinking" | "tool" | "streaming" | "error";
 const MAX_STEPS = 6;
 
 /** Drives one conversation: streaming, the browser-side tool loop, persistence. */
-export function useChat(threadId: string | null, onThreadCreated: (id: string) => void) {
+export function useChat(
+  threadId: string | null,
+  onThreadCreated: (id: string) => void,
+  opts: { persona?: "vendor"; photos?: ChatPhotos } = {},
+) {
+  const { persona, photos } = opts;
   const { locale, cl } = useI18n();
   const actor = useActor();
   const { create, append } = useChatStore();
@@ -42,8 +48,13 @@ export function useChat(threadId: string | null, onThreadCreated: (id: string) =
         : undefined,
       plannerDate: usePlanner.getState().date,
       pricesHidden: !!db.settings.hidePrices,
+      ...(persona && {
+        persona,
+        photos: photos?.list.length ?? 0,
+        unpostedPhotos: photos ? photos.list.length - photos.posted.size : 0,
+      }),
     };
-  }, [actor.id, locale]);
+  }, [actor.id, locale, persona, photos]);
 
   const send = useCallback(
     async (text: string) => {
@@ -52,7 +63,7 @@ export function useChat(threadId: string | null, onThreadCreated: (id: string) =
 
       let id = threadId;
       if (!id) {
-        id = create(actor.id, clean);
+        id = create(actor.id, clean, persona);
         onThreadCreated(id);
       }
       append(id, { role: "user", content: clean });
@@ -99,16 +110,21 @@ export function useChat(threadId: string | null, onThreadCreated: (id: string) =
 
           setStatus("tool");
           const db = getDB();
-          const results: ChatContentBlock[] = toolUses.map((b) => {
+          const results: ChatContentBlock[] = [];
+          // the vendor's tools change data (async actions): one after another, in the model's order
+          for (const b of toolUses) {
             if (b.type !== "tool_use") throw new Error("unreachable");
-            const out = executeTool(b.name, b.input, db, actor, cl);
-            return {
+            const out: object =
+              persona === "vendor"
+                ? await executeVendorTool(b.name, b.input, actor, cl, photos ?? { list: [], posted: new Set() })
+                : executeTool(b.name, b.input, db, actor, cl);
+            results.push({
               type: "tool_result",
               tool_use_id: b.id,
               content: JSON.stringify(out),
               ...("error" in out ? { is_error: true } : {}),
-            };
-          });
+            });
+          }
           // All results for one turn go back in a single user message
           append(id, { role: "user", content: results });
           await new Promise((r) => setTimeout(r, 250));
@@ -128,7 +144,7 @@ export function useChat(threadId: string | null, onThreadCreated: (id: string) =
         abortRef.current = null;
       }
     },
-    [actor, append, buildContext, create, cl, onThreadCreated, status, threadId],
+    [actor, append, buildContext, create, cl, onThreadCreated, status, threadId, persona, photos],
   );
 
   const stop = useCallback(() => abortRef.current?.abort(), []);

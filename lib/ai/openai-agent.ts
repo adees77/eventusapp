@@ -2,6 +2,7 @@ import "server-only";
 import type { ChatContentBlock, ChatContext, ChatEvent, ChatMessage } from "./protocol";
 import { SYSTEM_PROMPT, contextPrompt } from "./system-prompt";
 import { TOOL_DEFINITIONS } from "./tool-defs";
+import { VENDOR_SELF_PROMPT, VENDOR_SELF_TOOLS, vendorSelfContext } from "./vendor-self";
 import { chatCompletions } from "./provider";
 
 /**
@@ -17,13 +18,14 @@ type OAIMessage =
   | { role: "assistant"; content: string | null; tool_calls?: OAIToolCall[] }
   | { role: "tool"; tool_call_id: string; content: string };
 
-const OAI_TOOLS = TOOL_DEFINITIONS.map((t) => ({
-  type: "function" as const,
-  function: { name: t.name, description: t.description, parameters: t.input_schema },
-}));
+const asOAI = (defs: { name: string; description: string; input_schema: unknown }[]) =>
+  defs.map((t) => ({ type: "function" as const, function: { name: t.name, description: t.description, parameters: t.input_schema } }));
+const OAI_TOOLS = asOAI(TOOL_DEFINITIONS);
+const OAI_VENDOR_TOOLS = asOAI(VENDOR_SELF_TOOLS);
 
 function toOpenAI(messages: ChatMessage[], ctx: ChatContext): OAIMessage[] {
-  const out: OAIMessage[] = [{ role: "system", content: `${SYSTEM_PROMPT}\n\n${contextPrompt(ctx)}` }];
+  const system = ctx.persona === "vendor" ? `${VENDOR_SELF_PROMPT}\n\n${vendorSelfContext(ctx)}` : `${SYSTEM_PROMPT}\n\n${contextPrompt(ctx)}`;
+  const out: OAIMessage[] = [{ role: "system", content: system }];
   for (const m of messages) {
     if (typeof m.content === "string") {
       out.push({ role: m.role, content: m.content } as OAIMessage);
@@ -60,7 +62,7 @@ export async function* streamOpenAITurn(
   messages: ChatMessage[],
   ctx: ChatContext,
 ): AsyncGenerator<ChatEvent> {
-  const body = { messages: toOpenAI(messages, ctx), tools: OAI_TOOLS, tool_choice: "auto" };
+  const body = { messages: toOpenAI(messages, ctx), tools: ctx.persona === "vendor" ? OAI_VENDOR_TOOLS : OAI_TOOLS, tool_choice: "auto" };
   let res = await chatCompletions(mode, "chat", { ...body, stream: true });
   let streamed = true;
   if (res.status === 400) {
