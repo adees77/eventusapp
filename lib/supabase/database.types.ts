@@ -1282,6 +1282,8 @@ export type Database = {
           kind: Database["public"]["Enums"]["doc_kind"]
           note: string | null
           reviewed_at: string | null
+          scan_result: string | null
+          scanned_at: string | null
           status: Database["public"]["Enums"]["doc_status"]
           storage_path: string | null
           uploaded_at: string
@@ -1294,6 +1296,8 @@ export type Database = {
           kind: Database["public"]["Enums"]["doc_kind"]
           note?: string | null
           reviewed_at?: string | null
+          scan_result?: string | null
+          scanned_at?: string | null
           status?: Database["public"]["Enums"]["doc_status"]
           storage_path?: string | null
           uploaded_at?: string
@@ -1305,6 +1309,8 @@ export type Database = {
           kind?: Database["public"]["Enums"]["doc_kind"]
           note?: string | null
           reviewed_at?: string | null
+          scan_result?: string | null
+          scanned_at?: string | null
           status?: Database["public"]["Enums"]["doc_status"]
           storage_path?: string | null
           uploaded_at?: string
@@ -1347,6 +1353,7 @@ export type Database = {
       vendors: {
         Row: {
           ai_assistant: boolean
+          ai_knowledge: Json
           banner: string
           category: string
           city: string
@@ -1384,6 +1391,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           ai_assistant?: boolean
+          ai_knowledge?: Json
           banner?: string
           category: string
           city: string
@@ -1420,6 +1428,7 @@ export type Database = {
         }
         Update: {
           ai_assistant?: boolean
+          ai_knowledge?: Json
           banner?: string
           category?: string
           city?: string
@@ -1477,6 +1486,7 @@ export type Database = {
     }
     Functions: {
       _deny: { Args: { p_action: string }; Returns: undefined }
+      _file_threat: { Args: { b: string; p_mime: string }; Returns: string }
       _lock_booking: {
         Args: { p_booking: string }
         Returns: {
@@ -1535,6 +1545,10 @@ export type Database = {
           >
         }
         Returns: string
+      }
+      _platform_fee: {
+        Args: { p_amount: number; p_vendor: string }
+        Returns: number
       }
       _refund: {
         Args: {
@@ -1611,6 +1625,10 @@ export type Database = {
       assistant_context: {
         Args: { p_conversation: string; p_secret: string }
         Returns: Json
+      }
+      assistant_note_question: {
+        Args: { p_conversation: string; p_question: string; p_secret: string }
+        Returns: boolean
       }
       assistant_post_reply: {
         Args: {

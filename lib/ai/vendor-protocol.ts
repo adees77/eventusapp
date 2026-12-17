@@ -37,6 +37,10 @@ export const vendorCardSchema = z.object({
     )
     .max(20),
   reviews: z.array(z.object({ rating: z.number(), text: line })).max(6),
+  /** more directions besides the category: other categories and the vendor's own words */
+  directions: z.array(z.string().max(80)).max(30).optional(),
+  /** what the vendor told their own AI assistant: facts for answering clients */
+  knowledge: z.array(z.object({ q: z.string().max(300), a: z.string().max(1000) })).max(80).optional(),
 });
 export type VendorCard = z.infer<typeof vendorCardSchema>;
 
@@ -60,19 +64,30 @@ export interface VendorChatReply {
   text: string;
   /** services the assistant suggests booking right from the chat */
   offerIds: string[];
+  /** questions the card could not answer: the vendor's own assistant asks the vendor */
+  questions?: string[];
   mode: "openai" | "deepseek" | "claude" | "mock";
 }
 
-/** The model marks a booking suggestion with [[book:OFFER_ID]]; we cut the markers out of the text */
-export function parseBookingMarkers(raw: string, validIds: string[]): { text: string; offerIds: string[] } {
+/**
+ * The model marks a booking suggestion with [[book:OFFER_ID]] and a question it could not answer with
+ * [[ask:question]]; we cut the markers out of the text.
+ */
+export function parseBookingMarkers(raw: string, validIds: string[]): { text: string; offerIds: string[]; questions: string[] } {
   const ids: string[] = [];
+  const questions: string[] = [];
   const text = raw
     .replace(/\[\[\s*book\s*:\s*([^\]\s]+)\s*\]\]/gi, (_, id: string) => {
       if (validIds.includes(id) && !ids.includes(id)) ids.push(id);
       return "";
     })
+    .replace(/\[\[\s*ask\s*:\s*([^\]]+?)\s*\]\]/gi, (_, q: string) => {
+      const clean = q.trim().slice(0, 300);
+      if (clean.length >= 3 && !questions.includes(clean)) questions.push(clean);
+      return "";
+    })
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  return { text, offerIds: ids.slice(0, 3) };
+  return { text, offerIds: ids.slice(0, 3), questions: questions.slice(0, 3) };
 }

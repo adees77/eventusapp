@@ -3,7 +3,7 @@
 import { format } from "date-fns";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Monogram } from "@/components/vendor/badges";
+import { Monogram, VerifiedSeal } from "@/components/vendor/badges";
 import { useInbox } from "@/lib/data/views/messaging";
 import { useI18n } from "@/lib/i18n";
 import { useActor } from "@/lib/session";
@@ -26,7 +26,7 @@ export function ConversationList() {
 
   return (
     <ul className="flex flex-col">
-      {convs.map(({ conversation: c, name, last, unread }) => {
+      {convs.map(({ conversation: c, name, verified, last, unread }) => {
         const active = pathname === routes.chat(c.id);
         const preview = last ? (last.system ? t(`messages.system.${last.text}` as never) : last.text) : "";
         const today = format(new Date(), "yyyy-MM-dd");
@@ -44,7 +44,10 @@ export function ConversationList() {
               <Monogram name={name} className="size-11 rounded-full text-base" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className={cn("truncate text-sm", unread ? "font-medium text-foreground" : "text-foreground")}>{name}</span>
+                  <span className="flex min-w-0 items-center gap-1">
+                    <span className={cn("truncate text-sm", unread ? "font-medium text-foreground" : "text-foreground")}>{name}</span>
+                    {verified && <VerifiedSeal className="shrink-0 [&_svg]:size-3.5" />}
+                  </span>
                   <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{when}</span>
                 </div>
                 <div className="flex items-center gap-2">

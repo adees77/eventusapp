@@ -86,6 +86,11 @@ export interface Vendor {
   customDirections?: string[];
   /** «Особые предложения» in the feed: set by the admin only (the future paid placement / targeting slot) */
   promoted?: boolean;
+  /**
+   * What the vendor told their own AI assistant (or the questions clients asked that the card could not
+   * answer, `a` empty until the vendor answers). The assistant that talks to clients uses the answers as facts.
+   */
+  aiKnowledge?: VendorKnowledge[];
   yearsOnMarket: number;
   responseMinutes: number;
   createdAt: string;
@@ -95,6 +100,15 @@ export interface Vendor {
   ordersBase?: number;
   /** a verification request: set when the vendor sends documents, cleared when admin approves */
   verification?: { state: "pending" | "rejected"; requestedAt: string; note?: string; reviewedAt?: string };
+}
+
+export interface VendorKnowledge {
+  id: string;
+  q: string;
+  /** empty: a client asked and the vendor has not answered yet */
+  a: string;
+  at: string;
+  source: "vendor" | "client";
 }
 
 export type SocialKind = "instagram" | "telegram" | "whatsapp" | "tiktok" | "youtube" | "facebook" | "website";

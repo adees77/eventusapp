@@ -14,7 +14,7 @@ import { paymentsEnabled } from "@/lib/payments/provider";
 import { LogoWatermark } from "@/components/chat/logo-watermark";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { Monogram } from "@/components/vendor/badges";
+import { Monogram, VerifiedSeal } from "@/components/vendor/badges";
 import { demoFeature } from "@/lib/demo/mode";
 import { markRead, postAssistantReply, sendAutoReply, sendMessage } from "@/lib/data/actions";
 import type { VendorChatReply } from "@/lib/ai/vendor-protocol";
@@ -130,7 +130,7 @@ function Thread() {
           const res = await fetch("/api/vendor-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req) });
           if (res.ok) {
             const reply = (await res.json()) as VendorChatReply;
-            if (reply.text) await run(() => postAssistantReply(conv!.id, reply.text, reply.offerIds));
+            if (reply.text) await run(() => postAssistantReply(conv!.id, reply.text, reply.offerIds, reply.questions));
           }
         }
       } catch {
@@ -167,9 +167,12 @@ function Thread() {
           {isVendor ? (
             <div className="truncate text-sm font-medium">{name}</div>
           ) : (
-            <Link href={routes.vendor(vendor.slug)} className="truncate text-sm font-medium hover:underline">
-              {name}
-            </Link>
+            <span className="flex min-w-0 items-center gap-1">
+              <Link href={routes.vendor(vendor.slug)} className="truncate text-sm font-medium hover:underline">
+                {name}
+              </Link>
+              {vendor.verified && <VerifiedSeal className="shrink-0 [&_svg]:size-3.5" />}
+            </span>
           )}
           <div className="text-xs text-muted-foreground">
             {typing ? t("messages.typing") : isVendor ? t("vp.client") : assistant ? t("messages.aiAnswers") : t("vendor.response", { n: vendor.responseMinutes })}

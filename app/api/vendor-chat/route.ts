@@ -66,6 +66,8 @@ async function serverReply(req: Request, conversationId: string, body: VendorCha
   }
   if (!reply.text) return Response.json({ posted: false });
   const posted = await adminRpc<string | null>("assistant_post_reply", { p_conversation: conversationId, p_text: reply.text, p_offer_ids: reply.offerIds });
+  // what the card could not answer goes to the vendor: their own assistant asks them next time
+  for (const q of reply.questions ?? []) await adminRpc("assistant_note_question", { p_conversation: conversationId, p_question: q });
   return Response.json({ posted: posted.ok && !!posted.data, mode: reply.mode });
 }
 

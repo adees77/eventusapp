@@ -74,7 +74,7 @@ export async function sendMessage(conversationId: string, text: string) {
  * message is sent as the vendor (so the chat reads like talking to them) and
  * marked `ai`, so both sides can see an assistant wrote it.
  */
-export async function postAssistantReply(conversationId: string, text: string, offerIds: string[] = []) {
+export async function postAssistantReply(conversationId: string, text: string, offerIds: string[] = [], questions: string[] = []) {
   const actor = currentActor();
   const db = getDB();
   const c = db.conversations.find((x) => x.id === conversationId);
@@ -85,6 +85,20 @@ export async function postAssistantReply(conversationId: string, text: string, o
   const offers = offerIds.filter((id) => db.offers.some((o) => o.id === id && o.vendorId === v.id && o.active)).slice(0, 3);
   if (!clean) return;
   pushMessage({ id: uid("m"), conversationId, senderId: v.ownerId, text: clean, createdAt: now(), ai: true, ...(offers.length ? { offerIds: offers } : {}) });
+  // questions the card could not answer wait for the vendor in their own assistant (local data; live: the server notes them)
+  const fresh = questions
+    .map((q) => q.trim().slice(0, 300))
+    .filter((q) => q.length >= 3 && !(v.aiKnowledge ?? []).some((k) => k.q.toLowerCase() === q.toLowerCase()));
+  if (fresh.length) {
+    update((d) => ({
+      ...d,
+      vendors: d.vendors.map((x) =>
+        x.id === v.id
+          ? { ...x, aiKnowledge: [...(x.aiKnowledge ?? []), ...fresh.map((q) => ({ id: uid("k"), q, a: "", at: now(), source: "client" as const }))].slice(-80) }
+          : x,
+      ),
+    }));
+  }
 }
 
 /** DEMO: vendor answers automatically so a solo presenter sees a live chat */

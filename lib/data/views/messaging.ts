@@ -43,6 +43,8 @@ export function selectInbox(db: DB, actor: Actor) {
   return conversationsFor(db, actor).map((c) => ({
     conversation: c,
     name: counterpart(db, actor, c),
+    /** the «verified» mark next to the vendor's name (clients see it) */
+    verified: actor.role !== "vendor" && !!db.vendors.find((v) => v.id === c.vendorId)?.verified,
     last: lastMessage(db, c.id),
     unread: isUnread(db, c, actor.id),
   }));
@@ -110,7 +112,7 @@ export function selectAssistantRequest(db: DB, actor: Actor, conversationId: str
     event: event ? { title: event.title.slice(0, 120), date: event.date, guests: event.guests || undefined } : undefined,
     vendor: {
       name: v.name,
-      category: pick(CATEGORIES.find((x) => x.id === v.category)?.name),
+      category: pick((db.categories.find((x) => x.id === v.category) ?? CATEGORIES.find((x) => x.id === v.category))?.name),
       city: pick(CITIES[v.city]),
       tagline: pick(v.tagline).slice(0, 600),
       description: pick(v.description).slice(0, 2000),
@@ -135,6 +137,11 @@ export function selectAssistantRequest(db: DB, actor: Actor, conversationId: str
         .filter((r) => r.vendorId === v.id && !r.hidden)
         .slice(0, 6)
         .map((r) => ({ rating: r.rating, text: pick(r.text).slice(0, 600) })),
+      directions: [
+        ...(v.extraCategories ?? []).map((c) => pick(db.categories.find((x) => x.id === c)?.name)).filter(Boolean),
+        ...(v.customDirections ?? []),
+      ].slice(0, 30),
+      knowledge: (v.aiKnowledge ?? []).filter((k) => k.a.trim()).slice(-80).map((k) => ({ q: k.q.slice(0, 300), a: k.a.slice(0, 1000) })),
     },
     history,
   };

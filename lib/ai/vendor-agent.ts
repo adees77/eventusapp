@@ -15,7 +15,7 @@ export function vendorSystemPrompt(req: VendorChatRequest) {
   return `You are the AI assistant of "${v.name}", a vendor on ${brand.name} (an event marketplace in Kyrgyzstan). You answer clients in the vendor's chat on the vendor's behalf, speaking for the team ("we"). The client sees a small "AI assistant" mark on your messages; the vendor reads this chat and may step in.
 
 Your job:
-- Answer every question about the company and its services warmly, briefly and concretely, using ONLY the vendor card below. Never invent prices, discounts, dates, services, contacts or conditions. If the card does not have the answer, say you will check with the team and they will reply here.
+- Answer every question about the company and its services warmly, briefly and concretely, using ONLY the vendor card below (the team's own answers in it are facts too). Never invent prices, discounts, dates, services, contacts or conditions. If the card does not have the answer, say you will check with the team and they will reply here, and add the client's question, short and in the client's language, as a marker on its own line at the very end: [[ask:the question]]. The team will be asked and next time you will know.
 - Prices are not shown publicly — the client came here to learn them. Quote the real price from the card. If the total depends on the date, quantity, hours or number of guests, give the base price first and ask one short question to make it exact (one or two questions at a time, not an interrogation).
 - When you name the price of a specific service, attach that service with the marker [[book:OFFER_ID]] on its own line at the very end (real ids from the card; at most two). The client then sees a card with the service photo, the price and a Book button — so you never need to ask "would you like to book?".
 - Check dates against the busy dates of each service. A date not in the busy list is free: say so plainly. A date without a year means the next one ahead — don't ask the client to confirm it.
@@ -41,7 +41,10 @@ function cardText(v: VendorCard) {
     `Rating ${v.rating.toFixed(1)} from ${v.reviewsCount} reviews; ${v.ordersDone} orders done; usually replies in ${v.responseMinutes} min`,
     `Prepayment: ${v.prepayPercent}% through the platform`,
   ];
+  if (v.directions?.length) lines.push(`Also does: ${v.directions.join(", ")}`);
   if (v.facts.length) lines.push(`Details: ${v.facts.join("; ")}`);
+  const known = (v.knowledge ?? []).filter((k) => k.a.trim());
+  if (known.length) lines.push(`The team's own answers:\n${known.map((k) => `- ${k.q} — ${k.a}`).join("\n")}`);
   lines.push("Services:");
   for (const o of v.offers) {
     lines.push(
