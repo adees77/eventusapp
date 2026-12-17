@@ -13,6 +13,7 @@ const body = z.discriminatedUnion("action", [
       id,
       hidden: z.boolean().optional(),
       verified: z.boolean().optional(),
+      promoted: z.boolean().optional(),
       name: z.string().max(80).optional(),
       category: z.string().max(40).optional(),
       city: z.string().max(40).optional(),
@@ -33,6 +34,8 @@ const body = z.discriminatedUnion("action", [
     payload: z
       .object({
         feePercent: z.number(),
+        feeMode: z.enum(["percent", "fixed"]),
+        categoryFees: z.record(z.string().max(40), z.number().min(0).max(100_000_000)),
         defaultPrepayPercent: z.number(),
         autoReleaseDays: z.number(),
         autoHideComplaints: z.number(),

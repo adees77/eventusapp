@@ -12,7 +12,7 @@ import { routes } from "@/lib/routes";
 
 export default function AdminOverview() {
   const { t, money, num, date } = useI18n();
-  const { revenue, gmv, held, disputes, clients, vendors, feePercent, weeks, top } = useAdminOverview();
+  const { revenue, gmv, held, disputes, clients, vendors, weeks, top } = useAdminOverview();
   const activity = useRecentUserActivity(10);
   const activityLabel = (item: UserActivityItem) => {
     switch (item.kind) {
@@ -49,7 +49,7 @@ export default function AdminOverview() {
       )}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Kpi label={t("acab.gmv")} value={money(gmv)} note={t("acab.gmvNote")} />
-        <Kpi label={t("acab.revenue")} value={money(revenue)} note={t("acab.revenueNote", { p: feePercent })} tone="gold" />
+        <Kpi label={t("acab.revenue")} value={money(revenue)} note={t("acab.revenueNote")} tone="gold" />
         <Kpi label={t("acab.inEscrow")} value={money(held)} note={t("acab.inEscrowNote")} tone="primary" />
         <Kpi label={t("acab.users")} value={num(clients + vendors)} note={t("acab.usersNote", { c: num(clients), v: num(vendors) })} />
       </div>

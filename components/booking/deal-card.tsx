@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { textareaClass } from "@/components/panel";
 import { cancelDeal, confirmDeal, openDispute, unconfirmDeal } from "@/lib/data/actions";
-import { usePlatformSettings } from "@/lib/data/views/catalog";
+import { useFeeLabel } from "@/lib/data/views/catalog";
 import { useVendor } from "@/lib/data/views/vendor";
 import type { Booking, EscrowState } from "@/lib/data/types";
 import { useI18n } from "@/lib/i18n";
@@ -76,7 +76,7 @@ export function DealCard({ booking, className }: { booking: Booking; className?:
   const { t, money } = useI18n();
   const actor = useActor();
   const vendorOwner = useVendor(booking.vendorId)?.ownerId;
-  const feePercent = usePlatformSettings().feePercent;
+  const feeLabel = useFeeLabel(booking.vendorId);
   const [dialog, setDialog] = useState<"cancel" | "dispute" | null>(null);
   const [reason, setReason] = useState("");
   const e = escrowOf(booking);
@@ -192,7 +192,7 @@ export function DealCard({ booking, className }: { booking: Booking; className?:
         </div>
       )}
       {party === "vendor" && e.state === "held" && (
-        <p className="mt-3 text-2xs text-muted-foreground">{t("escrow.fee", { p: feePercent })}</p>
+        <p className="mt-3 text-2xs text-muted-foreground">{t("escrow.fee", { fee: feeLabel })}</p>
       )}
 
       <Dialog open={dialog !== null} onOpenChange={(o) => !o && setDialog(null)}>

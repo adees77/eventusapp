@@ -270,3 +270,18 @@ export function selectAdminVendors(db: DB, q: string, f: AdminVendorFilter) {
   };
 }
 export const useAdminVendors = (q: string, f: AdminVendorFilter) => useDB((db) => selectAdminVendors(db, q, f));
+
+/** Directions vendors wrote in their own words, most frequent first (case-insensitive) */
+export function selectSuggestedDirections(db: Pick<DB, "vendors">) {
+  const counts = new Map<string, { name: string; count: number }>();
+  for (const v of db.vendors) {
+    for (const d of v.customDirections ?? []) {
+      const key = d.toLowerCase();
+      const cur = counts.get(key);
+      if (cur) cur.count++;
+      else counts.set(key, { name: d, count: 1 });
+    }
+  }
+  return [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+export const useSuggestedDirections = () => useDB(selectSuggestedDirections);

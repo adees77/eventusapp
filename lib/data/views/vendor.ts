@@ -1,6 +1,7 @@
 "use client";
 
 /** The vendor cabinet (/vendor/*, /create/*). Supabase: queries scoped by owns_vendor(). */
+import { slugMatches } from "@/lib/text/slug";
 import { useActor } from "@/lib/session";
 import { vendorBalance } from "@/lib/payments/escrow";
 import { likeCount, ordersDone } from "../feed";
@@ -80,7 +81,7 @@ export const useIsFavorite = (userId: string, vendorId: string) =>
 /** The public vendor page; the owner also sees switched-off services so they can be edited and turned back on */
 export const useVendorProfile = (slug: string, viewerId: string) =>
   useDB((db) => {
-    const vendor = db.vendors.find((v) => v.slug === slug);
+    const vendor = db.vendors.find((v) => v.slug === slug) ?? db.vendors.find((v) => slugMatches(v.slug, slug) || v.id === slug);
     if (!vendor) return { vendor: undefined, offers: [], posts: [], orders: 0, favorite: false };
     return {
       vendor,

@@ -10,12 +10,14 @@ import { requestPayout } from "@/lib/data/actions";
 import { useVendorFinance } from "@/lib/data/views/vendor";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { useFeeLabel } from "@/lib/data/views/catalog";
 import { useAction } from "@/lib/data/use-action";
 
 export default function VendorFinance() {
   const { t, money, date } = useI18n();
   const vendor = useMyVendor();
-  const { balance: bal, feePercent, rows } = useVendorFinance(vendor.id);
+  const { balance: bal, rows } = useVendorFinance(vendor.id);
+  const feeLabel = useFeeLabel(vendor.id);
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const { run, pending } = useAction();
@@ -44,7 +46,7 @@ export default function VendorFinance() {
         <Kpi label={t("vcab.available")} value={money(bal.available)} note={t("vcab.availableNote")} />
         <Kpi label={t("cabinet.frozen")} value={money(bal.held)} note={t("vcab.frozenNote")} tone="primary" />
         <Kpi label={t("vcab.earned")} value={money(bal.earned)} note={t("vcab.earnedNote")} />
-        <Kpi label={t("vcab.fees")} value={money(bal.fees)} note={t("escrow.fee", { p: feePercent })} />
+        <Kpi label={t("vcab.fees")} value={money(bal.fees)} note={t("escrow.fee", { fee: feeLabel })} />
       </div>
       <Section title={t("cabinet.history")}>
         {rows.length ? (

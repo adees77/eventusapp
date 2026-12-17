@@ -27,8 +27,21 @@ export interface Transition {
   ledger: Ledger[];
 }
 
-export function feeOf(amount: number, feePercent: number) {
-  return Math.round((amount * feePercent) / 100);
+/** The platform's cut of a deal: a percent of it, or a fixed sum (never more than the deal itself) */
+export type FeeRule = number | { fixed: number };
+
+export function feeOf(amount: number, rule: FeeRule) {
+  if (typeof rule === "number") return Math.round((amount * rule) / 100);
+  return Math.max(0, Math.min(amount, Math.round(rule.fixed)));
+}
+
+/** The rule the platform settings give for a vendor's category: fixed per category (the model) or the old percent */
+export function feeRuleFor(
+  settings: { feePercent: number; feeMode?: "percent" | "fixed"; categoryFees?: Record<string, number> },
+  category: string | undefined,
+): FeeRule {
+  if (settings.feeMode === "percent") return settings.feePercent;
+  return { fixed: (category && settings.categoryFees?.[category]) || 0 };
 }
 
 export function escrowOf(b: Pick<Booking, "escrow" | "prepayAmount">): Escrow {
@@ -47,7 +60,7 @@ export function hold(b: Booking, at: string): Transition {
 }
 
 /** One side presses «Подтвердить». When both have, money goes to the vendor minus the fee. */
-export function confirm(b: Booking, party: Party, at: string, feePercent: number): Transition {
+export function confirm(b: Booking, party: Party, at: string, feePercent: FeeRule): Transition {
   const e = escrowOf(b);
   if (e.state !== "held") throw new EscrowError("state");
   const next: Escrow = {
@@ -68,7 +81,7 @@ export function unconfirm(b: Booking, party: Party): Transition {
   return { escrow: next, status: b.status, ledger: [] };
 }
 
-function release(b: Booking, e: Escrow, at: string, feePercent: number): Transition {
+function release(b: Booking, e: Escrow, at: string, feePercent: FeeRule): Transition {
   const fee = feeOf(e.amount, feePercent);
   return {
     escrow: { ...e, state: "released", releasedAt: at },
@@ -100,7 +113,7 @@ export function openDispute(b: Booking, by: string, reason: string, at: string):
 }
 
 /** Admin decision */
-export function resolveDispute(b: Booking, resolution: "release" | "refund", at: string, feePercent: number): Transition {
+export function resolveDispute(b: Booking, resolution: "release" | "refund", at: string, feePercent: FeeRule): Transition {
   const e = escrowOf(b);
   if (e.state !== "disputed" || !e.dispute) throw new EscrowError("state");
   const resolved: Escrow = { ...e, state: "held", dispute: { ...e.dispute, resolution, resolvedAt: at } };

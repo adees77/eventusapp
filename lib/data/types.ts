@@ -76,6 +76,16 @@ export interface Vendor {
   portfolio: string[];
   phone: string;
   instagram?: string;
+  /** profile banner (the wide picture on top of the profile); empty = the brand background */
+  banner?: string;
+  /** links to the vendor's other social networks, shown as small icons on the profile */
+  socials?: Partial<Record<SocialKind, string>>;
+  /** more directions besides the main `category` (a hall that also has its own hosts) */
+  extraCategories?: CategoryId[];
+  /** directions in the vendor's own words that are not in the list (added by hand or by the AI assistant); the admin sees them */
+  customDirections?: string[];
+  /** «Особые предложения» in the feed: set by the admin only (the future paid placement / targeting slot) */
+  promoted?: boolean;
   yearsOnMarket: number;
   responseMinutes: number;
   createdAt: string;
@@ -86,6 +96,9 @@ export interface Vendor {
   /** a verification request: set when the vendor sends documents, cleared when admin approves */
   verification?: { state: "pending" | "rejected"; requestedAt: string; note?: string; reviewedAt?: string };
 }
+
+export type SocialKind = "instagram" | "telegram" | "whatsapp" | "tiktok" | "youtube" | "facebook" | "website";
+export const SOCIAL_KINDS: SocialKind[] = ["instagram", "telegram", "whatsapp", "tiktok", "youtube", "facebook", "website"];
 
 export type DocKind = "passport" | "registration" | "license" | "contract";
 
@@ -333,8 +346,12 @@ export interface AppNotification {
 }
 
 export interface PlatformSettings {
-  /** platform commission on released deals, percent */
+  /** platform commission on released deals, percent (used when `feeMode` is "percent") */
   feePercent: number;
+  /** "fixed": a set sum per deal by category (`categoryFees`); "percent": `feePercent` of the deal */
+  feeMode?: "percent" | "fixed";
+  /** fixed commission per deal, som, by category id; a category without a sum pays nothing */
+  categoryFees?: Record<string, number>;
   defaultPrepayPercent: number;
   /** auto-release window after the event date, days */
   autoReleaseDays: number;

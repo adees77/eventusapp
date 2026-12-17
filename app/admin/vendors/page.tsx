@@ -17,7 +17,7 @@ import { Monogram, VerifiedSeal } from "@/components/vendor/badges";
 import { createVendor, updateVendor } from "@/lib/data/actions";
 import { CATEGORY_PHOTOS, PHOTOS, unsplash } from "@/lib/data/seed/photos";
 import { CITIES } from "@/lib/data/seed/catalog";
-import { useAdminVendors, type AdminVendorFilter } from "@/lib/data/views/admin";
+import { useAdminVendors, useSuggestedDirections, type AdminVendorFilter } from "@/lib/data/views/admin";
 import { useCategories } from "@/lib/data/views/catalog";
 import type { CategoryId, Vendor } from "@/lib/data/types";
 import { useI18n } from "@/lib/i18n";
@@ -65,6 +65,8 @@ export default function AdminVendors() {
         />
       </div>
 
+      <SuggestedDirections />
+
       <label className="relative mt-4 block max-w-sm">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.5} />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("admin.search")} className={cn(inputClass, "pl-9")} />
@@ -95,13 +97,17 @@ export default function AdminVendors() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <Link
-                        href={routes.vendor(v.slug)}
+                        href={routes.adminVendor(v.slug)}
                         className={cn("truncate text-sm font-medium hover:underline", v.hidden && "text-muted-foreground")}
                       >
                         {v.name}
                       </Link>
                       {v.verified && <VerifiedSeal />}
+                      {v.promoted && <span className="rounded-full bg-sun/30 px-2 py-0.5 text-[10px] font-medium text-ink">{t("acab.promoted")}</span>}
                     </div>
+                    {(v.customDirections?.length ?? 0) > 0 && (
+                      <div className="mt-0.5 truncate text-xs text-primary">{v.customDirections!.join(" · ")}</div>
+                    )}
                     <div className="truncate text-xs text-muted-foreground md:hidden">
                       {catName(v.category)} · {l(CITIES[v.city])} · {v.hidden ? t("admin.hidden") : t("admin.visible")}
                     </div>
@@ -128,7 +134,11 @@ export default function AdminVendors() {
                     <MoreHorizontal className="size-4" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuItem render={<Link href={routes.adminVendor(v.slug)} />}>{t("acab.openProfile")}</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => setEditing(v)}>{t("admin.edit")}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => run(() => updateVendor(v.id, { promoted: !v.promoted }))}>
+                      {v.promoted ? t("acab.unpromote") : t("acab.promote")}
+                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => run(() => updateVendor(v.id, { hidden: !v.hidden }))}>
                       {v.hidden ? t("admin.show") : t("admin.hide")}
                     </DropdownMenuItem>
@@ -157,6 +167,27 @@ export default function AdminVendors() {
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+/** Directions vendors named in their own words (by hand or via the AI assistant): candidates for new categories */
+function SuggestedDirections() {
+  const { t } = useI18n();
+  const list = useSuggestedDirections();
+  if (!list.length) return null;
+  return (
+    <div className="mt-4 rounded-2xl bg-cream p-4">
+      <div className="text-sm font-medium">{t("acab.suggestedDirections")}</div>
+      <p className="mt-0.5 text-xs text-text-secondary">{t("acab.suggestedDirectionsHint")}</p>
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {list.map(({ name, count }) => (
+          <span key={name} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-card px-3 text-sm">
+            {name}
+            <span className="text-xs text-muted-foreground tabular-nums">{count}</span>
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

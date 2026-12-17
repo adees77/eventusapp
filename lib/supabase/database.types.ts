@@ -22,6 +22,7 @@ export type Database = {
           offer_id: string
           units: number
         }
+        ComputedFields: never
         Insert: {
           date: string
           offer_id: string
@@ -67,11 +68,16 @@ export type Database = {
           qty: number
           refunded_at: string | null
           released_at: string | null
+          requested_at: string | null
           status: Database["public"]["Enums"]["booking_status"]
           total: number
           vendor_confirmed_at: string | null
           vendor_id: string
+          _party: string | null
+          _refund: undefined | null
+          _release: undefined | null
         }
+        ComputedFields: "_party" | "_refund" | "_release"
         Insert: {
           client_confirmed_at?: string | null
           client_id: string
@@ -96,6 +102,7 @@ export type Database = {
           qty: number
           refunded_at?: string | null
           released_at?: string | null
+          requested_at?: string | null
           status?: Database["public"]["Enums"]["booking_status"]
           total: number
           vendor_confirmed_at?: string | null
@@ -125,6 +132,7 @@ export type Database = {
           qty?: number
           refunded_at?: string | null
           released_at?: string | null
+          requested_at?: string | null
           status?: Database["public"]["Enums"]["booking_status"]
           total?: number
           vendor_confirmed_at?: string | null
@@ -175,6 +183,7 @@ export type Database = {
           name: Json
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           icon: string
           id: string
@@ -203,6 +212,7 @@ export type Database = {
           text: string | null
           vendor_id: string | null
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           created_at?: string
@@ -261,6 +271,7 @@ export type Database = {
           vendor_id: string
           vendor_read_at: string | null
         }
+        ComputedFields: never
         Insert: {
           booking_id?: string | null
           client_id: string
@@ -317,6 +328,7 @@ export type Database = {
           id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           budget?: number
           checklist?: Json
@@ -354,6 +366,7 @@ export type Database = {
           user_id: string
           vendor_id: string
         }
+        ComputedFields: never
         Insert: {
           user_id: string
           vendor_id: string
@@ -384,6 +397,7 @@ export type Database = {
           user_id: string
           vendor_id: string
         }
+        ComputedFields: never
         Insert: {
           user_id: string
           vendor_id: string
@@ -421,6 +435,7 @@ export type Database = {
           seats: number
           sent_at: string | null
         }
+        ComputedFields: never
         Insert: {
           direct?: boolean
           group?: string | null
@@ -464,6 +479,7 @@ export type Database = {
           name: string
           note: string | null
         }
+        ComputedFields: never
         Insert: {
           attending: boolean
           created_at?: string
@@ -508,6 +524,7 @@ export type Database = {
           id: number
           invitation_id: string
         }
+        ComputedFields: never
         Insert: {
           at?: string
           guest_id?: string | null
@@ -559,6 +576,7 @@ export type Database = {
           updated_at: string
           venue: string
         }
+        ComputedFields: never
         Insert: {
           address?: string
           contact?: string | null
@@ -629,6 +647,7 @@ export type Database = {
           system: boolean
           text: string
         }
+        ComputedFields: never
         Insert: {
           ai?: boolean
           conversation_id: string
@@ -676,6 +695,7 @@ export type Database = {
           text: Json
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           href?: string | null
@@ -720,6 +740,7 @@ export type Database = {
           unit: Json
           vendor_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           capacity?: number | null
@@ -769,9 +790,10 @@ export type Database = {
           payment_id: string | null
           provider_payment_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          id?: number
+          id?: never
           kind: string
           payload?: Json
           payment_id?: string | null
@@ -779,7 +801,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          id?: number
+          id?: never
           kind?: string
           payload?: Json
           payment_id?: string | null
@@ -814,6 +836,7 @@ export type Database = {
           testing: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           booking_id: string
@@ -871,7 +894,9 @@ export type Database = {
         Row: {
           auto_hide_complaints: number
           auto_release_days: number
+          category_fees: Json
           default_prepay_percent: number
+          fee_mode: string
           fee_percent: number
           hide_prices: boolean
           hide_unverified: boolean
@@ -882,10 +907,13 @@ export type Database = {
           support_email: string
           support_phone: string
         }
+        ComputedFields: never
         Insert: {
           auto_hide_complaints?: number
           auto_release_days?: number
+          category_fees?: Json
           default_prepay_percent?: number
+          fee_mode?: string
           fee_percent?: number
           hide_prices?: boolean
           hide_unverified?: boolean
@@ -899,7 +927,9 @@ export type Database = {
         Update: {
           auto_hide_complaints?: number
           auto_release_days?: number
+          category_fees?: Json
           default_prepay_percent?: number
+          fee_mode?: string
           fee_percent?: number
           hide_prices?: boolean
           hide_unverified?: boolean
@@ -921,6 +951,7 @@ export type Database = {
           text: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           author: string
           created_at?: string
@@ -959,6 +990,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           post_id: string
           user_id: string
@@ -989,6 +1021,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           post_id: string
           user_id: string
@@ -1027,6 +1060,7 @@ export type Database = {
           ratio: number
           vendor_id: string
         }
+        ComputedFields: never
         Insert: {
           base_likes?: number
           caption: Json
@@ -1077,12 +1111,14 @@ export type Database = {
           created_at: string
           email: string | null
           id: string
+          last_active_at: string | null
           name: string
           needs_onboarding: boolean
           onboarded_at: string | null
           phone: string | null
           role: Database["public"]["Enums"]["user_role"]
         }
+        ComputedFields: never
         Insert: {
           auth_provider?: Database["public"]["Enums"]["auth_provider"] | null
           avatar?: string | null
@@ -1091,6 +1127,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           id: string
+          last_active_at?: string | null
           name?: string
           needs_onboarding?: boolean
           onboarded_at?: string | null
@@ -1105,6 +1142,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           id?: string
+          last_active_at?: string | null
           name?: string
           needs_onboarding?: boolean
           onboarded_at?: string | null
@@ -1128,6 +1166,7 @@ export type Database = {
           text: Json
           vendor_id: string
         }
+        ComputedFields: never
         Insert: {
           author: string
           author_id?: string | null
@@ -1191,6 +1230,7 @@ export type Database = {
           note: string | null
           vendor_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           booking_id?: string | null
@@ -1247,6 +1287,7 @@ export type Database = {
           uploaded_at: string
           vendor_id: string
         }
+        ComputedFields: never
         Insert: {
           file_name: string
           id?: string
@@ -1284,6 +1325,7 @@ export type Database = {
           vendor_id: string
           views: number
         }
+        ComputedFields: never
         Insert: {
           vendor_id: string
           views?: number
@@ -1305,11 +1347,14 @@ export type Database = {
       vendors: {
         Row: {
           ai_assistant: boolean
+          banner: string
           category: string
           city: string
           cover: string
           created_at: string
+          custom_directions: string[]
           description: Json
+          extra_categories: string[]
           hidden: boolean
           id: string
           instagram: string | null
@@ -1319,10 +1364,12 @@ export type Database = {
           phone: string
           portfolio: string[]
           prepay_percent: number
+          promoted: boolean
           rating: number
           response_minutes: number
           reviews_count: number
           slug: string
+          socials: Json
           specs: Json
           tagline: Json
           verification_note: string | null
@@ -1334,13 +1381,17 @@ export type Database = {
           verified: boolean
           years_on_market: number
         }
+        ComputedFields: never
         Insert: {
           ai_assistant?: boolean
+          banner?: string
           category: string
           city: string
           cover?: string
           created_at?: string
+          custom_directions?: string[]
           description?: Json
+          extra_categories?: string[]
           hidden?: boolean
           id?: string
           instagram?: string | null
@@ -1350,10 +1401,12 @@ export type Database = {
           phone?: string
           portfolio?: string[]
           prepay_percent?: number
+          promoted?: boolean
           rating?: number
           response_minutes?: number
           reviews_count?: number
           slug: string
+          socials?: Json
           specs?: Json
           tagline?: Json
           verification_note?: string | null
@@ -1367,11 +1420,14 @@ export type Database = {
         }
         Update: {
           ai_assistant?: boolean
+          banner?: string
           category?: string
           city?: string
           cover?: string
           created_at?: string
+          custom_directions?: string[]
           description?: Json
+          extra_categories?: string[]
           hidden?: boolean
           id?: string
           instagram?: string | null
@@ -1381,10 +1437,12 @@ export type Database = {
           phone?: string
           portfolio?: string[]
           prepay_percent?: number
+          promoted?: boolean
           rating?: number
           response_minutes?: number
           reviews_count?: number
           slug?: string
+          socials?: Json
           specs?: Json
           tagline?: Json
           verification_note?: string | null
@@ -1445,6 +1503,7 @@ export type Database = {
           qty: number
           refunded_at: string | null
           released_at: string | null
+          requested_at: string | null
           status: Database["public"]["Enums"]["booking_status"]
           total: number
           vendor_confirmed_at: string | null
@@ -1467,16 +1526,32 @@ export type Database = {
         }
         Returns: undefined
       }
+      _panel_secret_ok: { Args: { p_secret: string }; Returns: boolean }
       _party: {
-        Args: { b: Database["public"]["Tables"]["bookings"]["Row"] }
+        Args: {
+          b: Omit<
+            Database["public"]["Tables"]["bookings"]["Row"],
+            Database["public"]["Tables"]["bookings"]["ComputedFields"]
+          >
+        }
         Returns: string
       }
       _refund: {
-        Args: { b: Database["public"]["Tables"]["bookings"]["Row"] }
+        Args: {
+          b: Omit<
+            Database["public"]["Tables"]["bookings"]["Row"],
+            Database["public"]["Tables"]["bookings"]["ComputedFields"]
+          >
+        }
         Returns: undefined
       }
       _release: {
-        Args: { b: Database["public"]["Tables"]["bookings"]["Row"] }
+        Args: {
+          b: Omit<
+            Database["public"]["Tables"]["bookings"]["Row"],
+            Database["public"]["Tables"]["bookings"]["ComputedFields"]
+          >
+        }
         Returns: undefined
       }
       _set_target_hidden: {
@@ -1491,12 +1566,78 @@ export type Database = {
         Args: { p_booking: string; p_code: string }
         Returns: undefined
       }
-      _uid: { Args: never; Returns: string }
+      _uid: { Args: Record<PropertyKey, never>; Returns: string }
       _units_taken: {
         Args: { p_date: string; p_exclude?: string; p_offer: string }
         Returns: number
       }
-      auto_release_due_deals: { Args: never; Returns: number }
+      admin_panel_act: {
+        Args: { p: Json; p_action: string; p_secret: string }
+        Returns: boolean
+      }
+      admin_panel_document_file: {
+        Args: { p_doc: string; p_secret: string }
+        Returns: Json
+      }
+      admin_panel_profiles: {
+        Args: { p_secret: string }
+        Returns: {
+          auth_provider: Database["public"]["Enums"]["auth_provider"] | null
+          avatar: string | null
+          blocked: boolean
+          city: string | null
+          created_at: string
+          email: string | null
+          id: string
+          last_active_at: string | null
+          name: string
+          needs_onboarding: boolean
+          onboarded_at: string | null
+          phone: string | null
+          role: Database["public"]["Enums"]["user_role"]
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      admin_panel_set_blocked: {
+        Args: { p_blocked: boolean; p_secret: string; p_user: string }
+        Returns: boolean
+      }
+      admin_panel_snapshot: { Args: { p_secret: string }; Returns: Json }
+      assistant_context: {
+        Args: { p_conversation: string; p_secret: string }
+        Returns: Json
+      }
+      assistant_post_reply: {
+        Args: {
+          p_conversation: string
+          p_offer_ids?: string[]
+          p_secret: string
+          p_text: string
+        }
+        Returns: string
+      }
+      attach_document_file: {
+        Args: { p_data: string; p_doc: string; p_mime: string }
+        Returns: boolean
+      }
+      attach_payment: {
+        Args: {
+          p_payment: string
+          p_provider_payment_id: string
+          p_redirect_url: string
+          p_testing: boolean
+        }
+        Returns: undefined
+      }
+      auto_release_due_deals: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       cancel_deal: { Args: { p_booking: string }; Returns: undefined }
       complete_client_onboarding: { Args: { p: Json }; Returns: string }
       confirm_booking_payment: {
@@ -1539,6 +1680,7 @@ export type Database = {
           qty: number
           refunded_at: string | null
           released_at: string | null
+          requested_at: string | null
           status: Database["public"]["Enums"]["booking_status"]
           total: number
           vendor_confirmed_at: string | null
@@ -1561,8 +1703,8 @@ export type Database = {
       }
       has_finished_deal: { Args: { p_vendor: string }; Returns: boolean }
       in_conversation: { Args: { p_conversation: string }; Returns: boolean }
-      is_active_user: { Args: never; Returns: boolean }
-      is_admin: { Args: never; Returns: boolean }
+      is_active_user: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_ltext: { Args: { v: Json }; Returns: boolean }
       mark_read: { Args: { p_conversation: string }; Returns: undefined }
       offer_availability: {
@@ -1575,20 +1717,34 @@ export type Database = {
           total: number
         }[]
       }
-      attach_payment: {
-        Args: { p_payment: string; p_provider_payment_id: string; p_redirect_url: string; p_testing: boolean }
+      open_dispute: {
+        Args: { p_booking: string; p_reason: string }
         Returns: undefined
       }
+      owns_vendor: { Args: { p_vendor: string }; Returns: boolean }
       payment_check: {
-        Args: { p_amount: number; p_currency: string; p_payment: string; p_provider_payment_id: string }
+        Args: {
+          p_amount: number
+          p_currency: string
+          p_payment: string
+          p_provider_payment_id: string
+        }
         Returns: boolean
       }
       payment_closed: {
-        Args: { p_payment: string; p_status: Database["public"]["Enums"]["payment_status"] }
+        Args: {
+          p_payment: string
+          p_status: Database["public"]["Enums"]["payment_status"]
+        }
         Returns: undefined
       }
       payment_failed: {
-        Args: { p_code: string; p_description: string; p_payment: string; p_provider_payment_id: string }
+        Args: {
+          p_code: string
+          p_description: string
+          p_payment: string
+          p_provider_payment_id: string
+        }
         Returns: undefined
       }
       payment_succeeded: {
@@ -1602,15 +1758,6 @@ export type Database = {
         }
         Returns: Json
       }
-      start_payment: {
-        Args: { p_booking: string }
-        Returns: { amount: number; currency: string; description: string; payment_id: string }[]
-      }
-      open_dispute: {
-        Args: { p_booking: string; p_reason: string }
-        Returns: undefined
-      }
-      owns_vendor: { Args: { p_vendor: string }; Returns: boolean }
       profile_cards: {
         Args: { p_ids: string[] }
         Returns: {
@@ -1632,6 +1779,7 @@ export type Database = {
         Args: { p_review: string; p_text: string }
         Returns: undefined
       }
+      request_booking: { Args: { p_booking: string }; Returns: string }
       request_payout: {
         Args: { p_amount: number; p_vendor: string }
         Returns: number
@@ -1656,6 +1804,15 @@ export type Database = {
         Returns: undefined
       }
       sign_up_vendor: { Args: { p: Json }; Returns: Json }
+      start_payment: {
+        Args: { p_booking: string }
+        Returns: {
+          amount: number
+          currency: string
+          description: string
+          payment_id: string
+        }[]
+      }
       submit_rsvp: {
         Args: {
           p_attending: boolean
@@ -1666,6 +1823,10 @@ export type Database = {
           p_note?: string
         }
         Returns: string
+      }
+      touch_last_active: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       track_view: { Args: { p_vendor: string }; Returns: undefined }
       unconfirm_deal: { Args: { p_booking: string }; Returns: undefined }
@@ -1938,7 +2099,15 @@ export const Constants = {
         "follow",
         "system",
       ],
-      payment_status: ["created", "pending", "paid", "failed", "rejected", "refund_pending", "refunded"],
+      payment_status: [
+        "created",
+        "pending",
+        "paid",
+        "failed",
+        "rejected",
+        "refund_pending",
+        "refunded",
+      ],
       transaction_kind: ["hold", "release", "fee", "refund", "payout"],
       user_role: ["client", "vendor", "admin"],
       verification_state: ["pending", "rejected"],

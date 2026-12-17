@@ -5,6 +5,8 @@ import { useEffect } from "react";
 import { getDB, useDB } from "../store";
 import { catalogOnServer, pullCatalog } from "../remote/catalog";
 import type { CategoryId, DB } from "../types";
+import { feeRuleFor } from "@/lib/payments/escrow";
+import { useI18n } from "@/lib/i18n";
 
 export const selectCategories = (db: Pick<DB, "categories">) => [...db.categories].sort((a, b) => a.order - b.order);
 export const useCategories = () => useDB(selectCategories);
@@ -37,4 +39,16 @@ export function useCatalogSync(key: string, enabled = true) {
       clearInterval(timer);
     };
   }, [key, enabled]);
+}
+
+/** The platform fee for a vendor's deals as a label: «1 500 сом» (fixed by category) or «5%» (old model) */
+export function useFeeLabel(vendorId: string | undefined) {
+  const { money } = useI18n();
+  // a primitive from the selector: an object would be a new reference on every store change
+  const rule = useDB((db) => {
+    const r = feeRuleFor(db.settings, db.vendors.find((v) => v.id === vendorId)?.category);
+    return typeof r === "number" ? `p:${r}` : `f:${r.fixed}`;
+  });
+  const n = Number(rule.slice(2));
+  return rule.startsWith("p:") ? `${n}%` : money(n);
 }

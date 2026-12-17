@@ -16,6 +16,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { safeStorage } from "@/lib/utils";
 import { getMode, MODE_STORAGE_KEY, type DataMode } from "@/lib/demo/mode";
 import { designFromLegacy } from "@/lib/invitations/design";
+import { feeOf, feeRuleFor } from "@/lib/payments/escrow";
 import { buildLiveSeed, buildSeed, SEED_VERSION, TEST_ACCOUNTS } from "./seed";
 import { SEED_SPECS_VERSION } from "./seed/specs";
 import type { DB, Transaction } from "./types";
@@ -252,14 +253,13 @@ export function withoutDemoCatalog(db: DB, demo: DB): DB {
 
 /** Rebuilds the money ledger for bookings that were paid before the ledger existed */
 function ledgerFromEscrow(db: DB): Transaction[] {
-  const fee = db.settings.feePercent;
   return db.bookings.flatMap((b) => {
     const e = b.escrow;
     if (!e) return [];
     const base = { bookingId: b.id, vendorId: b.vendorId, clientId: b.clientId };
     const out: Transaction[] = [{ ...base, id: `tx-${b.id}-hold`, kind: "hold", amount: e.amount, createdAt: e.heldAt ?? b.createdAt }];
     if (e.state === "released") {
-      const f = Math.round((e.amount * fee) / 100);
+      const f = feeOf(e.amount, feeRuleFor(db.settings, db.vendors.find((v) => v.id === b.vendorId)?.category));
       out.push({ ...base, id: `tx-${b.id}-release`, kind: "release", amount: e.amount - f, createdAt: e.releasedAt ?? b.createdAt });
       out.push({ ...base, id: `tx-${b.id}-fee`, kind: "fee", amount: f, createdAt: e.releasedAt ?? b.createdAt });
     }

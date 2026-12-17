@@ -403,7 +403,7 @@ export function buildSeed(now = new Date()): DB {
         createdAt: subDays(now, 1).toISOString(),
       },
     ],
-    settings: DEFAULT_SETTINGS(FEE),
+    settings: { ...DEFAULT_SETTINGS(FEE), feeMode: "percent" },
     invitations: [
       {
         id: "inv-wedding",

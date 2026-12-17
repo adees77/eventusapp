@@ -1,13 +1,13 @@
 /**
  * Terms of use. Mirrors how the product works: the platform is an intermediary, prepayments go through
  * the escrow (lib/payments/escrow.ts, auto-release after `autoReleaseDays`), vendors pay the commission
- * (`feePercent`), reviews only after a finished deal, auto-hide after `autoHideComplaints` complaints.
+ * (fixed per category, `categoryFees`), reviews only after a finished deal, auto-hide after `autoHideComplaints` complaints.
  */
 import type { LegalDoc } from "./types";
 
 export const TERMS: LegalDoc = {
   title: { ru: "Условия использования", en: "Terms of Use" },
-  updated: "2026-11-19",
+  updated: "2026-12-17",
   intro: {
     ru: "Эти условия — договор между вами и {operator} о пользовании EVENTUS AI. Регистрируясь или пользуясь сервисом, вы их принимаете. Если вы не согласны, пожалуйста, не пользуйтесь сервисом.",
     en: "These terms are an agreement between you and {operator} about using EVENTUS AI. By signing up or using the service you accept them. If you don’t agree, please don’t use the service.",
@@ -89,8 +89,8 @@ export const TERMS: LegalDoc = {
             { ru: "Для отметки «Проверен» загрузите документы; мы можем отказать в проверке или снять отметку.", en: "Upload documents to get the «Verified» badge; we may refuse verification or remove the badge." },
             { ru: "Держите календарь актуальным и выполняйте подтверждённые брони.", en: "Keep your calendar up to date and honour confirmed bookings." },
             {
-              ru: "Регистрация и размещение бесплатны. Комиссия — {fee}% — удерживается только с состоявшихся сделок при выплате; актуальный размер указан в кабинете.",
-              en: "Signing up and listing are free. The commission — {fee}% — is deducted only from completed deals at payout; the current rate is shown in your cabinet.",
+              ru: "Регистрация и размещение бесплатны. Комиссия — фиксированная сумма за сделку, своя для каждой категории услуг — удерживается только с состоявшихся сделок при выплате; актуальный размер указан в кабинете.",
+              en: "Signing up and listing are free. The commission — a fixed sum per deal, set for each service category — is deducted only from completed deals at payout; the current amount is shown in your cabinet.",
             },
             {
               ru: "ИИ-помощник отвечает клиентам от вашего имени по данным вашего профиля, услуг и календаря. Вы отвечаете за эти данные и можете выключить помощника в настройках.",

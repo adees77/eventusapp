@@ -168,7 +168,7 @@ export async function confirmDeal(bookingId: string) {
     await remote.confirmDealOnServer(actor.id, b.id);
     return getDB().bookings.find((x) => x.id === b.id)?.escrow;
   }
-  const t = escrow.confirm(b, party, now(), db.settings.feePercent);
+  const t = escrow.confirm(b, party, now(), escrow.feeRuleFor(db.settings, db.vendors.find((v) => v.id === b.vendorId)?.category));
   applyTransition(b.id, t);
   const { vendorOwner, href, convId } = dealParties(b);
   const other = party === "client" ? vendorOwner : b.clientId;
@@ -230,7 +230,7 @@ export async function resolveDispute(bookingId: string, resolution: "release" | 
   const db = getDB();
   const b = db.bookings.find((x) => x.id === bookingId);
   if (!b) throw new Error("Booking not found");
-  applyTransition(b.id, escrow.resolveDispute(b, resolution, now(), db.settings.feePercent));
+  applyTransition(b.id, escrow.resolveDispute(b, resolution, now(), escrow.feeRuleFor(db.settings, db.vendors.find((v) => v.id === b.vendorId)?.category)));
   const { vendorOwner, href, convId } = dealParties(b);
   if (convId) addSystemMessage(convId, resolution === "release" ? "escrow_released" : "escrow_refunded");
   const text =

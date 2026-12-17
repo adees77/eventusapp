@@ -60,6 +60,11 @@ export const vendorFromRow = (v: VendorRow): Vendor => ({
   portfolio: v.portfolio,
   phone: v.phone,
   instagram: v.instagram ?? undefined,
+  banner: v.banner || undefined,
+  socials: (v.socials ?? {}) as Vendor["socials"],
+  extraCategories: (v.extra_categories ?? []) as CategoryId[],
+  customDirections: v.custom_directions ?? [],
+  promoted: v.promoted || undefined,
   yearsOnMarket: v.years_on_market,
   responseMinutes: v.response_minutes,
   createdAt: v.created_at,
@@ -116,6 +121,10 @@ export const vendorPatchRow = (v: Vendor) => ({
   portfolio: v.portfolio,
   phone: (v.phone ?? "").slice(0, 30),
   instagram: v.instagram ?? null,
+  banner: v.banner ?? "",
+  socials: (v.socials ?? {}) as Json,
+  extra_categories: (v.extraCategories ?? []).filter((c) => c !== v.category).slice(0, 10),
+  custom_directions: (v.customDirections ?? []).map((d) => d.trim().slice(0, 40)).filter(Boolean).slice(0, 20),
   years_on_market: Math.max(0, Math.round(v.yearsOnMarket || 0)),
   response_minutes: Math.max(0, Math.round(v.responseMinutes || 0)),
   specs: (v.specs ?? {}) as Json,
@@ -225,12 +234,16 @@ export async function pushVendor(id: string): Promise<void> {
   if (!v || !isServerId(id)) return;
   const portfolio = await uploadPhotos(v.portfolio, v.ownerId);
   const cover = v.cover ? await uploadPhoto(v.cover, v.ownerId) : "";
-  if (portfolio.some((p, i) => p !== v.portfolio[i]) || cover !== v.cover) {
-    useDataStore.getState().update((d) => ({ ...d, vendors: d.vendors.map((x) => (x.id === id ? { ...x, portfolio, cover } : x)) }));
+  const banner = v.banner ? await uploadPhoto(v.banner, v.ownerId) : "";
+  if (portfolio.some((p, i) => p !== v.portfolio[i]) || cover !== v.cover || banner !== (v.banner ?? "")) {
+    useDataStore.getState().update((d) => ({
+      ...d,
+      vendors: d.vendors.map((x) => (x.id === id ? { ...x, portfolio, cover, banner: banner || undefined } : x)),
+    }));
   }
   const { error } = await supabase()
     .from("vendors")
-    .update(vendorPatchRow({ ...v, portfolio, cover }))
+    .update(vendorPatchRow({ ...v, portfolio, cover, banner }))
     .eq("id", id);
   if (error) throw new Error(`vendor save: ${error.message}`);
   pendingVendors.delete(id);

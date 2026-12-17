@@ -40,13 +40,57 @@ export async function trackView(vendorId: string) {
 
 // ── Vendor self-service ───────────────────────────────────────
 
+/** Directions in the vendor's own words: trimmed, case-insensitively unique, at most 20 */
+export function cleanDirections(list: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of list) {
+    const d = raw.replace(/\s+/g, " ").trim().slice(0, 40);
+    const key = d.toLowerCase();
+    if (d.length < 2 || seen.has(key)) continue;
+    seen.add(key);
+    out.push(d);
+  }
+  return out.slice(0, 20);
+}
+
+/** Social links: https only, a bare @handle becomes the network's address */
+export function cleanSocials(socials: NonNullable<Vendor["socials"]>): NonNullable<Vendor["socials"]> {
+  const base: Record<string, string> = {
+    instagram: "https://instagram.com/",
+    telegram: "https://t.me/",
+    tiktok: "https://www.tiktok.com/@",
+    youtube: "https://youtube.com/@",
+    facebook: "https://facebook.com/",
+  };
+  const out: NonNullable<Vendor["socials"]> = {};
+  for (const [k, raw] of Object.entries(socials) as [keyof NonNullable<Vendor["socials"]>, string | undefined][]) {
+    const v = (raw ?? "").trim();
+    if (!v) continue;
+    if (k === "whatsapp") {
+      const digits = v.replace(/[^\d]/g, "");
+      if (digits.length >= 9) out.whatsapp = `https://wa.me/${digits}`;
+      else if (/^https:\/\//.test(v)) out.whatsapp = v.slice(0, 200);
+      continue;
+    }
+    if (/^https?:\/\//i.test(v)) {
+      out[k] = v.replace(/^http:/i, "https:").slice(0, 200);
+    } else if (k === "website") {
+      out[k] = `https://${v.replace(/^\/+/, "")}`.slice(0, 200);
+    } else if (base[k]) {
+      out[k] = `${base[k]}${v.replace(/^@/, "").replace(/[^\w.\-]/g, "")}`.slice(0, 200);
+    }
+  }
+  return out;
+}
+
 export async function updateVendor(vendorId: string, patch: Partial<Vendor>) {
   const actor = currentActor();
   const db = getDB();
   const v = db.vendors.find((x) => x.id === vendorId)!;
   assert(can.editVendor(actor, v), "editVendor");
   // Only admin may change moderation fields
-  const { hidden, verified, ownerId, id, verification, ...rest } = patch;
+  const { hidden, verified, promoted, ownerId, id, verification, ...rest } = patch;
   void ownerId;
   void id;
   void verification;
@@ -54,12 +98,17 @@ export async function updateVendor(vendorId: string, patch: Partial<Vendor>) {
   if (actor.role === "admin") {
     if (hidden !== undefined) safe.hidden = hidden;
     if (verified !== undefined) safe.verified = verified;
+    if (promoted !== undefined) safe.promoted = promoted;
   }
+  // the vendor's own lists stay tidy: no duplicates, the main category is not repeated among the extra ones
+  if (safe.extraCategories) safe.extraCategories = [...new Set(safe.extraCategories)].filter((c) => c !== (safe.category ?? v.category)).slice(0, 10);
+  if (safe.customDirections) safe.customDirections = cleanDirections(safe.customDirections);
+  if (safe.socials) safe.socials = cleanSocials(safe.socials);
   // verifying by hand settles a pending request too, so the vendor leaves the verification queue
   const settle = actor.role === "admin" && verified !== undefined;
   if (actor.role === "admin" && adminOnServer() && isServerId(vendorId)) {
     const { name, category, city, tagline } = safe;
-    return adminAct("vendor", { id: vendorId, hidden: safe.hidden, verified: safe.verified, name, category, city, tagline });
+    return adminAct("vendor", { id: vendorId, hidden: safe.hidden, verified: safe.verified, promoted: safe.promoted, name, category, city, tagline });
   }
   if (safe.prepayPercent !== undefined) safe.prepayPercent = Math.min(100, Math.max(0, Math.round(safe.prepayPercent)));
   update((d) => ({

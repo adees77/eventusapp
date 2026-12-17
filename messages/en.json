@@ -202,7 +202,10 @@
     "prepay": "{p}% prepayment",
     "selectedDate": "On {date}",
     "writeHint": "Chat opens after booking, or right away if you've talked before",
-    "onlyClients": "Only clients can book. Switch to the client role"
+    "onlyClients": "Only clients can book. Switch to the client role",
+    "chatAndBook": "Chat and book",
+    "bookDraft": "Hello! I'd like to book «{title}». Which dates are free?",
+    "bookDraftDate": "Hello! I'd like to book «{title}» on {date}. Is it free?"
   },
   "booking": {
     "title": "Booking",
@@ -734,7 +737,7 @@
       "agreed": "Agreed",
       "transferred": "Transferred"
     },
-    "fee": "A {p}% service fee is deducted from the vendor's amount",
+    "fee": "A service fee of {fee} is deducted from the vendor's amount",
     "refundPolicy": "Cancel before the deal is confirmed — full refund of the prepayment."
   },
   "feed": {
@@ -818,7 +821,10 @@
     "noDetails": "The vendor hasn't added details yet",
     "ordersN": "order done|orders done|orders done",
     "postsN": "post|posts|posts",
-    "reviewsN": "review|reviews|reviews"
+    "reviewsN": "review|reviews|reviews",
+    "changeBanner": "Change cover",
+    "bannerSaved": "Cover updated",
+    "website": "Website"
   },
   "cabinet": {
     "overview": "Overview",
@@ -956,7 +962,7 @@
     "gmv": "Bookings value",
     "gmvNote": "of paid bookings",
     "revenue": "EVENTUS AI revenue",
-    "revenueNote": "{p}% fee on released deals",
+    "revenueNote": "fees on released deals",
     "inEscrow": "In escrow",
     "inEscrowNote": "awaiting both sides",
     "usersNote": "{c} clients · {v} vendors",
@@ -1012,7 +1018,18 @@
     "activityMessage": "Chat with {vendor}",
     "activitySignup": "Signed up",
     "activityOnline": "Visited the platform",
-    "noActivity": "No recent activity yet"
+    "noActivity": "No recent activity yet",
+    "categoryFees": "Fee by category",
+    "categoryFeesHint": "A fixed sum the service keeps from every completed deal in this category. Empty means no fee.",
+    "som": "som",
+    "promoted": "Special offer",
+    "promotedHint": "Show in the feed's «Special offers» block",
+    "openProfile": "Open profile",
+    "promote": "Add to special offers",
+    "unpromote": "Remove from special offers",
+    "suggestedDirections": "Directions from vendors",
+    "suggestedDirectionsHint": "In their own words, by hand or via the AI assistant. Frequent ones can be added as a category in settings.",
+    "backToVendors": "Back to vendors"
   },
   "inv": {
     "dear": "{name}, this invitation is for you",

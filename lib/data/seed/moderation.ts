@@ -16,6 +16,9 @@ export const DEFAULT_SETTINGS = (fee: number): PlatformSettings => ({
   supportPhone: "+996 555 000 777",
   supportEmail: "support@eventusai.app",
   hidePrices: true,
+  // the business model is a fixed sum per deal by category, set in the admin panel
+  feeMode: "fixed",
+  categoryFees: {},
 });
 
 const file = (v: Vendor, kind: DocKind) =>

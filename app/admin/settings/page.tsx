@@ -39,7 +39,7 @@ export default function AdminSettings() {
   };
   const save = (e: React.FormEvent) => {
     e.preventDefault();
-    void run(() => updateSettings(s), { success: t("common.saved"), onSuccess: () => setS(readPlatformSettings()) });
+    void run(() => updateSettings({ ...s, feeMode: "fixed" }), { success: t("common.saved"), onSuccess: () => setS(readPlatformSettings()) });
   };
   const saveBtn = (
     <div className="sm:col-span-3">
@@ -51,18 +51,48 @@ export default function AdminSettings() {
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader title={t("acab.settings")} />
+      <Section title={t("acab.categoryFees")}>
+        <form className="flex flex-col gap-4" onSubmit={save}>
+          <p className="text-sm text-text-secondary">{t("acab.categoryFeesHint")}</p>
+          <ul className="flex flex-col">
+            {categories.map((c) => (
+              <li key={c.id} className="flex items-center justify-between gap-4 py-2 [&+&]:border-t [&+&]:border-foreground/[0.06]">
+                <span className="flex min-w-0 items-center gap-2.5 text-sm">
+                  <CategoryIcon id={c.id} icon={c.icon} className="size-4 shrink-0 text-text-secondary" />
+                  <span className="truncate">{l(c.name)}</span>
+                </span>
+                <label className="flex shrink-0 items-center gap-2 text-sm text-text-secondary">
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    step={100}
+                    value={s.categoryFees?.[c.id] ?? ""}
+                    placeholder="0"
+                    onChange={(e) => {
+                      const next = { ...(s.categoryFees ?? {}) };
+                      if (e.target.value === "") delete next[c.id];
+                      else next[c.id] = Math.max(0, Number(e.target.value));
+                      setS({ ...s, feeMode: "fixed", categoryFees: next });
+                    }}
+                    className={cn(inputClass, "w-32 text-right tabular-nums")}
+                    aria-label={l(c.name)}
+                  />
+                  {t("acab.som")}
+                </label>
+              </li>
+            ))}
+          </ul>
+          <div>
+            <Button type="submit" className="h-10 px-5" pending={pending}>
+              {t("common.save")}
+            </Button>
+          </div>
+        </form>
+      </Section>
+
       <Section title={t("acab.money")}>
         <form className="grid gap-4 sm:grid-cols-3" onSubmit={save}>
-          <Field label={t("acab.feePercent")} hint={t("acab.feeHint")}>
-            <input
-              type="number"
-              min={0}
-              max={30}
-              value={s.feePercent}
-              onChange={(e) => setS({ ...s, feePercent: Number(e.target.value) })}
-              className={inputClass}
-            />
-          </Field>
           <Field label={t("acab.prepayDefault")} hint={t("acab.prepayHint")}>
             <input
               type="number"

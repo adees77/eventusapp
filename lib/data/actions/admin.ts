@@ -19,6 +19,14 @@ export async function updateSettings(patch: Partial<PlatformSettings>) {
     settings: {
       ...d.settings,
       ...(patch.feePercent !== undefined && { feePercent: clamp(patch.feePercent, 30)! }),
+      ...(patch.feeMode && { feeMode: patch.feeMode }),
+      ...(patch.categoryFees && {
+        categoryFees: Object.fromEntries(
+          Object.entries(patch.categoryFees)
+            .filter(([, v]) => Number.isFinite(v) && v >= 0)
+            .map(([k, v]) => [k.slice(0, 40), Math.min(100_000_000, Math.round(v))]),
+        ),
+      }),
       ...(patch.defaultPrepayPercent !== undefined && { defaultPrepayPercent: clamp(patch.defaultPrepayPercent, 100)! }),
       ...(patch.autoReleaseDays !== undefined && { autoReleaseDays: clamp(patch.autoReleaseDays, 60)! }),
       ...(patch.autoHideComplaints !== undefined && { autoHideComplaints: clamp(patch.autoHideComplaints, 20)! }),

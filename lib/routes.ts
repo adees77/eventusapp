@@ -1,3 +1,4 @@
+import { latinSlug } from "@/lib/text/slug";
 /**
  * Every in-app URL in one place. Links, redirects and notifications use these instead of
  * string literals, so renaming or restructuring a route is a one-line change.
@@ -39,7 +40,7 @@ export const routes = {
   /** The feed filtered and/or with a post open */
   feedWith: (params: { category?: string; post?: string }) => `/vendors${q({ post: params.post, category: params.category })}`,
   post: (postId: string) => `/vendors${q({ post: postId })}`,
-  vendor: (slug: string, tab?: VendorTab) => `/vendors/${encodeURIComponent(slug)}${tab && tab !== "posts" ? q({ tab }) : ""}`,
+  vendor: (slug: string, tab?: VendorTab) => `/vendors/${latinSlug(slug)}${tab && tab !== "posts" ? q({ tab }) : ""}`,
   vendorOffers: (slug: string) => `/vendors/${slug}#offers`,
   book: (offerId: string, params: { date?: string | null; qty?: number } = {}) => `/book/${offerId}${q(params)}`,
   checkout: (bookingId: string) => `/checkout/${bookingId}`,
@@ -90,7 +91,9 @@ export const routes = {
   adminComplaints: "/admin/complaints",
   adminVendors: "/admin/vendors",
   /** The public profile as the panel sees it (the panel lives on its own host, the main site has no admin session) */
-  adminVendor: (slug: string) => `/admin/vendors/${encodeURIComponent(slug)}`,
+  adminVendor: (slug: string) => `/admin/vendors/${latinSlug(slug)}`,
+  /** The short public link a vendor pastes into other social networks: eventusai.app/v/name */
+  vendorShort: (slug: string) => `/v/${latinSlug(slug)}`,
   adminUsers: "/admin/users",
   adminPosts: "/admin/posts",
   adminReviews: "/admin/reviews",
