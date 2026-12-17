@@ -6,7 +6,8 @@
  * Motion: transform + opacity only; small in-screen sequences are timed from mount (useSteps);
  * reduced motion shows every end state at once.
  */
-import { BadgeCheck, Bot, Check, Mic, MessageCircle, ShieldCheck } from "lucide-react";
+import { BadgeCheck, Bot, Check, MessageCircle, ShieldCheck } from "lucide-react";
+import { VoiceOrb } from "@/components/chat/voice-orb";
 import { motion } from "motion/react";
 import { LogoMark } from "@/components/brand/logo";
 import { Monogram, VerifiedSeal } from "@/components/vendor/badges";
@@ -86,8 +87,8 @@ function HomeScreen() {
                 transition={{ duration: 2.2, repeat: Infinity, delay: i * 1.1, ease: "easeOut" }}
               />
             ))}
-          <span className="relative flex size-16 items-center justify-center rounded-full bg-primary text-white shadow-lift">
-            <Mic className="size-6" />
+          <span className="relative flex size-16 items-center justify-center [&>span]:!size-16">
+            <VoiceOrb listening={false} />
           </span>
         </span>
         <div className="flex flex-wrap justify-center gap-1.5">

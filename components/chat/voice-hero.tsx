@@ -1,6 +1,7 @@
 "use client";
 
-import { Mic, Square } from "lucide-react";
+import { VoiceOrb } from "./voice-orb";
+import { Square } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
@@ -61,26 +62,20 @@ export function VoiceHero({
       )}
 
       <div className="relative mt-6 flex size-32 items-center justify-center md:mt-12 md:size-40">
-        {listening && (
-          <>
-            <span className="absolute inset-0 animate-[mic-ring_1.8s_ease-out_infinite] rounded-full bg-primary/25" aria-hidden />
-            <span className="absolute inset-0 animate-[mic-ring_1.8s_ease-out_0.6s_infinite] rounded-full bg-primary/15" aria-hidden />
-          </>
-        )}
-        <span className={cn("absolute inset-4 rounded-full transition-colors", listening ? "bg-primary/20" : "bg-primary/15")} aria-hidden />
         <button
           type="button"
           onClick={toggle}
           disabled={disabled}
           aria-pressed={listening}
           aria-label={listening ? t("voice.stop") : t("voice.start")}
-          className={cn(
-            "relative flex size-20 items-center justify-center rounded-full md:size-24 text-white shadow-[0_12px_36px_rgb(42_95_165/0.45)] transition-[transform,background-color] active:scale-[0.96] disabled:opacity-50",
-            listening ? "bg-primary-hover" : "bg-primary hover:bg-primary-hover",
-            !speech.supported && "opacity-60",
-          )}
+          className={cn("relative rounded-full transition-transform active:scale-[0.96] disabled:opacity-50", !speech.supported && "opacity-60")}
         >
-          {listening ? <Square className="size-6 fill-current" /> : <Mic className="size-8 md:size-9" strokeWidth={1.6} />}
+          <VoiceOrb listening={listening} />
+          {listening && (
+            <span className="absolute right-0 bottom-0 flex size-7 items-center justify-center rounded-full bg-sun text-sun-foreground shadow">
+              <Square className="size-3 fill-current" />
+            </span>
+          )}
         </button>
       </div>
 
