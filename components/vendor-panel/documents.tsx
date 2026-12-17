@@ -89,7 +89,7 @@ export function VendorDocuments({ vendor }: { vendor: Vendor }) {
         </div>
       )}
       <p className="mt-4 text-xs text-muted-foreground">
-        {t("mod.vHelp", { phone: settings.supportPhone ?? "", email: settings.supportEmail ?? "" })}
+        {t("mod.vHelp", { email: settings.supportEmail ?? "" })}
       </p>
     </Section>
   );

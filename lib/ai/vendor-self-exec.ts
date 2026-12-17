@@ -41,7 +41,6 @@ export async function executeVendorTool(name: string, input: unknown, actor: Act
         if (pick(v.description).length < 60) missing.push("description");
         if (!offers.length) missing.push("services with prices");
         if (posts < 3) missing.push("posts with own photos");
-        if (!Object.values(v.socials ?? {}).some(Boolean)) missing.push("social links");
         if (!v.yearsOnMarket) missing.push("years on the market");
         if (answered.length < 5) missing.push("answers to typical client questions");
         return {

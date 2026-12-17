@@ -1,7 +1,7 @@
 "use client";
 
 import { eachWeekOfInterval, endOfWeek, format, subWeeks } from "date-fns";
-import { ArrowRight, Check, Lock, MessageSquareReply, Receipt } from "lucide-react";
+import { Check } from "lucide-react";
 import Link from "next/link";
 import { BarChart, LineChart } from "@/components/charts/charts";
 import { Kpi } from "@/components/layout/cabinet-shell";
@@ -12,13 +12,12 @@ import { VendorBookingList } from "@/components/vendor-panel/vendor-booking-list
 import { specsProgress } from "@/lib/data/specs";
 import { useVendorOverview } from "@/lib/data/views/vendor";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n";
-import { escrowOf } from "@/lib/payments/escrow";
 import { routes } from "@/lib/routes";
 
 export default function VendorOverview() {
   const { t, num, money, date, locale } = useI18n();
   const vendor = useMyVendor();
-  const { bookings: rows, balance: bal, views, postsCount, likes, ordersDone, unanswered: reviews, activeOffers: offersCount, hasBlocks } =
+  const { bookings: rows, balance: bal, views, postsCount, likes, ordersDone, activeOffers: offersCount, hasBlocks } =
     useVendorOverview(vendor.id);
   const today = new Date();
   const todayIso = today.toISOString().slice(0, 10);
@@ -45,30 +44,6 @@ export default function VendorOverview() {
       value: live.filter((b) => (new Date(b.date).getDay() + 6) % 7 === i).length,
     };
   });
-
-  const toConfirm = rows.filter(({ booking: b }) => escrowOf(b).state === "held" && !b.escrow?.vendorConfirmedAt);
-  const todo = [
-    ...toConfirm.map(({ booking: b, clientName, conversationId }) => ({
-      id: b.id,
-      icon: Lock,
-      text: t("vcab.todoConfirm", { client: clientName, amount: money(escrowOf(b).amount) }),
-      href: routes.chat(conversationId ?? ""),
-    })),
-    ...rows
-      .filter(({ booking: b }) => b.status === "pending")
-      .map(({ booking: b, clientName }) => ({
-        id: `p-${b.id}`,
-        icon: Receipt,
-        text: t("vcab.todoPending", { client: clientName }),
-        href: routes.vendorBookings,
-      })),
-    ...reviews.map((r) => ({
-      id: r.id,
-      icon: MessageSquareReply,
-      text: t("vcab.todoReview", { author: r.author }),
-      href: routes.vendor(vendor.slug, "reviews"),
-    })),
-  ];
 
   const setup = [
     {
@@ -133,30 +108,9 @@ export default function VendorOverview() {
         <VendorCalendar key={vendor.id} vendor={vendor} />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <Section title={t("vcab.revenueChart")}>
-          <LineChart data={weekly} format={money} height={180} />
-        </Section>
-        <Section title={t("cabinet.attention")}>
-          {todo.length ? (
-            <ul className="flex flex-col gap-1">
-              {todo.slice(0, 6).map((x) => (
-                <li key={x.id}>
-                  <Link href={x.href} className="group flex items-center gap-3 rounded-lg px-2 py-2.5 text-sm hover:bg-muted">
-                    <x.icon className="size-4 shrink-0 text-primary" strokeWidth={1.5} />
-                    <span className="flex-1">{x.text}</span>
-                    <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="flex items-center gap-2 py-4 text-sm text-text-secondary">
-              <Check className="size-4 text-success" /> {t("cabinet.allDone")}
-            </p>
-          )}
-        </Section>
-      </div>
+      <Section title={t("vcab.revenueChart")}>
+        <LineChart data={weekly} format={money} height={180} />
+      </Section>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Section

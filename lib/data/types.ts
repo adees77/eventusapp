@@ -6,7 +6,8 @@
 export type Locale = "ru" | "en" | "ky" | "uz";
 /** Languages the content (seed texts, blog, legal) is written in; Kyrgyz reads the Russian text */
 export type ContentLocale = "ru" | "en";
-export type LText = { ru: string; en: string };
+/** Text in the content languages; ky/uz are optional (category names), the rest falls back to Russian */
+export type LText = { ru: string; en: string; ky?: string; uz?: string };
 
 export type Role = "client" | "vendor" | "admin";
 

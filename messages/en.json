@@ -393,9 +393,7 @@
     "directions": "Directions",
     "directionsHint": "Mark everything you do, e.g. a hall with its own hosts. Missing one? Add it in your own words.",
     "customDirection": "Your own direction, e.g. «catering»",
-    "addDirection": "Add direction",
-    "socials": "Social networks and website",
-    "socialsHint": "Shown as icons on your profile, so clients can find you elsewhere."
+    "addDirection": "Add direction"
   },
   "admin": {
     "title": "Vendors",
@@ -834,8 +832,7 @@
     "postsN": "post|posts|posts",
     "reviewsN": "review|reviews|reviews",
     "changeBanner": "Change cover",
-    "bannerSaved": "Cover updated",
-    "website": "Website"
+    "bannerSaved": "Cover updated"
   },
   "cabinet": {
     "overview": "Overview",
@@ -857,11 +854,6 @@
     "noInvitation": "no invitation yet",
     "upcoming": "Upcoming bookings",
     "all": "All",
-    "attention": "Needs attention",
-    "allDone": "All under control",
-    "todoPay": "Pay the prepayment — {vendor}",
-    "todoConfirm": "Confirm the deal with {vendor}",
-    "todoInvite": "Send the invitation to {n} guest|Send the invitation to {n} guests",
     "ideasFor": "Ideas: {what}",
     "budgetByCategory": "Budget by category",
     "bookingsHint": "All bookings, their status and the next step",
@@ -913,9 +905,6 @@
     "socialNote": "{f} orders done · {l} likes",
     "revenueChart": "New bookings value by week",
     "weekdayChart": "Demand by weekday",
-    "todoConfirm": "Confirm the deal with {client} — {amount} frozen",
-    "todoPending": "{client} hasn't paid the booking yet",
-    "todoReview": "Reply to the review: {author}",
     "bookingsHint": "Confirm deals in the chat once you've agreed the details with the client",
     "markCompleted": "Event done",
     "completedToast": "Booking completed",
@@ -1011,8 +1000,6 @@
     "autoReleaseHint": "after the event date if there is no dispute",
     "demoData": "Demo data",
     "demoDataHint": "Restore vendors, bookings and deals to the initial state.",
-    "categoryNameRu": "Name (RU)",
-    "categoryNameEn": "Name (EN, optional)",
     "categoryIcon": "Icon",
     "categoryAdd": "Add",
     "categoryAdded": "Category added",
@@ -1032,8 +1019,6 @@
     "activitySignup": "Signed up",
     "activityOnline": "Visited the platform",
     "noActivity": "No recent activity yet",
-    "categoryFees": "Fee by category",
-    "categoryFeesHint": "A fixed sum the service keeps from every completed deal in this category. Empty means no fee.",
     "som": "som",
     "promoted": "Special offer",
     "promotedHint": "Show in the feed's «Special offers» block",
@@ -1042,7 +1027,13 @@
     "unpromote": "Remove from special offers",
     "suggestedDirections": "Directions from vendors",
     "suggestedDirectionsHint": "In their own words, by hand or via the AI assistant. Frequent ones can be added as a category in settings.",
-    "backToVendors": "Back to vendors"
+    "backToVendors": "Back to vendors",
+    "categoryName": "New category name",
+    "categoriesHint": "Tap a category to change its name in each language, its icon and its fee.",
+    "categoryFee": "Fee per deal",
+    "categoryFeeHint": "A fixed amount the service keeps from each completed deal in this category. Empty means no fee.",
+    "categorySaved": "Category saved",
+    "noFee": "no fee"
   },
   "inv": {
     "dear": "{name}, this invitation is for you",
@@ -1815,7 +1806,7 @@
     "vRejected": "Needs fixing",
     "vVerified": "Profile verified",
     "vNeed": "Upload the required documents",
-    "vHelp": "Questions about verification: {phone} · {email}",
+    "vHelp": "Questions about verification: {email}",
     "docUploaded": "Uploaded · not sent",
     "fileUnsafe": "The file failed the automatic safety check. Upload a plain scan or photo of the document.",
     "scanClean": "Scanned for threats"
@@ -1897,8 +1888,6 @@
   "support": {
     "title": "Support",
     "lead": "We answer questions about bookings, payments, verification and the app.",
-    "whatsapp": "Message on WhatsApp",
-    "call": "Call",
     "email": "Email us",
     "hours": "Daily 9:00–21:00 (Bishkek time).",
     "faq": "Frequent questions",

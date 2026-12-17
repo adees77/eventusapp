@@ -14,13 +14,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ensureConversation, trackView, updateVendor } from "@/lib/data/actions";
 import { readPhoto } from "@/lib/photos";
-import { SocialLinks } from "@/components/vendor-profile/social-links";
 import { decodeSegment } from "@/lib/text/slug";
 import { specFacts } from "@/lib/data/specs";
 import { can } from "@/lib/data/policies";
 import { useVendorReviews } from "@/lib/data/views/feed";
 import { useVendorProfile } from "@/lib/data/views/vendor";
 import { useCategories, usePricesHidden } from "@/lib/data/views/catalog";
+import { CreateMenu } from "@/components/layout/create-menu";
 import { DetailsTab } from "@/components/vendor-profile/details-tab";
 import { PostsTab } from "@/components/vendor-profile/posts-tab";
 import { ReviewsTab } from "@/components/vendor-profile/reviews-tab";
@@ -292,7 +292,6 @@ export function VendorProfile({ slug: rawSlug, panel = false }: { slug: string; 
                     {[...(vendor.extraCategories ?? []).map((c) => l(categories.find((x) => x.id === c)?.name) || c), ...(vendor.customDirections ?? [])].join(" · ")}
                   </p>
                 )}
-                <SocialLinks vendor={vendor} className="mt-4" />
                 {specFacts(vendor.category, vendor.specs, 3, { prices: !pricesHidden }).length > 0 && (
                   <div className="mt-4 flex flex-wrap gap-1.5">
                     {specFacts(vendor.category, vendor.specs, 3, { prices: !pricesHidden }).map((f) => (
@@ -316,7 +315,9 @@ export function VendorProfile({ slug: rawSlug, panel = false }: { slug: string; 
           <p className="mt-4 rounded-lg bg-muted px-3 py-2 text-sm text-text-secondary">{t("vendor.hidden")}</p>
         )}
 
-        <nav className="no-scrollbar mt-8 flex justify-start gap-1 overflow-x-auto text-sm md:justify-center" aria-label={vendor.name}>
+        <nav className="no-scrollbar mt-8 flex items-center justify-start gap-1 overflow-x-auto text-sm md:justify-center" aria-label={vendor.name}>
+          {/* the owner's «+» (new post or service) sits right before the sections it fills */}
+          {isOwner && !panel && <CreateMenu variant="tab" />}
           {TABS.map((k) => (
             <button
               key={k}

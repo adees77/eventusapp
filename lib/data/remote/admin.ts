@@ -29,6 +29,7 @@ export type AdminAction =
   | "resolve_dispute"
   | "settings"
   | "category_add"
+  | "category_update"
   | "category_remove";
 
 export interface AdminSnapshot {

@@ -123,6 +123,26 @@ export async function addCategory(input: { id?: string; name: LText; icon?: stri
   }));
 }
 
+/** Rename a category in each UI language (empty en → ru, empty ky/uz → fall back to ru on screen) and change its icon */
+export async function updateCategory(id: CategoryId, input: { name: LText; icon?: string }) {
+  const actor = currentActor();
+  assert(actor.role === "admin", "settings");
+  const clean = (x?: string) => (x ?? "").trim().slice(0, 60);
+  const ru = clean(input.name.ru);
+  if (!ru) throw new Error("Category name is required");
+  const name: LText = { ru, en: clean(input.name.en) || ru };
+  if (clean(input.name.ky)) name.ky = clean(input.name.ky);
+  if (clean(input.name.uz)) name.uz = clean(input.name.uz);
+  const current = getDB().categories.find((c) => c.id === id);
+  if (!current) throw new Error("Category not found");
+  const icon = (input.icon ?? current.icon).trim().slice(0, 30) || current.icon;
+  if (adminOnServer()) {
+    await adminAct("category_update", { id, name, icon });
+    return;
+  }
+  update((d) => ({ ...d, categories: d.categories.map((c) => (c.id === id ? { ...c, name, icon } : c)) }));
+}
+
 export async function removeCategory(id: CategoryId) {
   const actor = currentActor();
   assert(actor.role === "admin", "settings");

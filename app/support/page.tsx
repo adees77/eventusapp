@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Mail, MessageCircle, Phone } from "lucide-react";
+import { ChevronDown, Mail } from "lucide-react";
 import { usePlatformSettings } from "@/lib/data/views/catalog";
 import { useI18n } from "@/lib/i18n";
 import { useActor } from "@/lib/session";
@@ -8,27 +8,23 @@ import { useActor } from "@/lib/session";
 const CLIENT_FAQ = ["book", "pay", "cancel", "invite"] as const;
 const VENDOR_FAQ = ["verify", "fee", "payout", "assistant"] as const;
 
-/** Support: contacts first (one tap to call, write in WhatsApp or by email), then short answers for the role. */
+/** Support: contacts first (by email only), then short answers for the role. */
 export default function SupportPage() {
   const { t } = useI18n();
   const actor = useActor();
   const settings = usePlatformSettings();
-  const phone = settings.supportPhone?.trim() ?? "";
   const email = settings.supportEmail?.trim() ?? "";
-  const digits = phone.replace(/\D/g, "");
   const faq = actor.role === "vendor" ? VENDOR_FAQ : CLIENT_FAQ;
   const contacts = [
-    digits && { href: `https://wa.me/${digits}`, icon: MessageCircle, label: t("support.whatsapp"), value: phone, sun: true },
-    digits && { href: `tel:+${digits}`, icon: Phone, label: t("support.call"), value: phone },
-    email && { href: `mailto:${email}`, icon: Mail, label: t("support.email"), value: email },
-  ].filter(Boolean) as { href: string; icon: typeof Phone; label: string; value: string; sun?: boolean }[];
+    email && { href: `mailto:${email}`, icon: Mail, label: t("support.email"), value: email, sun: true },
+  ].filter(Boolean) as { href: string; icon: typeof Mail; label: string; value: string; sun?: boolean }[];
 
   return (
     <div className="container-app max-w-2xl py-8 pb-tabbar">
       <h1 className="display text-3xl">{t("support.title")}</h1>
       <p className="mt-2 text-text-secondary">{t("support.lead")}</p>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
+      <div className="mt-6 grid gap-3">
         {contacts.map((c) => (
           <a
             key={c.href}

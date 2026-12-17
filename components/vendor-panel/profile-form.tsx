@@ -9,11 +9,10 @@ import { Field, Section, inputClass, textareaClass } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { updateVendor } from "@/lib/data/actions";
-import { SOCIAL_KINDS, type CategoryId, type SocialKind, type Vendor } from "@/lib/data/types";
+import { type CategoryId, type Vendor } from "@/lib/data/types";
 import { useCategories } from "@/lib/data/views/catalog";
 import { readPhoto } from "@/lib/photos";
 import { cn } from "@/lib/utils";
-import { SOCIAL_LABEL, SocialIcon } from "@/components/vendor-profile/social-links";
 import { useI18n } from "@/lib/i18n";
 import { useAction } from "@/lib/data/use-action";
 
@@ -30,7 +29,6 @@ export function VendorProfileForm({ vendor }: { vendor: Vendor }) {
   const [extra, setExtra] = useState<CategoryId[]>(vendor.extraCategories ?? []);
   const [custom, setCustom] = useState<string[]>(vendor.customDirections ?? []);
   const [customInput, setCustomInput] = useState("");
-  const [socials, setSocials] = useState<Partial<Record<SocialKind, string>>>(vendor.socials ?? (vendor.instagram ? { instagram: vendor.instagram } : {}));
   const fileRef = useRef<HTMLInputElement>(null);
 
   /** Photos from the phone or computer: the vendor's own work only */
@@ -68,7 +66,6 @@ export function VendorProfileForm({ vendor }: { vendor: Vendor }) {
           cover: portfolio[0] ?? vendor.cover,
           extraCategories: extra,
           customDirections: custom,
-          socials,
             }),
           { success: t("common.saved") },
         );
@@ -186,27 +183,6 @@ export function VendorProfileForm({ vendor }: { vendor: Vendor }) {
           <Button type="button" variant="outline" className="h-10 px-3" onClick={addCustom} disabled={customInput.trim().length < 2} aria-label={t("vp.addDirection")}>
             <Plus />
           </Button>
-        </div>
-      </Section>
-      <Section title={t("vp.socials")}>
-        <p className="-mt-1 mb-3 text-sm text-text-secondary">{t("vp.socialsHint")}</p>
-        <div className="flex flex-col gap-2">
-          {SOCIAL_KINDS.map((k) => (
-            <label key={k} className="flex items-center gap-2">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground/[0.05]" title={SOCIAL_LABEL[k] || t("profile.website")}>
-                <SocialIcon kind={k} className="size-4" />
-              </span>
-              <input
-                value={socials[k] ?? ""}
-                onChange={(e) => setSocials((x) => ({ ...x, [k]: e.target.value }))}
-                placeholder={k === "website" ? "example.kg" : k === "whatsapp" ? "+996 555 000 000" : `${SOCIAL_LABEL[k]}: @name`}
-                className={inputClass}
-                maxLength={200}
-                inputMode={k === "whatsapp" ? "tel" : "url"}
-                aria-label={SOCIAL_LABEL[k] || t("profile.website")}
-              />
-            </label>
-          ))}
         </div>
       </Section>
       <div className="lg:col-span-2">

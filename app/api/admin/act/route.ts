@@ -58,6 +58,19 @@ const body = z.discriminatedUnion("action", [
     }),
   }),
   z.object({
+    action: z.literal("category_update"),
+    payload: z.object({
+      id: z.string().min(1).max(40),
+      name: z.object({
+        ru: z.string().min(1).max(60),
+        en: z.string().min(1).max(60),
+        ky: z.string().max(60).optional(),
+        uz: z.string().max(60).optional(),
+      }),
+      icon: z.string().min(1).max(30).optional(),
+    }),
+  }),
+  z.object({
     action: z.literal("category_remove"),
     payload: z.object({ id: z.string().min(1).max(40) }),
   }),

@@ -1,7 +1,7 @@
 "use client";
 
 /** One full-screen post of the viewer: photos, caption, booking bar, action rail */
-import { ChevronLeft, ChevronRight, EyeOff, Flag, GalleryVerticalEnd, Heart, Link2, MessageCircle, MoreHorizontal, Send, Sparkles, Star, Store, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, EyeOff, Flag, GalleryVerticalEnd, Heart, Link2, MessageCircle, MoreHorizontal, Send, Star, Store, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -250,6 +250,19 @@ export function PostView({
               <span className="truncate text-sm font-medium">{vendor.name}</span>
               {vendor.verified && <VerifiedSeal className="[&_svg]:size-3.5" />}
             </Link>
+            {actor.id !== vendor.ownerId && (
+              <button
+                type="button"
+                // one way to a deal: the chat, where the vendor's AI assistant names the price, checks the date and sends the booking card
+                onClick={clientOnly(() => {
+                  const draft = offer ? t("vendor.bookDraft", { title: l(offer.title) }) : t("vendor.askPriceDraft");
+                  void run(() => ensureConversation(vendor.id), { onSuccess: (id) => router.push(routes.chat(id, { draft })) });
+                })}
+                className="flex h-8 shrink-0 items-center rounded-full bg-sun px-3.5 text-xs font-medium text-sun-foreground transition-colors hover:bg-[color-mix(in_oklch,var(--sun),black_7%)]"
+              >
+                {t("vendor.chatAndBook")}
+              </button>
+            )}
           </div>
 
           {/* trust line instead of followers: rating from real clients and orders done */}
@@ -277,27 +290,13 @@ export function PostView({
             {[l(categoryName), l(CITIES[vendor.city]), ...facts].join(" · ")}
           </p>
 
-          <div className="flex items-center gap-2 rounded-full bg-white/12 p-1.5 pl-4 backdrop-blur-md">
+          <div className="flex w-fit max-w-full items-center rounded-full bg-white/12 px-4 py-1.5 backdrop-blur-md">
             <span className="min-w-0 flex-1">
               <span className="block truncate text-xs text-white/75">{offer ? l(offer.title) : t("feed.profile")}</span>
               <span className="block truncate text-sm font-medium tabular-nums">
                 {pricesHidden ? t("feed.priceInChat") : t("feed.fromPrice", { amount: money(price) })}
               </span>
             </span>
-            {actor.id !== vendor.ownerId && (
-              <button
-              type="button"
-              // one way to a deal: the chat, where the vendor's AI assistant names the price, checks the date and sends the booking card
-              onClick={clientOnly(() => {
-                const draft = offer ? t("vendor.bookDraft", { title: l(offer.title) }) : t("vendor.askPriceDraft");
-                void run(() => ensureConversation(vendor.id), { onSuccess: (id) => router.push(routes.chat(id, { draft })) });
-              })}
-              className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-sun px-3.5 text-sm font-medium text-sun-foreground transition-colors hover:bg-[color-mix(in_oklch,var(--sun),black_7%)]"
-            >
-              <Sparkles className="size-4" strokeWidth={1.75} />
-              {t("vendor.chatAndBook")}
-            </button>
-            )}
           </div>
         </div>
 

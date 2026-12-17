@@ -385,9 +385,7 @@
     "directions": "Yoʻnalishlar",
     "directionsHint": "Nima bilan shugʻullansangiz, hammasini belgilang: masalan, oʻz boshlovchilari bor zal. Keragi yoʻq boʻlsa — oʻz soʻzlaringiz bilan qoʻshing.",
     "customDirection": "Oʻz yoʻnalishingiz, masalan «ketering»",
-    "addDirection": "Yoʻnalish qoʻshish",
-    "socials": "Ijtimoiy tarmoqlar va sayt",
-    "socialsHint": "Profilda belgi sifatida paydo boʻladi — mijozlar boshqa tarmoqlardagi sahifangizga oʻtishi mumkin."
+    "addDirection": "Yoʻnalish qoʻshish"
   },
   "comingSoon": {
     "title": "Boʻlim ishlab chiqilmoqda",
@@ -805,8 +803,7 @@
     "postsN": "nashr",
     "reviewsN": "sharh",
     "changeBanner": "Muqovani almashtirish",
-    "bannerSaved": "Muqova yangilandi",
-    "website": "Sayt"
+    "bannerSaved": "Muqova yangilandi"
   },
   "cabinet": {
     "overview": "Umumiy",
@@ -828,11 +825,6 @@
     "noInvitation": "taklifnoma hali yaratilmagan",
     "upcoming": "Yaqin bronlar",
     "all": "Barchasi",
-    "attention": "Eʼtibor talab qiladi",
-    "allDone": "Hammasi nazorat ostida",
-    "todoPay": "Oldindan toʻlovni toʻlash — {vendor}",
-    "todoConfirm": "{vendor} bilan bitimni tasdiqlash",
-    "todoInvite": "{n} mehmonga taklifnoma yuborish",
     "ideasFor": "Gʻoyalar: {what}",
     "budgetByCategory": "Toifalar boʻyicha byudjet",
     "bookingsHint": "Barcha bronlar, ularning holati va keyingi qadam",
@@ -884,9 +876,6 @@
     "socialNote": "{f} ta bajarilgan buyurtma · {l} ta belgi",
     "revenueChart": "Haftalar boʻyicha yangi bronlar summasi",
     "weekdayChart": "Hafta kunlari boʻyicha talab",
-    "todoConfirm": "{client} bilan bitimni tasdiqlash — {amount} muzlatilgan",
-    "todoPending": "{client} hali bronni toʻlamadi",
-    "todoReview": "Sharhga javob berish: {author}",
     "bookingsHint": "Mijoz bilan tafsilotlarni muhokama qilgandan soʻng bitimlarni chatda tasdiqlang",
     "markCompleted": "Tadbir boʻlib oʻtdi",
     "completedToast": "Bron yakunlandi",
@@ -1703,7 +1692,7 @@
     "vRejected": "Tuzatish kerak",
     "vVerified": "Profil tekshirilgan",
     "vNeed": "Majburiy hujjatlarni yuklang",
-    "vHelp": "Tekshiruv boʻyicha savollar: {phone} · {email}",
+    "vHelp": "Tekshiruv boʻyicha savollar: {email}",
     "docUploaded": "Yuklandi · yuborilmagan",
     "fileUnsafe": "Fayl avtomatik xavfsizlik tekshiruvidan oʻtmadi. Hujjatning oddiy skani yoki rasmini yuklang.",
     "scanClean": "Tahdidlarga tekshirilgan"
@@ -1785,8 +1774,6 @@
   "support": {
     "title": "Qoʻllab-quvvatlash",
     "lead": "Bronlar, toʻlov, tekshiruv va ilova ishlashi haqidagi savollarga javob beramiz.",
-    "whatsapp": "WhatsApp’ga yozish",
-    "call": "Qoʻngʻiroq qilish",
     "email": "Pochtaga yozish",
     "hours": "Har kuni 9:00 dan 21:00 gacha (Bishkek).",
     "faq": "Koʻp beriladigan savollar",

@@ -116,7 +116,7 @@ export function I18nProvider({ initialLocale, children }: { initialLocale: Local
       t: (key, vars) => translate(locale, key, vars),
       tn: (key, n, vars) => translatePlural(locale, key, n, vars),
       list: (key) => ((lookup(DICTIONARIES[locale], key) ?? lookup(DICTIONARIES[DEFAULT_LOCALE], key)) as string[] | undefined) ?? [],
-      l: (text) => (text ? (text[cl] ?? text.ru) : ""),
+      l: (text) => (text ? (text[locale]?.trim() || text[cl] || text.ru) : ""),
       money: (n) => `${nf.format(n)} ${translate(locale, "common.som")}`,
       num: (n) => nf.format(n),
       date: (iso, pattern = "d MMMM") => formatDate(parseISO(iso), pattern, { locale: DATE_LOCALES[locale] }),

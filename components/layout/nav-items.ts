@@ -1,4 +1,4 @@
-import { BarChart3, CalendarHeart, CircleUserRound, LayoutGrid, Mail, MessageCircle, MessageSquareText, Plus, Shield } from "lucide-react";
+import { BarChart3, CalendarHeart, CircleUserRound, LayoutGrid, Mail, MessageCircle, MessageSquareText, Shield } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Role } from "@/lib/data/types";
 import type { MessageKey } from "@/lib/i18n";
@@ -23,11 +23,11 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { href: routes.inbox, label: "nav.messages", icon: MessageCircle },
     { href: routes.dashboard, label: "nav.cabinet", icon: CalendarHeart },
   ],
-  // cabinet first, then feed, «+» in the middle, chats, own profile last
+  // cabinet first, then feed, the EVENTUS orb (the vendor's own assistant) in the middle, chats, own profile last (its «+» adds posts and services)
   vendor: [
     { href: routes.vendorHome, label: "nav.cabinet", icon: BarChart3 },
     { href: routes.feed, label: "nav.feed", icon: LayoutGrid },
-    { href: routes.create, label: "nav.create", icon: Plus, create: true },
+    { href: routes.vendorAssistant, label: "nav.assistant", icon: MessageSquareText, orb: true },
     { href: routes.inbox, label: "nav.messages", icon: MessageCircle },
     { href: routes.me, label: "nav.profile", icon: CircleUserRound },
   ],

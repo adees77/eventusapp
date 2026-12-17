@@ -28,14 +28,13 @@ export async function POST(req: Request) {
   }
   const { messages, context } = parsed.data as unknown as ChatRequest;
   const mode = aiMode();
+  const scripted = () => (context.persona === "vendor" ? streamVendorSelfMock(messages, context) : streamMockTurn(messages, context));
   const turn: AsyncGenerator<ChatEvent> =
     mode === "openai" || mode === "deepseek"
-      ? streamOpenAITurn(mode, messages, context)
+      ? withFallback(streamOpenAITurn(mode, messages, context), scripted)
       : mode === "claude"
-        ? streamClaudeTurn(messages, context)
-        : context.persona === "vendor"
-          ? streamVendorSelfMock(messages, context)
-          : streamMockTurn(messages, context);
+        ? withFallback(streamClaudeTurn(messages, context), scripted)
+        : scripted();
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -62,4 +61,27 @@ export async function POST(req: Request) {
       "X-Eventus-Mode": mode,
     },
   });
+}
+
+/**
+ * The model provider failed before saying anything (bad key, retired model, outage): the scripted
+ * assistant answers from the catalog instead of a bare «try again». A failure mid-answer stays an error.
+ */
+async function* withFallback(turn: AsyncGenerator<ChatEvent>, fallback: () => AsyncGenerator<ChatEvent>): AsyncGenerator<ChatEvent> {
+  let started = false;
+  try {
+    for await (const event of turn) {
+      if (!started && event.type === "error") {
+        console.error("[chat] provider failed, scripted fallback:", event.message);
+        yield* fallback();
+        return;
+      }
+      started = true;
+      yield event;
+    }
+  } catch (err) {
+    if (started) throw err;
+    console.error("[chat] provider threw, scripted fallback:", err);
+    yield* fallback();
+  }
 }
