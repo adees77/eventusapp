@@ -13,7 +13,6 @@ import { Monogram } from "@/components/vendor/badges";
 import { signUpVendor } from "@/lib/data/actions";
 import {  } from "@/lib/data/policies";
 import { CITIES } from "@/lib/data/seed/catalog";
-import { CATEGORY_PHOTOS, PHOTOS, unsplash } from "@/lib/data/seed/photos";
 import { useCategories } from "@/lib/data/views/catalog";
 import { useUser } from "@/lib/data/views/users";
 import { useOwnVendor } from "@/lib/data/views/vendor";
@@ -71,10 +70,9 @@ export default function VendorSetupPage() {
     if (hasVendor && onboarded && !busy) router.replace(routes.vendorHome);
   }, [hasVendor, onboarded, busy, router]);
 
-  const stock = category ? PHOTOS[CATEGORY_PHOTOS[category]].slice(0, 9).map((id) => unsplash(id, 1080, 1350)) : [];
-  const library = [...uploads, ...stock];
-  // until the vendor touches the photos, the first three stock shots stand in
-  const photos = picked ?? stock.slice(0, 3);
+  // only the vendor's own photos: no stock pictures stand in for their work
+  const library = uploads;
+  const photos = picked ?? uploads;
 
   const priceNum = Number(price.replace(/\s/g, ""));
   // what the price is for: the category's usual period until the vendor picks another

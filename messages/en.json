@@ -386,7 +386,14 @@
     "noVendor": "Vendor profile not found",
     "client": "Client",
     "hiddenNotice": "Your profile is hidden by an admin and not visible to clients",
-    "selectOffer": "Item"
+    "selectOffer": "Item",
+    "portfolioUpload": "Upload photos",
+    "directions": "Directions",
+    "directionsHint": "Mark everything you do, e.g. a hall with its own hosts. Missing one? Add it in your own words.",
+    "customDirection": "Your own direction, e.g. «catering»",
+    "addDirection": "Add direction",
+    "socials": "Social networks and website",
+    "socialsHint": "Shown as icons on your profile, so clients can find you elsewhere."
   },
   "admin": {
     "title": "Vendors",

@@ -8,7 +8,6 @@ import { Field, textareaClass } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { createPost } from "@/lib/data/actions";
-import { CATEGORY_PHOTOS, PHOTOS, unsplash } from "@/lib/data/seed/photos";
 import { useActiveOffers } from "@/lib/data/views/vendor";
 import type { Post, Vendor } from "@/lib/data/types";
 import { track } from "@/lib/analytics";
@@ -36,10 +35,8 @@ export function PostComposer({ vendor, onDone }: { vendor: Vendor; onDone: (post
   const { run, pending } = useAction();
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // the vendor's own photos first, then stock shots of their category
-  const library = Array.from(
-    new Set([...uploads, ...vendor.portfolio, ...PHOTOS[CATEGORY_PHOTOS[vendor.category]].map((id) => unsplash(id, 1200))]),
-  ).slice(0, 30);
+  // only the vendor's own photos: new uploads first, then the portfolio (no stock pictures)
+  const library = Array.from(new Set([...uploads, ...vendor.portfolio])).slice(0, 30);
   const offer = offers.find((o) => o.id === offerId);
 
   async function onFiles(files: FileList | null) {
@@ -54,10 +51,7 @@ export function PostComposer({ vendor, onDone }: { vendor: Vendor; onDone: (post
   }
 
   function publish() {
-    const photos = picked.map((src) => {
-      const id = src.match(/photo-([\w-]+)\?/)?.[1];
-      return id ? unsplash(id, 900, Math.round(900 * ratio)) : src;
-    });
+    const photos = picked;
     void run(() => createPost({ vendorId: vendor.id, photos, caption, offerId: offerId || undefined, ratio }), {
       success: t("vcab.published"),
       onSuccess: (post) => {

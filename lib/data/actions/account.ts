@@ -3,7 +3,7 @@
 /** Sign-up, profile and onboarding. */
 import { assert, can, type Actor } from "../policies";
 import { getDB } from "../store";
-import { CATEGORY_PHOTOS, PHOTOS, unsplash } from "../seed/photos";
+import { latinSlug } from "@/lib/text/slug";
 import type { CategoryId, ChecklistItem, EventItem, LText, Offer, Post, Role, User, Vendor, VendorSpecs } from "../types";
 import { sanitizeSpecs } from "../specs";
 import { asActor, currentActor, now, uid, update } from "./_core";
@@ -157,13 +157,9 @@ export async function signUpVendor(
   const retry = !!existing && db.offers.some((o) => o.vendorId === existing.id);
   const name = input.name.trim().slice(0, 80);
   const tagline = input.tagline.trim().slice(0, 160);
-  const stock = PHOTOS[CATEGORY_PHOTOS[input.category]];
   const photos = input.photos.slice(0, 10);
-  const slugBase =
-    name
-      .toLowerCase()
-      .replace(/[^a-z0-9а-яё]+/gi, "-")
-      .replace(/^-|-$/g, "") || "vendor";
+  // latin letters only: links stay short and readable (eventusai.app/v/zushty-1a2b)
+  const slugBase = latinSlug(name);
   const base: Vendor = existing ?? {
     id: uid("v"),
     ownerId: actor.id,
@@ -187,7 +183,7 @@ export async function signUpVendor(
     createdAt: now(),
     ordersBase: 0,
   };
-  const portfolio = [...photos, ...stock.slice(0, 6).map((id) => unsplash(id, 1200))].filter((p, i, a) => a.indexOf(p) === i);
+  const portfolio = photos.filter((p, i, a) => a.indexOf(p) === i);
   const vendor: Vendor = {
     ...base,
     name,
@@ -197,7 +193,7 @@ export async function signUpVendor(
     phone: input.phone?.trim().slice(0, 30) ?? base.phone,
     specs: sanitizeSpecs(input.category, input.specs),
     portfolio,
-    cover: photos[0] ?? unsplash(stock[0], 1600, 900),
+    cover: photos[0] ?? "",
   };
   const offer: Offer = {
     id: uid("o"),
