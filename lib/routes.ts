@@ -52,7 +52,7 @@ export const routes = {
 
   // client cabinet
   dashboard: "/dashboard",
-  events: "/dashboard/events",
+  events: "/dashboard#events",
   bookings: "/dashboard/bookings",
   payments: "/dashboard/payments",
   saved: "/dashboard/saved",

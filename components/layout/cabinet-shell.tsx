@@ -117,15 +117,22 @@ export function Kpi({
   note,
   trend,
   tone,
+  href,
 }: {
   label: string;
   value: string;
   note?: string;
   trend?: React.ReactNode;
   tone?: "gold" | "primary";
+  /** the tile opens the section it sums up */
+  href?: string;
 }) {
+  const Box = href ? Link : "div";
   return (
-    <div className="flex flex-col rounded-3xl bg-card p-4 md:p-6">
+    <Box
+      href={href as string}
+      className={cn("flex flex-col rounded-3xl bg-card p-4 md:p-6", href && "transition-[background-color,transform] hover:bg-cream active:scale-[0.98]")}
+    >
       <div className="flex items-center gap-1.5 text-sm text-text-secondary">
         {tone && <span className={cn("size-1.5 rounded-full", tone === "gold" ? "bg-gold" : "bg-primary")} aria-hidden />}
         {label}
@@ -135,7 +142,7 @@ export function Kpi({
         {trend}
       </div>
       {note && <div className="mt-2 text-xs text-muted-foreground">{note}</div>}
-    </div>
+    </Box>
   );
 }
 

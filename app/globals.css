@@ -139,6 +139,13 @@
     @apply font-sans;
     -webkit-tap-highlight-color: transparent;
   }
+  /* anything wider than the phone (a long word, a wide scroller) must not widen the page: otherwise the
+     layout viewport grows and the fixed bottom capsule centres in it, i.e. drifts to the right.
+     clip, not hidden: hidden would break position: sticky */
+  html,
+  body {
+    overflow-x: clip;
+  }
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "kern";

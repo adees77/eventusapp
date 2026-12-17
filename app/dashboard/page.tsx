@@ -3,12 +3,12 @@
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import { ArrowRight, Check, CreditCard, Lock, Mail } from "lucide-react";
 import Link from "next/link";
+import { ClientEvents } from "@/components/cabinet/client-events";
 import { useRouter } from "next/navigation";
 import { ClientBookingList } from "@/components/booking/client-booking-list";
 import { Masonry, PostCard } from "@/components/feed/post-card";
 import { Kpi } from "@/components/layout/cabinet-shell";
-import { Empty, Section } from "@/components/panel";
-import { LinkButton } from "@/components/ui/link-button";
+import { Section } from "@/components/panel";
 import { CITIES } from "@/lib/data/seed/catalog";
 import { useClientOverview } from "@/lib/data/views/client";
 import { useI18n } from "@/lib/i18n";
@@ -75,27 +75,32 @@ export default function ClientOverview() {
         )}
       </header>
 
-      {!event ? (
-        <Section title={t("cabinet.events")}>
-          <Empty action={<LinkButton href={routes.events}>{t("dashboard.newEvent")}</LinkButton>}>{t("dashboard.noEvents")}</Empty>
-        </Section>
-      ) : (
+      {event && (
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <Kpi
             label={t("dashboard.booked")}
             value={money(booked)}
+            href={routes.bookings}
             note={event.budget ? `${Math.round((booked / event.budget) * 100)}% ${t("common.of")} ${money(event.budget)}` : undefined}
           />
-          <Kpi label={t("cabinet.frozen")} value={money(money_.held)} note={t("cabinet.frozenNote")} tone="primary" />
-          <Kpi label={t("dashboard.checklist")} value={`${done} / ${event.checklist.length}`} note={t("cabinet.checklistNote")} />
+          <Kpi label={t("cabinet.frozen")} value={money(money_.held)} note={t("cabinet.frozenNote")} tone="primary" href={routes.payments} />
+          <Kpi
+            label={t("dashboard.checklist")}
+            value={`${done} / ${event.checklist.length}`}
+            note={t("cabinet.checklistNote")}
+            href={routes.events}
+          />
           <Kpi
             label={t("cabinet.rsvpComing")}
             value={stats ? String(stats.persons) : "—"}
             note={stats ? tn("cabinet.rsvpOf", stats.guests) : t("cabinet.noInvitation")}
             tone="gold"
+            href={inv ? routes.invitation(inv.id) : routes.invitations}
           />
         </div>
       )}
+
+      <ClientEvents />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Section
