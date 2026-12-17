@@ -60,6 +60,6 @@ describe("vendor AI assistant", () => {
 
   it("cuts booking markers out of the model text and keeps only real offers", () => {
     const r = parseBookingMarkers("Могу закрепить дату.\n[[book:o-1]]\n[[book:o-x]]", ["o-1"]);
-    expect(r).toEqual({ text: "Могу закрепить дату.", offerIds: ["o-1"] });
+    expect(r).toEqual({ text: "Могу закрепить дату.", offerIds: ["o-1"], questions: [] });
   });
 });

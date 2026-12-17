@@ -21,7 +21,7 @@ export interface RealtimeHandlers {
 export const realtimeSupported = () =>
   typeof window !== "undefined" && typeof RTCPeerConnection !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
 
-export function startRealtime(lang: "ru" | "ky" | "en", h: RealtimeHandlers) {
+export function startRealtime(lang: "ru" | "ky" | "uz" | "en", h: RealtimeHandlers) {
   let pc: RTCPeerConnection | null = null;
   let mic: MediaStream | null = null;
   let channel: RTCDataChannel | null = null;

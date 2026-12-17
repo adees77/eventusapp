@@ -14,7 +14,7 @@ const has = (s: string, words: string[]) => words.some((w) => s.includes(w));
 
 export function mockVendorReply(req: VendorChatRequest): { text: string; offerIds: string[] } {
   const v = req.vendor;
-  const ru = req.locale === "ru";
+  const ru = req.locale !== "en";
   const q = req.history[req.history.length - 1].text.toLowerCase();
   const offers = [...v.offers].sort((a, b) => a.price - b.price);
   const fmt = (n: number) => `${n.toLocaleString(ru ? "ru-RU" : "en-US")} ${ru ? "сом" : "som"}`;

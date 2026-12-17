@@ -3,12 +3,12 @@
 /**
  * Voice input. OpenAI live transcription (./realtime) when the server has a key; otherwise, or when
  * it is unavailable, the browser's Web Speech API (Chrome, Edge, Safari).
- * Languages: ru-RU by default, ky-KG and en-US selectable.
+ * Languages: ru-RU by default, ky-KG, uz-UZ and en-US selectable.
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { realtimeSupported, startRealtime } from "./realtime";
 
-export const VOICE_LANGS = ["ru-RU", "ky-KG", "en-US"] as const;
+export const VOICE_LANGS = ["ru-RU", "ky-KG", "uz-UZ", "en-US"] as const;
 export type VoiceLang = (typeof VOICE_LANGS)[number];
 export type SpeechState = "idle" | "connecting" | "listening" | "denied" | "error";
 
@@ -106,7 +106,7 @@ export function useSpeech(onText: (text: string, final: boolean) => void) {
     if (liveRef.current) return liveRef.current.cancel();
     if (serverOff || !realtimeSupported()) return startBrowser();
     setState("connecting");
-    liveRef.current = startRealtime(lang.slice(0, 2) as "ru" | "ky" | "en", {
+    liveRef.current = startRealtime(lang.slice(0, 2) as "ru" | "ky" | "uz" | "en", {
       onReady: () => setState("listening"),
       onText: (text, final) => cbRef.current(text, final),
       onEnd: (failure) => {

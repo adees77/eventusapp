@@ -8,7 +8,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { brand, brandCssVariables } from "@/config/brand";
 import type { Locale } from "@/lib/data/types";
-import { DEFAULT_LOCALE, I18nProvider, LOCALE_COOKIE, LOCALES } from "@/lib/i18n";
+import { I18nProvider } from "@/lib/i18n";
+import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALES } from "@/lib/i18n/locales";
 import "./globals.css";
 
 const golos = Golos_Text({ variable: "--font-golos", subsets: ["latin", "cyrillic"], weight: ["400", "500", "600"] });

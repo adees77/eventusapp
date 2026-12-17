@@ -7,7 +7,7 @@ import { useDataStore } from "../store";
 import { actionErrorMessage } from "../use-action";
 
 /** Helpers that live next to the actions but are not writes */
-const NOT_ACTIONS = new Set(["asActor", "currentActor", "AvailabilityError", "DocumentFileError"]);
+const NOT_ACTIONS = new Set(["asActor", "currentActor", "AvailabilityError", "DocumentFileError", "FileThreatError", "cleanDirections", "cleanSocials"]);
 
 describe("action contract", () => {
   beforeEach(() => useDataStore.setState({ db: buildSeed(), hydrated: true }));

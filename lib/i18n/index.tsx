@@ -1,40 +1,42 @@
 "use client";
 
 /**
- * Minimal i18n. To add a language (uz, tg):
+ * Minimal i18n (ru · ky · uz · en). To add a language (tg…):
  *  1. add messages/<code>.json (may miss keys: they fall back to Russian),
  *  2. register it in DICTIONARIES, LOCALES, DATE_LOCALES, PLURAL_ORDER and CONTENT_LOCALE below.
- * Content (seed texts, blog, legal) exists in ru/en only: `cl` / `l()` pick it (Kyrgyz reads Russian).
+ * Content (seed texts, blog, legal) exists in ru/en only: `cl` / `l()` pick it (Kyrgyz and Uzbek read Russian).
  *
  * Plurals: "one|few|many" for Russian, "one|other" for English; Kyrgyz has one form.
  * Picked by Intl.PluralRules of the language the string came from. Use `tn(key, n)`.
  */
 import { format as formatDate, parseISO, type Locale as DateLocale } from "date-fns";
-import { enUS, ru as ruDate } from "date-fns/locale";
+import { enUS, ru as ruDate, uz as uzDate } from "date-fns/locale";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import en from "@/messages/en.json";
 import ky from "@/messages/ky.json";
 import ru from "@/messages/ru.json";
+import uz from "@/messages/uz.json";
 import type { ContentLocale, LText, Locale } from "@/lib/data/types";
 import { kyDate } from "./ky-date";
 
-export const LOCALES: Locale[] = ["ru", "ky", "en"];
-export const DEFAULT_LOCALE: Locale = "ru";
-export const LOCALE_COOKIE = "eventus-locale";
+import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALES } from "./locales";
+
+export { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALES };
 
 type Dict = typeof ru;
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends string | readonly unknown[] ? T[K] : DeepPartial<T[K]> };
 
-const DICTIONARIES: Record<Locale, DeepPartial<Dict>> = { ru, en, ky };
-export const DATE_LOCALES: Record<Locale, DateLocale> = { ru: ruDate, en: enUS, ky: kyDate };
+const DICTIONARIES: Record<Locale, DeepPartial<Dict>> = { ru, en, ky, uz };
+export const DATE_LOCALES: Record<Locale, DateLocale> = { ru: ruDate, en: enUS, ky: kyDate, uz: uzDate };
 const PLURAL_ORDER: Record<Locale, Intl.LDMLPluralRule[]> = {
   ru: ["one", "few", "many"],
   en: ["one", "other"],
   ky: ["one", "other"],
+  uz: ["one", "other"],
 };
-export const CONTENT_LOCALE: Record<Locale, ContentLocale> = { ru: "ru", en: "en", ky: "ru" };
+export const CONTENT_LOCALE: Record<Locale, ContentLocale> = { ru: "ru", en: "en", ky: "ru", uz: "ru" };
 /** Intl number/date formatting per language */
-export const INTL_LOCALE: Record<Locale, string> = { ru: "ru-RU", en: "en-US", ky: "ky-KG" };
+export const INTL_LOCALE: Record<Locale, string> = { ru: "ru-RU", en: "en-US", ky: "ky-KG", uz: "uz-Latn-UZ" };
 type Join<K, P> = K extends string ? (P extends string ? `${K}.${P}` : never) : never;
 type Paths<T> = {
   [K in keyof T]: T[K] extends string ? K : T[K] extends readonly unknown[] ? never : Join<K, Paths<T[K]>>;

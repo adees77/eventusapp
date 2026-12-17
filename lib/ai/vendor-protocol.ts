@@ -46,7 +46,7 @@ export type VendorCard = z.infer<typeof vendorCardSchema>;
 
 export const vendorChatRequestSchema = z
   .object({
-    locale: z.enum(["ru", "en"]),
+    locale: z.enum(["ru", "en", "ky", "uz"]),
     today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     clientName: z.string().max(80).optional(),
     /** the client's event, when they planned one */

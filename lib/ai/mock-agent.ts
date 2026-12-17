@@ -178,7 +178,7 @@ export function mockTurn(messages: ChatMessage[], ctx: ChatContext): MockTurn {
   const last = messages[messages.length - 1];
   const userTexts = messages.filter((m) => m.role === "user" && !isToolResultMessage(m)).map(textOf);
   const lastUserText = userTexts[userTexts.length - 1] ?? "";
-  const locale = detectLocale(lastUserText, ctx.locale === "uz" ? "ru" : ctx.locale);
+  const locale = detectLocale(lastUserText, ctx.locale);
   const L = (ruText: string, enText: string) => (locale !== "en" ? ruText : enText);
 
   // 1) We just got tool results → summarise them

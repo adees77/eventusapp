@@ -37,7 +37,7 @@ export default function ThreadPage() {
 
 function Thread() {
   const { id } = useParams<{ id: string }>();
-  const { t, l, list, money, cl: locale, date: fmt } = useI18n();
+  const { t, l, list, money, locale: uiLocale, date: fmt } = useI18n();
   const actor = useActor();
   const { conversation: conv, messages, booking, offer, vendor, name, canSend, suggested, assistant } = useThread(actor, id);
   const params = useSearchParams();
@@ -113,7 +113,7 @@ function Thread() {
     setText("");
     if (params.get("draft")) window.history.replaceState(null, "", routes.chat(conv!.id));
     // the vendor's AI assistant answers in their name (marked as AI) until the vendor writes here themselves
-    const req = actor.role === "client" ? readAssistantRequest(actor, conv!.id, locale) : null;
+    const req = actor.role === "client" ? readAssistantRequest(actor, conv!.id, uiLocale) : null;
     if (req) {
       setTyping(true);
       try {

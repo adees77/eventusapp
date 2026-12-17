@@ -4,7 +4,7 @@ import { z } from "zod";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const bodySchema = z.object({ lang: z.enum(["ru", "ky", "en"]) });
+const bodySchema = z.object({ lang: z.enum(["ru", "ky", "uz", "en"]) });
 
 /**
  * POST /api/voice — a one-minute client secret for live transcription (OpenAI Realtime). The browser

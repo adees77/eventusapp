@@ -1,6 +1,8 @@
 "use client";
 
 /** Chats and notifications. Supabase: conversations/messages under participant RLS + realtime. */
+import { CONTENT_LOCALE } from "@/lib/i18n";
+import type { Locale } from "../types";
 import { addDays, format } from "date-fns";
 import type { VendorChatRequest } from "@/lib/ai/vendor-protocol";
 import { getAvailability } from "../availability";
@@ -89,12 +91,13 @@ const BUSY_HORIZON_DAYS = 120;
  * writing themselves, or the actor is not this chat's client).
  * Supabase: built on the server from the database (prices never reach the browser).
  */
-export function selectAssistantRequest(db: DB, actor: Actor, conversationId: string, locale: "ru" | "en", now = new Date()) {
+export function selectAssistantRequest(db: DB, actor: Actor, conversationId: string, locale: Locale, now = new Date()) {
+  const cl = CONTENT_LOCALE[locale];
   const c = db.conversations.find((x) => x.id === conversationId);
   if (!c || !can.assistantReply(actor, db, c) || !assistantActive(db, c, now.getTime())) return null;
   const v = db.vendors.find((x) => x.id === c.vendorId);
   if (!v) return null;
-  const pick = (x: { ru: string; en: string } | undefined) => (x ? x[locale] || x.ru : "");
+  const pick = (x: { ru: string; en: string } | undefined) => (x ? x[cl] || x.ru : "");
   const days = Array.from({ length: BUSY_HORIZON_DAYS }, (_, i) => format(addDays(now, i), "yyyy-MM-dd"));
   const offers = db.offers.filter((o) => o.vendorId === v.id && o.active);
   const history = db.messages
@@ -148,5 +151,5 @@ export function selectAssistantRequest(db: DB, actor: Actor, conversationId: str
   return req;
 }
 /** Read once at send time (not a subscription) */
-export const readAssistantRequest = (actor: Actor, conversationId: string, locale: "ru" | "en") =>
+export const readAssistantRequest = (actor: Actor, conversationId: string, locale: Locale) =>
   selectAssistantRequest(getDB(), actor, conversationId, locale);
