@@ -11,6 +11,7 @@ import { DEFAULT_SETTINGS } from "../seed/moderation";
 import { useDataStore } from "../store";
 import type { Complaint, ComplaintReason, ComplaintTarget, DocKind, PlatformSettings, Review, Transaction, VendorDocument } from "../types";
 import { ltext } from "./catalog";
+import { FileThreatError, type FileThreat } from "@/lib/files/scan";
 
 type Row = Record<string, unknown>;
 const DEFAULTS = DEFAULT_SETTINGS(5);
@@ -126,7 +127,10 @@ export async function uploadDocumentOnServer(vendorId: string, kind: DocKind, fi
     if (e2) {
       // no file, no document: the vendor tries again
       await db.from("vendor_documents").delete().eq("id", data.id);
-      throw new Error(`document file: ${(e2 as { message: string }).message}`);
+      const msg = (e2 as { message: string }).message;
+      const threat = /file threat: ([\w-]+)/.exec(msg)?.[1];
+      if (threat) throw new FileThreatError(threat as FileThreat);
+      throw new Error(`document file: ${msg}`);
     }
   }
   await pullMyDocuments(vendorId);

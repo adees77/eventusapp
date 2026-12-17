@@ -70,6 +70,8 @@ export const routes = {
   vendorBookings: "/vendor/bookings",
   vendorFinance: "/vendor/finance",
   vendorProfile: "/vendor/profile",
+  /** verification papers inside the vendor profile settings (notifications about verification lead here) */
+  vendorDocuments: "/vendor/profile#documents",
   vendorDetails: "/vendor/details",
   vendorServices: "/vendor/services",
   vendorPosts: "/vendor/posts",

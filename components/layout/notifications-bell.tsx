@@ -11,6 +11,7 @@ import { DATE_LOCALES, useI18n } from "@/lib/i18n";
 import { useActor } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { background } from "@/lib/data/use-action";
+import { routes } from "@/lib/routes";
 
 const ICON: Record<NotificationKind, typeof Bell> = {
   message: MessageCircle,
@@ -26,6 +27,31 @@ const ICON: Record<NotificationKind, typeof Bell> = {
   follow: Heart,
   system: BellRing,
 };
+
+/** Where a notification leads when it carries no link of its own (older ones) */
+function fallbackHref(kind: NotificationKind, role: string): string {
+  const vendor = role === "vendor";
+  switch (kind) {
+    case "message":
+      return routes.inbox;
+    case "escrow_held":
+    case "escrow_confirm":
+    case "escrow_disputed":
+    case "booking_new":
+    case "booking_status":
+      return vendor ? routes.vendorBookings : routes.bookings;
+    case "escrow_released":
+    case "escrow_refunded":
+      return vendor ? routes.vendorFinance : routes.payments;
+    case "rsvp":
+      return routes.invitations;
+    case "review":
+    case "follow":
+      return vendor ? routes.vendorHome : routes.feed;
+    default:
+      return role === "admin" ? routes.admin : vendor ? routes.vendorHome : routes.dashboard;
+  }
+}
 
 export function NotificationsBell() {
   const { t, l, locale } = useI18n();
@@ -75,7 +101,7 @@ export function NotificationsBell() {
                   key={n.id}
                   onClick={() => {
                     background(() => markNotificationsRead([n.id]));
-                    if (n.href) router.push(n.href);
+                    router.push(n.href || fallbackHref(n.kind, actor.role));
                   }}
                   className="mx-1 flex items-start gap-3 rounded-lg px-3 py-2.5"
                 >

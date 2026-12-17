@@ -17,7 +17,10 @@ import * as remote from "../remote/moderation";
 const admins = () => getDB().users.filter((u) => u.role === "admin").map((u) => u.id);
 
 /** The vendor attaches a document; re-uploading a kind replaces the previous file */
+import { assertSafeFile } from "@/lib/files/scan";
+
 export class DocumentFileError extends Error {}
+export { FileThreatError } from "@/lib/files/scan";
 
 export async function uploadDocument(vendorId: string, kind: DocKind, fileName: string, file?: File) {
   const actor = currentActor();
@@ -26,6 +29,7 @@ export async function uploadDocument(vendorId: string, kind: DocKind, fileName: 
   const name = fileName.trim().slice(0, 120) || `${kind}.pdf`;
   if (catalogOnServer() && isServerId(vendorId)) {
     if (file && (!remote.DOC_MIME.includes(file.type) || file.size > remote.DOC_MAX_BYTES)) throw new DocumentFileError("file");
+    if (file) await assertSafeFile(file);
     return remote.uploadDocumentOnServer(vendorId, kind, name, file);
   }
   const doc: VendorDocument = { id: uid("doc"), vendorId, kind, fileName: name, status: "pending", uploadedAt: now() };
@@ -91,7 +95,7 @@ export async function decideVerification(vendorId: string, approve: boolean, not
     approve
       ? { ru: "Проверка пройдена — у профиля появилась отметка «Проверен»", en: "Verification passed: your profile is now marked «Verified»" }
       : { ru: `Проверка не пройдена${clean ? `: ${clean}` : ""}`, en: `Verification declined${clean ? `: ${clean}` : ""}` },
-    routes.vendorProfile,
+    routes.vendorDocuments,
   );
 }
 

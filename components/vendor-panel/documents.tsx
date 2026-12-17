@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { Section } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { VerifiedSeal } from "@/components/vendor/badges";
-import { DocumentFileError, removeDocument, requestVerification, uploadDocument } from "@/lib/data/actions";
+import { DocumentFileError, FileThreatError, removeDocument, requestVerification, uploadDocument } from "@/lib/data/actions";
 import { toast } from "sonner";
 import { DOC_KINDS } from "@/lib/data/policies";
 import { usePlatformSettings } from "@/lib/data/views/catalog";
@@ -15,7 +15,8 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useAction } from "@/lib/data/use-action";
 
-export function DocStatus({ status }: { status: VendorDocument["status"] }) {
+/** `status` "uploaded": the file is here but the request has not been sent yet (nothing is on review) */
+export function DocStatus({ status }: { status: VendorDocument["status"] | "uploaded" }) {
   const { t } = useI18n();
   return (
     <span
@@ -24,9 +25,10 @@ export function DocStatus({ status }: { status: VendorDocument["status"] }) {
         status === "approved" && "bg-success/10 text-success",
         status === "pending" && "bg-sun/35 text-sun-foreground",
         status === "rejected" && "bg-destructive/10 text-destructive",
+        status === "uploaded" && "bg-secondary text-primary",
       )}
     >
-      {t(`mod.docStatus.${status}`)}
+      {status === "uploaded" ? t("mod.docUploaded") : t(`mod.docStatus.${status}`)}
     </span>
   );
 }
@@ -69,6 +71,7 @@ export function VendorDocuments({ vendor }: { vendor: Vendor }) {
             required={required.includes(k)}
             doc={docs.find((d) => d.kind === k)}
             locked={state === "verified" || state === "pending"}
+            sent={state === "verified" || state === "pending"}
           />
         ))}
       </ul>
@@ -98,12 +101,15 @@ function DocSlot({
   required,
   doc,
   locked,
+  sent,
 }: {
   vendorId: string;
   kind: DocKind;
   required: boolean;
   doc?: VendorDocument;
   locked: boolean;
+  /** the request went to the admin: a pending file is really on review only then */
+  sent: boolean;
 }) {
   const { run } = useAction();
   const { t } = useI18n();
@@ -119,7 +125,7 @@ function DocSlot({
         {doc && <div className="truncate text-xs text-muted-foreground">{doc.fileName}</div>}
         {doc?.note && <div className="mt-0.5 text-xs text-destructive">{doc.note}</div>}
       </div>
-      {doc && <DocStatus status={doc.status} />}
+      {doc && <DocStatus status={doc.status === "pending" && !sent ? "uploaded" : doc.status} />}
       {!locked && doc?.status !== "approved" && (
         <span className="flex gap-1.5">
           {doc && (
@@ -147,6 +153,10 @@ function DocSlot({
               if (f)
                 void run(() => uploadDocument(vendorId, kind, f.name, f), {
                   onError: (e) => {
+                    if (e instanceof FileThreatError) {
+                      toast.error(t("mod.fileUnsafe"));
+                      return true;
+                    }
                     if (!(e instanceof DocumentFileError)) return false;
                     toast.error(t("mod.fileRule"));
                     return true;

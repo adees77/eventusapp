@@ -1792,7 +1792,10 @@
     "vRejected": "Needs fixing",
     "vVerified": "Profile verified",
     "vNeed": "Upload the required documents",
-    "vHelp": "Questions about verification: {phone} · {email}"
+    "vHelp": "Questions about verification: {phone} · {email}",
+    "docUploaded": "Uploaded · not sent",
+    "fileUnsafe": "The file failed the automatic safety check. Upload a plain scan or photo of the document.",
+    "scanClean": "Scanned for threats"
   },
   "account": {
     "title": "Sign-in and settings",
