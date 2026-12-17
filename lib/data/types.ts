@@ -515,6 +515,8 @@ export interface InvitationTheme {
 export interface InvitationDesign {
   theme: InvitationTheme;
   blocks: InvitationBlock[];
+  /** a 2GIS / Yandex Maps link to the place, picked by the host */
+  mapUrl?: string;
 }
 
 export interface InvitationGuest {

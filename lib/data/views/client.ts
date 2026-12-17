@@ -174,3 +174,15 @@ export function usePublicInvitation(id: string, guestId?: string): { inv?: Invit
   if (res && "blocked" in res) return { inv: undefined, loading: false, blocked: res };
   return { inv: res ?? undefined, loading: false };
 }
+
+/** Halls from the catalog, suggested when the host types the invitation's venue */
+export const selectVenueNames = (db: DB) =>
+  db.vendors
+    .filter((v) => !v.hidden && (v.category === "halls" || v.extraCategories?.includes("halls")))
+    .map((v) => v.name)
+    .sort((a, b) => a.localeCompare(b))
+    .join("\n");
+export function useVenueNames(): string[] {
+  const joined = useDB(selectVenueNames);
+  return joined ? joined.split("\n") : [];
+}

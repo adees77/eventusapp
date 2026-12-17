@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
+import { PlaceFields } from "./place-fields";
 import { DatePicker } from "@/components/date-picker";
 import { InvitationPage } from "@/components/invitation/page/invitation-page";
-import { Field, inputClass, textareaClass } from "@/components/panel";
+import { Field, inputClass } from "@/components/panel";
 import { updateInvitation } from "@/lib/data/actions";
 import type { BlockType, Invitation, InvitationBlock, InvitationDesign } from "@/lib/data/types";
 import { background } from "@/lib/data/use-action";
@@ -19,10 +21,10 @@ import { useDesignHistory } from "./use-design-history";
 export function QuickEditor({ inv }: { inv: Invitation }) {
   const { t } = useI18n();
   const h = useDesignHistory(inv);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const design = inv.design;
   const first = (type: BlockType) => design.blocks.find((b) => b.type === type);
   const cover = first("cover");
-  const message = first("text");
   const dress = first("dresscode");
 
   // top-level fields (date, place…): autosave while typing
@@ -44,49 +46,33 @@ export function QuickEditor({ inv }: { inv: Invitation }) {
     }, `${type}:${prop}`);
   }
 
+  /** Typing on the invitation: the cover's names and kicker also name the invitation in the list */
+  function editProp(blockId: string, prop: string, value: string) {
+    h.apply(
+      (d: InvitationDesign) => ({ ...d, blocks: d.blocks.map((b) => (b.id === blockId ? { ...b, props: { ...b.props, [prop]: value } } : b)) }),
+      `${blockId}:${prop}`,
+    );
+    if (blockId === cover?.id && prop === "title") set({ names: value });
+    if (blockId === cover?.id && prop === "kicker") set({ heading: value });
+  }
+
+  const canvas = (
+    <div className="mx-auto w-full max-w-[390px] overflow-hidden rounded-[28px] bg-white shadow-[0_12px_40px_rgb(17_24_39/0.12)]">
+      <InvitationPage data={inv} mode="edit" edit={{ selectedId, onSelect: setSelectedId, onEditProp: editProp, labels: false }} />
+    </div>
+  );
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-      <div className="min-h-0 overflow-y-auto bg-background lg:w-[440px] lg:shrink-0">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+      <div className="bg-background lg:min-h-0 lg:w-[440px] lg:shrink-0 lg:overflow-y-auto">
         <div className="flex flex-col gap-4 px-4 py-6 md:px-8">
           <div>
             <h2 className="display text-2xl">{t("inv.quickTitle")}</h2>
             <p className="mt-1 text-sm text-text-secondary">{t("inv.quickHint")}</p>
           </div>
 
-          <Card>
-            <Field label={t("invitations.fields.names")}>
-              <input
-                value={(cover?.props.title as string | undefined) ?? inv.names}
-                onChange={(e) => {
-                  setProp("cover", "title", e.target.value);
-                  set({ names: e.target.value });
-                }}
-                className={inputClass}
-                maxLength={80}
-                placeholder="Айгерим и Тимур"
-              />
-            </Field>
-            <Field label={t("invitations.fields.heading")}>
-              <input
-                value={(cover?.props.kicker as string | undefined) ?? inv.heading}
-                onChange={(e) => {
-                  setProp("cover", "kicker", e.target.value);
-                  set({ heading: e.target.value });
-                }}
-                className={inputClass}
-                maxLength={80}
-              />
-            </Field>
-            <Field label={t("invitations.fields.message")}>
-              <textarea
-                value={(message?.props.text as string | undefined) ?? inv.message}
-                onChange={(e) => setProp("text", "text", e.target.value)}
-                className={textareaClass}
-                rows={4}
-                maxLength={600}
-              />
-            </Field>
-          </Card>
+          {/* the words are edited right on the invitation: tap a text and type */}
+          <div className="lg:hidden">{canvas}</div>
 
           <Card>
             <div className="grid grid-cols-[1fr_104px] gap-2">
@@ -97,12 +83,7 @@ export function QuickEditor({ inv }: { inv: Invitation }) {
                 <input type="time" value={inv.time} onChange={(e) => set({ time: e.target.value })} className={inputClass} />
               </Field>
             </div>
-            <Field label={t("invitations.fields.venue")}>
-              <input value={inv.venue} onChange={(e) => set({ venue: e.target.value })} className={inputClass} maxLength={80} placeholder="Ресторан «Асман»" />
-            </Field>
-            <Field label={t("invitations.fields.address")}>
-              <input value={inv.address} onChange={(e) => set({ address: e.target.value })} className={inputClass} maxLength={120} />
-            </Field>
+            <PlaceFields inv={inv} set={set} />
           </Card>
 
           <Card>
@@ -143,12 +124,10 @@ export function QuickEditor({ inv }: { inv: Invitation }) {
         </div>
       </div>
 
-      {/* live preview */}
-      <div className="min-h-0 flex-1 overflow-auto bg-cream max-lg:hidden">
+      {/* the invitation itself, editable in place */}
+      <div className="min-h-0 flex-1 overflow-auto bg-cream max-lg:hidden" onClick={() => setSelectedId(null)}>
         <div className="flex min-h-full justify-center px-6 py-8">
-          <div className="pointer-events-none h-fit w-[390px] max-w-full shrink-0 overflow-hidden rounded-[32px] bg-white shadow-[0_12px_40px_rgb(17_24_39/0.12)] ring-8 ring-ink">
-            <InvitationPage data={inv} mode="thumb" />
-          </div>
+          <div className="h-fit w-[390px] max-w-full shrink-0">{canvas}</div>
         </div>
       </div>
     </div>

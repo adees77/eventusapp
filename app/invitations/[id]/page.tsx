@@ -75,7 +75,7 @@ function Editor() {
   const s = invitationStats(inv);
 
   return (
-    <div className="flex h-[calc(100dvh-56px-64px)] flex-col lg:h-[calc(100dvh-64px)]">
+    <div className="flex h-[calc(100dvh-56px-100px)] flex-col lg:h-[calc(100dvh-64px)]">
       <header className="flex h-14 shrink-0 items-center gap-2 bg-background px-2 md:px-4">
         <Link
           href={routes.invitations}

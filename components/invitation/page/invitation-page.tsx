@@ -1,5 +1,6 @@
 "use client";
 
+import { mapSearch, safeMapUrl } from "@/lib/invitations/maps";
 import { differenceInSeconds, parseISO } from "date-fns";
 import { MapPin, Minus, Phone, Plus } from "lucide-react";
 import Image from "next/image";
@@ -50,6 +51,8 @@ export interface EditApi {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onEditProp: (blockId: string, prop: string, value: string) => void;
+  /** the block's type over the selected block (the builder); the template editor shows none */
+  labels?: boolean;
 }
 
 export function InvitationPage({
@@ -111,7 +114,7 @@ function BlockFrame({ block, mode, edit, children }: { block: InvitationBlock; m
         block.style.hidden && "opacity-35",
       )}
     >
-      {selected && (
+      {selected && edit.labels !== false && (
         <span className="absolute top-0 left-0 z-10 rounded-br-md bg-[#2A5FA5] px-1.5 py-0.5 font-sans text-[10px] text-white">
           {block.type}
         </span>
@@ -143,7 +146,9 @@ function T({
 }) {
   const value = block.props[prop] ?? "";
   const ref = useRef<HTMLElement>(null);
-  const editing = mode === "edit" && edit?.selectedId === block.id;
+  // every text on the canvas is editable at once: one tap puts the caret there (a phone's keyboard opens
+  // only from a real tap, so the text can't wait for its block to be selected first)
+  const editing = mode === "edit" && !!edit;
   // While editing, the DOM owns the text (React renders no children, so the caret never jumps).
   // Sync it from the store when it changes elsewhere (inspector, undo) and the field isn't focused.
   useEffect(() => {
@@ -173,7 +178,11 @@ function T({
     );
   }
   return (
-    <Tag key="view" className={cn("whitespace-pre-line [text-wrap:balance]", !value && "opacity-40", className)} style={style}>
+    <Tag
+      key="view"
+      className={cn("whitespace-pre-line [text-wrap:balance]", !value && "opacity-40", className)}
+      style={style}
+    >
       {value || placeholder}
     </Tag>
   );
@@ -281,7 +290,8 @@ function Block({
         </div>
       );
     case "venue": {
-      const q = encodeURIComponent([data.venue, data.address].filter(Boolean).join(", "));
+      const q = [data.venue, data.address].filter(Boolean).join(", ");
+      const picked = safeMapUrl(data.design.mapUrl);
       return (
         <div className="flex flex-col items-center" style={{ alignItems: alignItems(block) }}>
           <T
@@ -296,10 +306,17 @@ function Block({
             {data.venue || (mode === "edit" ? "Ресторан" : "")}
           </div>
           {data.address && <div className="mt-1 text-[14px] text-[var(--inv-muted)]">{data.address}</div>}
-          {q && (
+          {(q || picked) && (
             <div className="mt-[5cqw] flex flex-wrap justify-center gap-2">
-              <MapLink href={`https://2gis.kg/search/${q}`} label="2GIS" mode={mode} />
-              <MapLink href={`https://www.google.com/maps/search/?api=1&query=${q}`} label="Google Maps" mode={mode} />
+              {/* the host's own map point first; otherwise a search in the two apps people here use */}
+              {picked ? (
+                <MapLink href={picked.href} label={picked.app === "2gis" ? "2GIS" : picked.app === "yandex" ? "Яндекс Карты" : "Google Maps"} mode={mode} main />
+              ) : (
+                <>
+                  <MapLink href={mapSearch("2gis", q)} label="2GIS" mode={mode} />
+                  <MapLink href={mapSearch("yandex", q)} label="Яндекс Карты" mode={mode} />
+                </>
+              )}
             </div>
           )}
         </div>
@@ -371,14 +388,19 @@ function alignItems(b: InvitationBlock) {
   return b.style.align === "left" ? "flex-start" : b.style.align === "right" ? "flex-end" : "center";
 }
 
-function MapLink({ href, label, mode }: { href: string; label: string; mode: string }) {
+function MapLink({ href, label, mode, main }: { href: string; label: string; mode: string; main?: boolean }) {
   return (
     <a
       href={mode === "live" ? href : undefined}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex h-10 items-center rounded-full border border-[var(--inv-accent)]/50 px-5 text-[14px] text-[var(--inv-ink)] transition-colors hover:bg-[var(--inv-accent)]/10"
+      className={
+        main
+          ? "inline-flex h-11 items-center gap-2 rounded-full bg-[var(--inv-accent)] px-6 text-[14px] text-[var(--inv-bg)] transition-opacity hover:opacity-90"
+          : "inline-flex h-10 items-center rounded-full border border-[var(--inv-accent)]/50 px-5 text-[14px] text-[var(--inv-ink)] transition-colors hover:bg-[var(--inv-accent)]/10"
+      }
     >
+      {main && <MapPin className="size-4" strokeWidth={1.75} />}
       {label}
     </a>
   );

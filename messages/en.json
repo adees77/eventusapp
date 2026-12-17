@@ -1202,7 +1202,7 @@
     "pickTemplate": "Choose a template",
     "nobodyHere": "Nobody here yet",
     "quickTitle": "Your invitation",
-    "quickHint": "Fill in your details — the invitation on the right updates at once",
+    "quickHint": "Tap any text on the invitation and type your own. Date, place and colour are below",
     "color": "Colour",
     "addGuest": "Add guest",
     "guestsTitle": "Guests",
@@ -1232,7 +1232,11 @@
     "sendToGuests": "Guests and sending",
     "openLinkToggle": "A common link for everyone",
     "openLinkOn": "On: anyone with the link can open the invitation.",
-    "openLinkOff": "Off: the invitation opens only through personal links."
+    "openLinkOff": "Off: the invitation opens only through personal links.",
+    "mapPoint": "Map point",
+    "mapPointHint": "Find the place in 2GIS or Yandex Maps, tap «Share» and paste the link here: guests get a «How to get there» button.",
+    "find2gis": "Find in 2GIS",
+    "findYandex": "Find in Yandex Maps"
   },
   "landing": {
     "navHow": "How it works",

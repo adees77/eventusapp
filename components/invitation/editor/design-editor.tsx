@@ -1,5 +1,6 @@
 "use client";
 
+import { PlaceFields } from "./place-fields";
 import {
   AlignCenter,
   AlignLeft,
@@ -505,12 +506,7 @@ function PageInspector({
               <input type="time" value={inv.time} onChange={(e) => set({ time: e.target.value })} className={inputClass} />
             </Field>
           </div>
-          <Field label={t("invitations.fields.venue")}>
-            <input value={inv.venue} onChange={(e) => set({ venue: e.target.value })} className={inputClass} maxLength={80} />
-          </Field>
-          <Field label={t("invitations.fields.address")}>
-            <input value={inv.address} onChange={(e) => set({ address: e.target.value })} className={inputClass} maxLength={120} />
-          </Field>
+          <PlaceFields inv={inv} set={set} />
           <Field label={t("invitations.fields.contact")}>
             <input
               value={inv.contact ?? ""}
