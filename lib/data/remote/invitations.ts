@@ -6,6 +6,7 @@
  * and views back, and serves the public guest page from `public_invitation()` so a link works on
  * any device. Ids are UUIDs (see `uid()` in live mode); an invitation with a server id is public.
  */
+import { deviceToken } from "@/lib/invitations/device";
 import { getMode } from "@/lib/demo/mode";
 import { routes } from "@/lib/routes";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase/client";
@@ -33,6 +34,7 @@ export function invitationToRow(inv: Invitation) {
     // the event lives in the planner (local until it moves to the server): not linked yet
     event_id: null,
     template_id: inv.templateId ?? null,
+    open_link: inv.openLink !== false,
     style: inv.style,
     occasion: inv.occasion,
     heading: inv.heading ?? "",
@@ -108,6 +110,7 @@ export function invitationFromRow(r: Row, ownerId: string): Invitation {
     id: str(r.id),
     ownerId,
     templateId: opt(r.template_id),
+    openLink: r.open_link !== false,
     style: r.style as Invitation["style"],
     occasion: r.occasion as Invitation["occasion"],
     heading: str(r.heading),
@@ -188,6 +191,10 @@ if (typeof window !== "undefined") {
 
 let pulling: Promise<void> | null = null;
 
+/** old local id → server id, for an invitation re-numbered while its editor was open */
+const renamed = new Map<string, string>();
+export const renamedInvitation = (id: string) => renamed.get(id);
+
 /**
  * Loads the owner's invitations with guests, answers and views and merges them into the local store.
  * Local-only invitations of this owner are sent up: old ones with local ids get a server id first.
@@ -220,7 +227,7 @@ async function doPull(ownerId: string) {
         r.attending
           ? { ru: `${r.name} придёт${r.guests > 1 ? ` (+${r.guests - 1})` : ""}`, en: `${r.name} is coming${r.guests > 1 ? ` (+${r.guests - 1})` : ""}` }
           : { ru: `${r.name} не сможет прийти`, en: `${r.name} can't come` },
-        routes.invitation(id, "stats"),
+        routes.invitationStats(id),
       );
     }
   }
@@ -244,7 +251,9 @@ async function doPull(ownerId: string) {
         mine.push(local); // created here, not saved yet → sent below
       } else {
         // made before invitations moved to the server: it gets a server id (its old link only worked on this device)
-        mine.push({ ...local, id: crypto.randomUUID(), guests: local.guests.map((g) => ({ ...g, id: crypto.randomUUID() })), rsvps: [], views: [] });
+        const id = crypto.randomUUID();
+        renamed.set(local.id, id);
+        mine.push({ ...local, id, guests: local.guests.map((g) => ({ ...g, id: crypto.randomUUID() })), rsvps: [], views: [] });
       }
     }
     mine.push(...server.values());
@@ -259,13 +268,27 @@ async function doPull(ownerId: string) {
 
 // ── Guests (no account) ───────────────────────────────────────
 
+/** Not shown to this visitor: the common link is off («private») or a personal link opened on another device («locked») */
+export interface BlockedInvitation {
+  blocked: "private" | "locked";
+  theme?: { bg?: string; ink?: string; muted?: string };
+}
+
 /** The guest page from the server: the invitation and, for a personal link, the guest's name */
-export async function fetchPublicInvitation(id: string, guestId?: string): Promise<Invitation | null> {
+export async function fetchPublicInvitation(id: string, guestId?: string): Promise<Invitation | BlockedInvitation | null> {
   if (!isServerId(id) || !isSupabaseConfigured()) return null;
-  const { data, error } = await supabase().rpc("public_invitation", { p_id: id, p_guest: isServerId(guestId) ? guestId : undefined });
+  const { data, error } = await supabase().rpc("public_invitation", {
+    p_id: id,
+    p_guest: isServerId(guestId) ? guestId : undefined,
+    p_device: deviceToken(),
+  });
   if (error) throw new Error(`public invitation: ${error.message}`);
   if (!data || typeof data !== "object") return null;
   const r = data as Row;
+  if (r.private || r.locked) {
+    const design = (r.design ?? {}) as { theme?: BlockedInvitation["theme"] };
+    return { blocked: r.locked ? "locked" : "private", theme: design.theme };
+  }
   const g = r.guest as Row | null;
   const inv = invitationFromRow(r, "");
   return { ...inv, guests: g ? [{ id: str(g.id), name: str(g.name), seats: 1 }] : [] };
@@ -279,9 +302,16 @@ export async function submitRsvpOnServer(invitationId: string, rsvp: Omit<Invita
     p_guests: rsvp.guests,
     p_note: rsvp.note,
     p_guest: isServerId(rsvp.guestId) ? rsvp.guestId : undefined,
+    p_device: deviceToken(),
   });
   if (error) throw new Error(`rsvp: ${error.message}`);
   return String(data);
+}
+
+/** The host lets a guest open their personal link on a new phone */
+export async function resetGuestDevicesOnServer(guestId: string): Promise<void> {
+  const { error } = await supabase().rpc("reset_guest_devices", { p_guest: guestId });
+  if (error) throw new Error(`reset devices: ${error.message}`);
 }
 
 export async function recordViewOnServer(invitationId: string, guestId?: string): Promise<void> {

@@ -417,6 +417,8 @@ export interface Invitation {
   eventId?: string;
   /** template it was started from, if any */
   templateId?: string;
+  /** false: only personal guest links open it (forwarded links don't); missing = the common link works too */
+  openLink?: boolean;
   style: InvitationStyle;
   occasion: InvitationOccasion;
   /** small line above the names: "Приглашаем на свадьбу" */

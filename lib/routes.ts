@@ -4,7 +4,7 @@ import { latinSlug } from "@/lib/text/slug";
  * string literals, so renaming or restructuring a route is a one-line change.
  */
 export type VendorTab = "posts" | "details" | "services" | "reviews";
-export type InvitationTab = "design" | "share" | "stats";
+export type InvitationTab = "design" | "share";
 
 const q = (params: Record<string, string | number | undefined | null>) => {
   const s = new URLSearchParams(Object.entries(params).flatMap(([k, v]) => (v === undefined || v === null || v === "" ? [] : [[k, String(v)]])));
@@ -59,6 +59,8 @@ export const routes = {
   profile: "/dashboard/profile",
   invitations: "/invitations",
   invitation: (id: string, tab?: InvitationTab) => `/invitations/${id}${tab && tab !== "design" ? q({ tab }) : ""}`,
+  /** guests and answers of one invitation: a sheet over the invitations list */
+  invitationStats: (id: string) => `/invitations${q({ stats: id })}`,
   publicInvitation: (id: string) => `/i/${id}`,
   printInvitation: (id: string) => `/i/${id}${q({ print: 1 })}`,
   /** Prefix of the guest-facing invitation pages (open without an account) */

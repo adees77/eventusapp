@@ -1,16 +1,14 @@
 "use client";
 
-import { ArrowLeft, Copy, ExternalLink, Files, MoreHorizontal, Trash2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, Files, MoreHorizontal, Send, Trash2, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
-import { toast } from "sonner";
+import { Suspense, useEffect, useState } from "react";
 import { DesignEditor } from "@/components/invitation/editor/design-editor";
 import { QuickEditor } from "@/components/invitation/editor/quick-editor";
-import { guestLink } from "@/components/invitation/editor/share-links";
 import { SharePanel } from "@/components/invitation/editor/share-panel";
-import { StatsPanel } from "@/components/invitation/editor/stats-panel";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -22,15 +20,12 @@ import {
 import { deleteInvitation, duplicateInvitation } from "@/lib/data/actions";
 import { can } from "@/lib/data/policies";
 import { useInvitation, useInvitationsSync } from "@/lib/data/views/client";
+import { renamedInvitation } from "@/lib/data/remote/invitations";
 import { useI18n } from "@/lib/i18n";
 import { invitationStats } from "@/lib/invitations/design";
 import { useActor } from "@/lib/session";
-import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
 import { useAction } from "@/lib/data/use-action";
-
-const TABS = ["design", "stats", "share"] as const;
-type Tab = (typeof TABS)[number];
 
 export default function InvitationEditorPage() {
   return (
@@ -48,12 +43,24 @@ function Editor() {
   const { t } = useI18n();
   const actor = useActor();
   const inv = useInvitation(id);
-  useInvitationsSync(actor.id);
+  const synced = useInvitationsSync(actor.id);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  // the guest list now lives in «Статистика»: old ?tab=guests links land there
-  const asked = params.get("tab") === "guests" ? "stats" : params.get("tab");
-  const tab: Tab = TABS.find((x) => x === asked) ?? "design";
+  // the editor is only the design; guests and answers moved to the invitations list (old links land there)
+  const asked = params.get("tab");
+  const oldStats = asked === "stats" || asked === "guests";
+  useEffect(() => {
+    if (oldStats) router.replace(routes.invitationStats(id));
+  }, [oldStats, id, router]);
+  const sharing = asked === "share";
+  const setSharing = (on: boolean) => router.replace(routes.invitation(id, on ? "share" : undefined), { scroll: false });
 
+  // an old local invitation got its server id while open here: follow it
+  const moved = !inv && synced ? renamedInvitation(id) : undefined;
+  useEffect(() => {
+    if (moved) router.replace(routes.invitation(moved));
+  }, [moved, router]);
+  // opened from a link or on another device: wait for the server's copy before saying «not found»
+  if (!inv && (!synced || moved)) return <div className="m-auto py-24" role="status" aria-busy="true" />;
   if (!inv || !can.manageInvitation(actor, inv.ownerId)) {
     return (
       <div className="mx-auto flex max-w-sm flex-1 flex-col items-center justify-center gap-3 px-4 py-24 text-center">
@@ -66,16 +73,6 @@ function Editor() {
   }
 
   const s = invitationStats(inv);
-  const setTab = (k: Tab) => router.replace(routes.invitation(inv.id, k), { scroll: false });
-
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(guestLink(inv!));
-      toast.success(t("invitations.linkCopied"));
-    } catch {
-      toast(guestLink(inv!));
-    }
-  }
 
   return (
     <div className="flex h-[calc(100dvh-56px-64px)] flex-col lg:h-[calc(100dvh-64px)]">
@@ -93,22 +90,10 @@ function Editor() {
             {t(`invitations.occasions.${inv.occasion}`)} · {t("inv.headStats", { coming: s.persons, guests: s.guests })}
           </div>
         </div>
-        <nav className="no-scrollbar mx-auto flex h-full gap-1 overflow-x-auto max-md:hidden" aria-label={t("nav.invitations")}>
-          {TABS.map((k) => (
-            <TabBtn key={k} on={tab === k} onClick={() => setTab(k)}>
-              {t(`inv.tabs.${k}`)}
-              {k === "stats" && s.guests > 0 && <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">{s.guests}</span>}
-            </TabBtn>
-          ))}
-        </nav>
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <Button variant="outline" className="h-9 px-3 max-sm:hidden" onClick={() => window.open(routes.publicInvitation(inv.id), "_blank")}>
             <ExternalLink />
             {t("inv.preview")}
-          </Button>
-          <Button className="h-9 px-3" onClick={copyLink}>
-            <Copy />
-            <span className="max-sm:hidden">{t("invitations.copyLink")}</span>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -122,7 +107,11 @@ function Editor() {
             >
               <MoreHorizontal className="size-4" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuItem onClick={() => router.push(routes.invitationStats(inv.id))}>
+                <UsersRound className="size-4" />
+                {t("inv.guestsAndAnswers")}
+              </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={async () => {
                   const copy = await run(() => duplicateInvitation(inv.id));
@@ -141,22 +130,23 @@ function Editor() {
           </DropdownMenu>
         </div>
       </header>
-      <nav className="no-scrollbar flex h-11 shrink-0 gap-1 overflow-x-auto px-2 md:hidden">
-        {TABS.map((k) => (
-          <TabBtn key={k} on={tab === k} onClick={() => setTab(k)}>
-            {t(`inv.tabs.${k}`)}
-          </TabBtn>
-        ))}
-      </nav>
 
-      {tab === "design" ? (
-        inv.templateId ? <QuickEditor inv={inv} /> : <DesignEditor inv={inv} />
-      ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {tab === "stats" && <StatsPanel inv={inv} />}
-          {tab === "share" && <SharePanel inv={inv} />}
-        </div>
-      )}
+      {inv.templateId ? <QuickEditor inv={inv} /> : <DesignEditor inv={inv} />}
+
+      {/* sharing is the last step of the design: one button under it, the options in a sheet */}
+      <div className="shrink-0 bg-background px-4 pt-2 pb-3">
+        <Button variant="sun" className="h-12 w-full text-base md:mx-auto md:flex md:w-auto md:px-10" onClick={() => setSharing(true)}>
+          <Send />
+          {t("inv.shareCta")}
+        </Button>
+      </div>
+
+      <Sheet open={sharing} onOpenChange={setSharing}>
+        <SheetContent side="bottom" className="max-h-[88dvh] overflow-y-auto rounded-t-[28px]">
+          <SheetTitle className="px-4 pt-5 md:px-8">{t("inv.shareCta")}</SheetTitle>
+          <SharePanel inv={inv} />
+        </SheetContent>
+      </Sheet>
 
       <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <DialogContent className="sm:max-w-sm">
@@ -179,22 +169,5 @@ function Editor() {
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-function TabBtn({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      className={cn(
-        "relative flex h-full shrink-0 items-center px-3 text-sm transition-colors",
-        on ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-      )}
-    >
-      {children}
-      {on && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-primary" aria-hidden />}
-    </button>
   );
 }

@@ -8,7 +8,7 @@ import type { Actor } from "../policies";
 import { feedItem, searchPosts } from "../feed";
 import { activeOffers, minPrice, type VendorResult } from "../queries";
 import { useDB } from "../store";
-import { fetchPublicInvitation, invitationsOnServer, isServerId, pullInvitations } from "../remote/invitations";
+import { fetchPublicInvitation, invitationsOnServer, isServerId, pullInvitations, type BlockedInvitation } from "../remote/invitations";
 import type { DB, Invitation } from "../types";
 import { bookingView } from "./_shared";
 import { selectClientBookings } from "./bookings";
@@ -124,10 +124,15 @@ export const useInvitation = (id: string) => useDB((db) => db.invitations.find((
  * Keeps the owner's invitations in step with the server (live accounts): guests' answers and views
  * arrive on open, when the tab comes back and every 30 s while it is on screen.
  */
-export function useInvitationsSync(ownerId: string) {
+export function useInvitationsSync(ownerId: string): boolean {
+  // true once the server's copy has arrived (or there is no server): until then «not found» is premature
+  const [pulledFor, setPulledFor] = useState<string | null>(null);
   useEffect(() => {
     if (!invitationsOnServer(ownerId)) return;
-    const pull = () => void pullInvitations(ownerId).catch((e) => console.warn("[invitations] sync", e));
+    const pull = () =>
+      void pullInvitations(ownerId)
+        .catch((e) => console.warn("[invitations] sync", e))
+        .finally(() => setPulledFor(ownerId));
     pull();
     const onVisible = () => document.visibilityState === "visible" && pull();
     document.addEventListener("visibilitychange", onVisible);
@@ -137,25 +142,26 @@ export function useInvitationsSync(ownerId: string) {
       clearInterval(timer);
     };
   }, [ownerId]);
+  return !invitationsOnServer(ownerId) || pulledFor === ownerId;
 }
 
 /**
  * The guest page: this browser's copy when the owner previews it, otherwise the server's
  * (`public_invitation`), so a shared link opens on any device. `loading` while it is being fetched.
  */
-export function usePublicInvitation(id: string, guestId?: string) {
+export function usePublicInvitation(id: string, guestId?: string): { inv?: Invitation; loading: boolean; blocked?: BlockedInvitation } {
   const local = useInvitation(id);
   const remote = !local && isServerId(id);
-  const [state, setState] = useState<{ key: string; inv: Invitation | null } | null>(null);
+  const [state, setState] = useState<{ key: string; res: Invitation | BlockedInvitation | null } | null>(null);
   const key = `${id}|${guestId ?? ""}`;
   useEffect(() => {
     if (!remote) return;
     let alive = true;
     fetchPublicInvitation(id, guestId)
-      .then((inv) => alive && setState({ key, inv }))
+      .then((res) => alive && setState({ key, res }))
       .catch((e) => {
         console.warn("[invitations] public", e);
-        if (alive) setState({ key, inv: null });
+        if (alive) setState({ key, res: null });
       });
     return () => {
       alive = false;
@@ -163,5 +169,8 @@ export function usePublicInvitation(id: string, guestId?: string) {
   }, [remote, id, guestId, key]);
   if (local) return { inv: local, loading: false };
   if (!remote) return { inv: undefined, loading: false };
-  return state?.key === key ? { inv: state.inv ?? undefined, loading: false } : { inv: undefined, loading: true };
+  if (state?.key !== key) return { inv: undefined, loading: true };
+  const res = state.res;
+  if (res && "blocked" in res) return { inv: undefined, loading: false, blocked: res };
+  return { inv: res ?? undefined, loading: false };
 }

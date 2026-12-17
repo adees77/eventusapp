@@ -13,6 +13,7 @@ import {
   isServerId,
   pushInvitation,
   recordViewOnServer,
+  resetGuestDevicesOnServer,
   schedulePush,
   submitRsvpOnServer,
 } from "../remote/invitations";
@@ -25,7 +26,8 @@ type InvitationInput = Omit<Invitation, "id" | "ownerId" | "rsvps" | "guests" | 
 export async function createInvitation(input: InvitationInput): Promise<Invitation> {
   const actor = currentActor();
   assert(can.manageInvitation(actor, actor.id), "manageInvitation");
-  const inv: Invitation = { ...input, id: uid("inv"), ownerId: actor.id, rsvps: [], guests: [], views: [], createdAt: now(), updatedAt: now() };
+  // new invitations open only through personal links: a forwarded link shows nothing (the common link can be turned on)
+  const inv: Invitation = { openLink: false, ...input, id: uid("inv"), ownerId: actor.id, rsvps: [], guests: [], views: [], createdAt: now(), updatedAt: now() };
   update((d) => ({ ...d, invitations: [...d.invitations, inv] }));
   // saved on the server at once, so the link works for guests right away
   if (invitationsOnServer(actor.id)) await pushInvitation(inv.id);
@@ -120,7 +122,7 @@ export async function submitRsvp(invitationId: string, input: Omit<InvitationRsv
       rsvp.attending
         ? { ru: `${name} придёт${rsvp.guests > 1 ? ` (+${rsvp.guests - 1})` : ""}`, en: `${name} is coming${rsvp.guests > 1 ? ` (+${rsvp.guests - 1})` : ""}` }
         : { ru: `${name} не сможет прийти`, en: `${name} can't come` },
-      routes.invitation(inv.id, "stats"),
+      routes.invitationStats(inv.id),
     );
   }
   return rsvp;
@@ -175,4 +177,13 @@ export async function markGuestsSent(invitationId: string, guestIds: string[]) {
   const actor = currentActor();
   const ts = now();
   editGuests(actor, invitationId, (gs) => gs.map((g) => (guestIds.includes(g.id) ? { ...g, sentAt: g.sentAt ?? ts } : g)));
+}
+
+/** The host lets a guest open their personal link on another phone (the link remembers two devices) */
+export async function resetGuestDevices(invitationId: string, guestId: string) {
+  const actor = currentActor();
+  const inv = getDB().invitations.find((x) => x.id === invitationId);
+  if (!inv) return;
+  assert(can.manageInvitation(actor, inv.ownerId), "manageInvitation");
+  if (invitationsOnServer(inv.ownerId)) await resetGuestDevicesOnServer(guestId);
 }

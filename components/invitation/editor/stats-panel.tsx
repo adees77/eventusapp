@@ -1,13 +1,13 @@
 "use client";
 
-import { Copy, Download, Eye, Plus, Trash2, Upload } from "lucide-react";
+import { Copy, Download, Eye, Plus, Smartphone, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { BUCKET_COLOR, DonutLegend, Reveal, RsvpDonut, bucketSlices } from "@/components/invitation/rsvp-donut";
 import { inputClass, textareaClass } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { addGuests, markGuestsSent, removeGuest } from "@/lib/data/actions";
+import { addGuests, markGuestsSent, removeGuest, resetGuestDevices } from "@/lib/data/actions";
 import type { Invitation } from "@/lib/data/types";
 import { useI18n } from "@/lib/i18n";
 import { guestRows, guestsCsv, invitationStats, type GuestRow, type GuestStatus } from "@/lib/invitations/design";
@@ -190,6 +190,12 @@ export function StatsPanel({ inv }: { inv: Invitation }) {
                         <Copy className="size-3.5" />
                       </SendBtn>
                     </>
+                  )}
+                  {r.guestId && r.status !== "draft" && r.status !== "sent" && (
+                    // the personal link remembers the guest's phone: a new phone needs the host's go-ahead
+                    <SendBtn label={t("inv.resetDevice")} onClick={() => run(() => resetGuestDevices(inv.id, r.guestId!), { success: t("inv.deviceReset") })}>
+                      <Smartphone className="size-3.5" />
+                    </SendBtn>
                   )}
                   {r.guestId && (
                     <SendBtn label={t("inv.delete")} onClick={() => run(() => removeGuest(inv.id, r.guestId!))}>

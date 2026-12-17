@@ -11,8 +11,8 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /**
- * «+» on the invitations page: first the way to start (blank builder or a
- * template), then — for templates — the gallery. Picking calls `onCreate`.
+ * «+» on the invitations page: first the way to start (a template — first, as most start there — or the
+ * blank builder), then, for templates, a gallery swiped sideways. Picking calls `onCreate`.
  */
 export function CreateInvitationDialog({
   open,
@@ -40,7 +40,7 @@ export function CreateInvitationDialog({
         if (!o) setStep("choose");
       }}
     >
-      <DialogContent className={cn("max-h-[90dvh] overflow-y-auto rounded-[28px] p-5 md:p-7", step === "templates" ? "sm:max-w-4xl" : "sm:max-w-xl")}>
+      <DialogContent className={cn("max-h-[90dvh] overflow-x-hidden overflow-y-auto rounded-[28px] p-5 md:p-7", step === "templates" ? "sm:max-w-4xl" : "sm:max-w-xl")}>
         <DialogHeader>
           <div className="flex items-center gap-2">
             {step === "templates" && (
@@ -61,18 +61,18 @@ export function CreateInvitationDialog({
         {step === "choose" ? (
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             <Choice
-              icon={<PenLine className="size-5" strokeWidth={1.75} />}
-              title={t("inv.fromScratch")}
-              text={t("inv.fromScratchHint")}
-              onClick={() => onCreate()}
-              disabled={busy}
-            />
-            <Choice
               icon={<LayoutTemplate className="size-5" strokeWidth={1.75} />}
               title={t("inv.fromTemplate")}
               text={t("inv.fromTemplateHint")}
               onClick={() => setStep("templates")}
               accent
+            />
+            <Choice
+              icon={<PenLine className="size-5" strokeWidth={1.75} />}
+              title={t("inv.fromScratch")}
+              text={t("inv.fromScratchHint")}
+              onClick={() => onCreate()}
+              disabled={busy}
             />
           </div>
         ) : (
@@ -85,11 +85,12 @@ export function CreateInvitationDialog({
                 ...OCCASIONS.map((o) => ({ value: o, label: t(`invitations.occasions.${o}`) })),
               ]}
             />
-            <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4">
+            {/* one row, swiped left and right: the designs stay big enough to judge on a phone */}
+            <ul className="no-scrollbar -mx-5 mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-2 md:-mx-7 md:scroll-px-7 md:px-7">
               {templates.map((tpl) => {
                 const d = draftFromTemplate(tpl, locale, event);
                 return (
-                  <li key={tpl.id}>
+                  <li key={tpl.id} className="w-40 shrink-0 snap-start sm:w-48">
                     <button type="button" disabled={busy} onClick={() => onCreate(tpl)} className="group block w-full text-left disabled:opacity-60">
                       <InvitationThumb
                         inv={{ id: tpl.id, design: d.design, date: d.date, time: d.time, venue: "", address: "", names: d.names, contact: undefined }}

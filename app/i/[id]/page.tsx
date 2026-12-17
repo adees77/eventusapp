@@ -1,5 +1,6 @@
 "use client";
 
+import { LockKeyhole } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
@@ -25,7 +26,7 @@ function Guest() {
   const params = useSearchParams();
   const { t } = useI18n();
   const guestId = params.get("g") ?? undefined;
-  const { inv, loading } = usePublicInvitation(id, guestId);
+  const { inv, loading, blocked } = usePublicInvitation(id, guestId);
   const guest = inv?.guests.find((g) => g.id === guestId);
   const found = !!inv;
 
@@ -49,6 +50,20 @@ function Guest() {
   }, [found, params]);
 
   if (loading) return <div className="m-auto py-24" role="status" aria-busy="true" />;
+
+  // a personal invitation opened by someone else (a forwarded link), or the common link switched off
+  if (blocked) {
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 px-6 text-center" style={{ background: blocked.theme?.bg, color: blocked.theme?.ink }}>
+        <LockKeyhole className="size-7 opacity-60" strokeWidth={1.5} />
+        <p className="mt-2 max-w-sm font-serif text-3xl">{t("inv.personalTitle")}</p>
+        <p className="max-w-sm text-sm opacity-70">{t(blocked.blocked === "locked" ? "inv.lockedHint" : "inv.privateHint")}</p>
+        <Link href="/" className="mt-8 opacity-50 transition-opacity hover:opacity-100" aria-label={brand.name}>
+          <LogoMark className="h-4 w-auto" />
+        </Link>
+      </div>
+    );
+  }
 
   if (!inv) {
     return (

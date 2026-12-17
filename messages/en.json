@@ -1219,7 +1219,20 @@
     "exText": "This is an example: each colour is guests who are coming, still deciding or can’t make it. Tap a part of the ring. Once you send your invitation, your own guests appear here.",
     "exStep1": "Create an invitation — from a template or from scratch",
     "exStep2": "Add guests and send each one a personal link",
-    "exStep3": "Guests answer by the link, and the ring counts how many of you there will be"
+    "exStep3": "Guests answer by the link, and the ring counts how many of you there will be",
+    "guestsAndAnswers": "Guests and answers",
+    "shareCta": "Share",
+    "personalTitle": "This is a personal invitation",
+    "lockedHint": "The link is already open on the phone of the guest it was sent to. If that is you on a new phone, ask the hosts to reopen the link.",
+    "privateHint": "The hosts send invitations to each guest personally. If you are invited, ask for your own link.",
+    "resetDevice": "Allow opening on another phone",
+    "deviceReset": "The guest can open the link on a new phone",
+    "personalLinks": "Personal links for guests",
+    "personalLinksHint": "Add your guests: each gets their own link. It opens only on that guest's phone and can't be forwarded. Answers appear in the list.",
+    "sendToGuests": "Guests and sending",
+    "openLinkToggle": "A common link for everyone",
+    "openLinkOn": "On: anyone with the link can open the invitation.",
+    "openLinkOff": "Off: the invitation opens only through personal links."
   },
   "landing": {
     "navHow": "How it works",

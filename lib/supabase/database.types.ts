@@ -425,6 +425,7 @@ export type Database = {
       }
       invitation_guests: {
         Row: {
+          devices: string[]
           direct: boolean
           group: string | null
           id: string
@@ -437,6 +438,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          devices?: string[]
           direct?: boolean
           group?: string | null
           id?: string
@@ -448,6 +450,7 @@ export type Database = {
           sent_at?: string | null
         }
         Update: {
+          devices?: string[]
           direct?: boolean
           group?: string | null
           id?: string
@@ -568,6 +571,7 @@ export type Database = {
           message: string
           names: string
           occasion: Database["public"]["Enums"]["invitation_occasion"]
+          open_link: boolean
           owner_id: string
           photo: string | null
           style: Database["public"]["Enums"]["invitation_style"]
@@ -590,6 +594,7 @@ export type Database = {
           message?: string
           names?: string
           occasion: Database["public"]["Enums"]["invitation_occasion"]
+          open_link?: boolean
           owner_id: string
           photo?: string | null
           style: Database["public"]["Enums"]["invitation_style"]
@@ -611,6 +616,7 @@ export type Database = {
           message?: string
           names?: string
           occasion?: Database["public"]["Enums"]["invitation_occasion"]
+          open_link?: boolean
           owner_id?: string
           photo?: string | null
           style?: Database["public"]["Enums"]["invitation_style"]
@@ -1786,7 +1792,7 @@ export type Database = {
         }[]
       }
       public_invitation: {
-        Args: { p_guest?: string; p_id: string }
+        Args: { p_device?: string; p_guest?: string; p_id: string }
         Returns: Json
       }
       record_invitation_view: {
@@ -1803,6 +1809,7 @@ export type Database = {
         Returns: number
       }
       request_verification: { Args: { p_vendor: string }; Returns: undefined }
+      reset_guest_devices: { Args: { p_guest: string }; Returns: undefined }
       resolve_complaint: {
         Args: { p_complaint: string; p_hide: boolean }
         Returns: undefined
@@ -1834,6 +1841,7 @@ export type Database = {
       submit_rsvp: {
         Args: {
           p_attending: boolean
+          p_device?: string
           p_guest?: string
           p_guests: number
           p_invitation: string

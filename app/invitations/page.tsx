@@ -1,10 +1,12 @@
 "use client";
 
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, Plus, UsersRound } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { CreateInvitationDialog } from "@/components/invitation/create-dialog";
+import { StatsPanel } from "@/components/invitation/editor/stats-panel";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { BUCKET_COLOR, DonutLegend, Reveal, RsvpDonut, bucketSlices } from "@/components/invitation/rsvp-donut";
 import { InvitationThumb } from "@/components/invitation/thumb";
 import { PageHeader } from "@/components/panel";
@@ -63,9 +65,18 @@ function InvitationsExample({ onCreate, guest }: { onCreate: () => void; guest: 
 }
 
 export default function InvitationsPage() {
+  return (
+    <Suspense>
+      <Invitations />
+    </Suspense>
+  );
+}
+
+function Invitations() {
   const { t, tn, cl: locale, num } = useI18n();
   const actor = useActor();
   const router = useRouter();
+  const params = useSearchParams();
   const { run, pending } = useAction();
   const [creating, setCreating] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -97,6 +108,8 @@ export default function InvitationsPage() {
   const slices = bucketSlices(rows, t);
   const persons = mine.reduce((s, inv) => s + invitationStats(inv).persons, 0);
   const people = picked ? rows.filter((r) => r.bucket === picked) : [];
+  // guests and answers of one invitation (moved here from the editor): a sheet over the list
+  const statsFor = mine.find((inv) => inv.id === params.get("stats"));
 
   return (
     <div className="container-app pt-8 pb-16 md:pt-12">
@@ -134,7 +147,7 @@ export default function InvitationsPage() {
                 {people.map((r) => (
                   <li key={`${r.inv.id}-${r.key}`}>
                     <Link
-                      href={routes.invitation(r.inv.id, "stats")}
+                      href={routes.invitationStats(r.inv.id)}
                       className="flex items-center gap-3 rounded-2xl bg-background px-4 py-3 transition-colors hover:bg-cream"
                     >
                       <span className="size-2 shrink-0 rounded-full" style={{ background: BUCKET_COLOR[r.bucket as RsvpBucket] }} />
@@ -184,9 +197,14 @@ export default function InvitationsPage() {
                       <span className="truncate">{inv.names || t(`invitations.occasions.${inv.occasion}`)}</span>
                       <ChevronRight className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
                     </p>
-                    <p className="mt-0.5 text-xs text-text-secondary tabular-nums">
-                      {t("inv.cardStats", { sent: s.sent, coming: s.persons, waiting: s.waiting })}
-                    </p>
+                  </Link>
+                  <Link
+                    href={routes.invitationStats(inv.id)}
+                    scroll={false}
+                    className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-foreground/[0.045] px-3 py-1 text-xs text-text-secondary tabular-nums transition-colors hover:bg-foreground/[0.08] hover:text-foreground"
+                  >
+                    <UsersRound className="size-3.5 shrink-0" />
+                    <span className="truncate">{t("inv.cardStats", { sent: s.sent, coming: s.persons, waiting: s.waiting })}</span>
                   </Link>
                 </li>
               );
@@ -194,6 +212,15 @@ export default function InvitationsPage() {
           </ul>
         </section>
       )}
+
+      <Sheet open={!!statsFor} onOpenChange={(o) => !o && router.replace(routes.invitations, { scroll: false })}>
+        <SheetContent side="bottom" className="max-h-[92dvh] overflow-y-auto rounded-t-[28px]">
+          <SheetTitle className="px-4 pt-5 md:px-8">
+            {statsFor ? `${t("inv.guestsAndAnswers")} · ${statsFor.names || t(`invitations.occasions.${statsFor.occasion}`)}` : ""}
+          </SheetTitle>
+          {statsFor && <StatsPanel inv={statsFor} />}
+        </SheetContent>
+      </Sheet>
 
       <CreateInvitationDialog open={creating} onOpenChange={setCreating} onCreate={(tpl) => void start(tpl)} event={event} busy={pending} />
     </div>
