@@ -65,9 +65,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ? matches(pathname, [routes.onboarding])
           ? null
           : onboardingStart(pathname)
-        : isLanding || pathname === routes.welcome || matches(pathname, [routes.onboarding])
-          ? HOME_BY_ROLE[role]
-          : null;
+        : matches(pathname, [routes.onboarding])
+          ? // just signed up: a vendor goes on talking to their own assistant (the account's role, as the tab's may lag a moment)
+            user?.role === "vendor"
+            ? routes.vendorAssistant
+            : HOME_BY_ROLE[role]
+          : isLanding || pathname === routes.welcome
+            ? HOME_BY_ROLE[role]
+            : null;
 
   useEffect(() => {
     if (hydrated && mounted) ensureSessionBound();

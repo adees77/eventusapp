@@ -555,7 +555,8 @@
       "summaryClient": "Mana nima chiqdi. Hammasi toʻgʻrimi?",
       "summaryVendor": "Profilni tekshiring. Uni mijozlar koʻradi, tekshiruvdan soʻng esa «Tekshirilgan» belgisi paydo boʻladi.",
       "offerTitle": "Asosiy xizmatingiz qanday? Darhol narxi bilan yozish mumkin, masalan: «4 soatga 5 ta mashinadan kortej — 40 000 som».",
-      "offerPrice": "U qancha turadi? Narxni kabinetda oʻzgartirish mumkin."
+      "offerPrice": "U qancha turadi? Narxni kabinetda oʻzgartirish mumkin.",
+      "photos": "Ishlaringizdan bir nechta rasm yuboring — ulardan lentadagi birinchi nashr va portfolioni yigʻamiz. 10 tagacha."
     },
     "ack": {
       "name": "Tanishganimdan xursandman, {name}.",
@@ -575,7 +576,8 @@
       "phone": "Raqamda raqamlar yetishmayotganga oʻxshaydi. Masalan: 0700 123 456.",
       "tagline": "Biroz batafsilroq, hech boʻlmasa bir necha soʻz.",
       "offerTitle": "Xizmat nomini bir-ikki soʻzda yozing.",
-      "offerPrice": "Narxni yozing, masalan «25 000» yoki «25 ming»."
+      "offerPrice": "Narxni yozing, masalan «25 000» yoki «25 ming».",
+      "photos": "Rasmlarni pastdagi tugma bilan biriktiring yoki «Oʻtkazib yuborish»ni bosing — keyinroq qoʻshasiz."
     },
     "options": {
       "role": {
@@ -632,7 +634,8 @@
       "phone": "Telefon",
       "tagline": "Oʻzingiz haqingizda",
       "none": "Koʻrsatilmagan",
-      "offer": "Birinchi xizmat"
+      "offer": "Birinchi xizmat",
+      "photos": "Ish rasmlari"
     },
     "intro": {
       "title": "Bayramingiz haqida aytib bering",
@@ -664,7 +667,13 @@
       "intro": "Tayyor{name}, tadbir saqlandi. Mana {date} kim boʻsh — {city}, siz uchun muhimrogʻini hisobga olgan holda:",
       "outro": "Ishlarni koʻrish va narxni bilish uchun kartani oching. Yana tanlab berishim mumkin — bezak, kortej, tort — yoki variantlarni solishtiraman. Keyin nimani koʻramiz?",
       "none": "Tayyor, tadbir saqlandi. Bu sanaga hozircha boʻsh ijrochi topmadim — eng muhimini yozing, qoʻshni sanalarni ham qoʻshib variantlar tanlab beraman."
-    }
+    },
+    "photosAttach": "Rasm biriktirish",
+    "photosDone": "Tayyor",
+    "photosSent": "Rasmlar: {n}",
+    "vendorHandoff": "Tayyor, profil yaratildi. Endi mijozlarga sizning nomingizdan oʻzim javob bera olishim uchun ular odatda beradigan bir nechta savol beraman. Boshlaymiz: necha yildan beri ishlaysiz va oyiga nechta tadbir olasiz?",
+    "photosLost": "Sahifa qayta yuklanganda rasmlar saqlanmadi — ularni yana biriktiring.",
+    "vendorThread": "Tanishuv"
   },
   "escrow": {
     "title": "Xavfsiz bitim",
@@ -1505,58 +1514,9 @@
     "empty": "Hozircha jimjit. Bu yerda bitimlar, mehmonlar javoblari va xabarlar paydo boʻladi."
   },
   "vsetup": {
-    "kicker": "Ijrochi kabineti",
-    "business": {
-      "short": "Biznes",
-      "title": "Biznesingiz haqida aytib bering",
-      "hint": "Nomi va yoʻnalishini mijozlar lentada va yordamchi qidiruvida koʻradi.",
-      "after": "Keyin — tafsilotlar"
-    },
-    "offer": {
-      "short": "Xizmat",
-      "title": "Birinchi xizmat va narx",
-      "hint": "Mijozlar sizni bron qila olishi uchun bitta xizmat yetarli. Qolganlarini kabinetda qoʻshasiz.",
-      "after": "Keyin — ish rasmlari"
-    },
-    "photos": {
-      "short": "Rasm",
-      "title": "Ishlaringizni koʻrsating",
-      "hint": "Ulardan lentadagi birinchi nashr va profil portfoliosini yigʻamiz.",
-      "after": "Shundan soʻng kabinetingiz ochiladi"
-    },
-    "bizName": "Nomi",
-    "bizNamePlaceholder": "Masalan, «Ala-Too Photo» yoki ismingiz",
-    "category": "Yoʻnalish",
-    "city": "Shahar",
-    "phone": "Telefon",
-    "phoneHint": "Mijozlar uni koʻrmaydi — faqat EVENTUS AI bilan aloqa uchun",
-    "tagline": "Siz haqingizda qisqacha",
-    "taglineHint": "{n} ta belgi qoldi",
-    "taglinePlaceholder": "Butun Qirgʻiziston boʻylab toʻylarni suratga olamiz, reportaj va sahnalashtirilgan kadrlar",
-    "offerTitle": "Xizmat nomi",
-    "offerTitlePlaceholder": "Toʻy suratga olish, toʻliq kun",
-    "photosPicked": "{max} dan {n} tasi tanlandi",
-    "photosCover": "Birinchi rasm muqova boʻladi",
-    "photosMax": "Nashrda {n} tadan koʻp rasm boʻlmasin",
-    "photosHint": "Hozir oʻz rasmlaringiz boʻlmasa — kutubxonadan misollar oling va keyinroq kabinetda almashtiring.",
     "photoError": "Rasmni oʻqib boʻlmadi",
     "upload": "Yuklash",
-    "next": "Keyingi",
-    "finish": "Kabinetni ochish",
     "preview": "Lentada sizni shunday koʻrishadi",
-    "previewName": "Sizning nomingiz",
-    "previewTagline": "Nima bilan shugʻullanishingiz haqida bir-ikki qator",
-    "previewOffer": "Sizning xizmatingiz",
-    "previewCategory": "Yoʻnalish",
-    "previewHint": "Mijozlar lentani varaqlaydi, layk bosadi va toʻgʻridan-toʻgʻri nashrdan bron qiladi.",
-    "previewEmpty": "Yoʻnalishni tanlang — bu yerda rasmingiz paydo boʻladi",
-    "details": {
-      "short": "Tafsilotlar",
-      "title": "Mijozlar uchun tafsilotlar",
-      "hint": "Mijozlar ijrochilarni aynan shu maʼlumotlar boʻyicha solishtiradi, yordamchi esa shular boʻyicha bayramga tanlaydi. Keyinroq kabinetda toʻldirish mumkin.",
-      "after": "Keyin — birinchi xizmat va narx"
-    },
-    "detailsFilled": "toʻldirildi {p}%",
     "priceFor": "Narx —",
     "priceForHint": "Soat, bir necha soat, kun, tadbir, mehmon — bu xizmatni qanday sotishingiz"
   },

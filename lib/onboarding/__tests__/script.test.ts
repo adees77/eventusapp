@@ -89,6 +89,11 @@ describe("vendor path", () => {
     a = answer(a, "Кортеж G-Class на 4 часа — 12 000 сом");
     expect(a.offerTitle).toBe("Кортеж G-Class на 4 часа");
     expect(a.offerPrice).toBe(12000);
+    // then the assistant asks for work photos; they can be skipped and added later
+    expect(currentStep(a)).toBe("photos");
+    expect(parseAnswer("photos", "вот фото", a)).toBeNull();
+    a = mergeAnswers(a, skipAnswer("photos"));
+    expect(a.photoCount).toBe(0);
     expect(currentStep(a)).toBe("summary");
   });
 

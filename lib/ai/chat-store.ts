@@ -23,7 +23,7 @@ interface ChatState {
   setActive: (userId: string, threadId: string | null) => void;
   create: (userId: string, firstText: string, persona?: "vendor") => string;
   /** a finished transcript written elsewhere (onboarding) becomes a regular thread and opens next */
-  importThread: (userId: string, title: string, messages: ChatMessage[]) => string;
+  importThread: (userId: string, title: string, messages: ChatMessage[], persona?: "vendor") => string;
   append: (threadId: string, message: ChatMessage) => void;
   remove: (threadId: string) => void;
   clearAll: () => void;
@@ -47,12 +47,13 @@ export const useChatStore = create<ChatState>()(
         }));
         return id;
       },
-      importThread: (userId, title, messages) => {
+      importThread: (userId, title, messages, persona) => {
         const id = uid();
         const ts = new Date().toISOString();
         set((s) => ({
-          threads: [{ id, userId, title: title.slice(0, 60), createdAt: ts, updatedAt: ts, messages }, ...s.threads],
-          active: { ...s.active, [userId]: id },
+          threads: [{ id, userId, title: title.slice(0, 60), createdAt: ts, updatedAt: ts, messages, ...(persona && { persona }) }, ...s.threads],
+          // the vendor's own helper lives in the cabinet: it never becomes the open client thread
+          active: persona ? s.active : { ...s.active, [userId]: id },
         }));
         return id;
       },
