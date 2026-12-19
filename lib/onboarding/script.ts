@@ -42,8 +42,6 @@ export interface Answers {
   /** vendor's first service: what and how much (KGS) */
   offerTitle?: string;
   offerPrice?: number;
-  /** vendor's work photos attached in the chat (the files stay in memory); 0 = skipped */
-  photoCount?: number;
 }
 
 export type StepId =
@@ -61,10 +59,9 @@ export type StepId =
   | "tagline"
   | "offerTitle"
   | "offerPrice"
-  | "photos"
   | "summary";
 
-export type StepKind = "text" | "choice" | "multi" | "date" | "photos" | "summary";
+export type StepKind = "text" | "choice" | "multi" | "date" | "summary";
 
 export interface StepDef {
   id: StepId;
@@ -116,12 +113,11 @@ export const STEPS: Record<StepId, StepDef> = {
   tagline: { id: "tagline", kind: "text", field: "tagline" },
   offerTitle: { id: "offerTitle", kind: "text", field: "offerTitle" },
   offerPrice: { id: "offerPrice", kind: "choice", field: "offerPrice", options: ["10000", "25000", "50000", "100000", "250000"] },
-  photos: { id: "photos", kind: "photos", field: "photoCount", optional: true },
   summary: { id: "summary", kind: "summary" },
 };
 
 export const CLIENT_STEPS: StepId[] = ["eventType", "date", "city", "guests", "budget", "priorities", "summary"];
-export const VENDOR_STEPS: StepId[] = ["bizName", "category", "city", "phone", "tagline", "offerTitle", "offerPrice", "photos", "summary"];
+export const VENDOR_STEPS: StepId[] = ["bizName", "category", "city", "phone", "tagline", "offerTitle", "offerPrice", "summary"];
 
 export function stepsFor(a: Answers): StepId[] {
   const tail = a.role === "vendor" ? VENDOR_STEPS : a.role === "client" ? CLIENT_STEPS : [];
@@ -314,7 +310,6 @@ export function choiceAnswer(step: StepId, value: string): Partial<Answers> {
 export function skipAnswer(step: StepId): Partial<Answers> {
   if (step === "phone") return { phone: null };
   if (step === "priorities") return { priorities: [] };
-  if (step === "photos") return { photoCount: 0 };
   return {};
 }
 

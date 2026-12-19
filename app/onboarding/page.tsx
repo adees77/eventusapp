@@ -1,10 +1,9 @@
 "use client";
 
 import { format } from "date-fns";
-import { ArrowLeft, CalendarDays, Check, ImagePlus, X } from "lucide-react";
-import Image from "next/image";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, CalendarDays, Check } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { CategoryIcon } from "@/components/category-icon";
@@ -14,10 +13,7 @@ import { VoiceHero } from "@/components/chat/voice-hero";
 import { MonthCalendar } from "@/components/month-calendar";
 import { SummaryCard } from "@/components/onboarding/summary-card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useChatStore } from "@/lib/ai/chat-store";
 import { importOnboardingThread } from "@/lib/ai/onboarding-thread";
-import { defaultUnit, unitText } from "@/components/vendor-panel/unit-picker";
-import { readPhoto } from "@/lib/photos";
 import { completeClientOnboarding, signUpVendor } from "@/lib/data/actions";
 import { CITIES } from "@/lib/data/seed/catalog";
 import { useCategories } from "@/lib/data/views/catalog";
@@ -61,26 +57,9 @@ const RETRY_KEYS: Partial<Record<StepId, MessageKey>> = {
   tagline: "onboarding.retry.tagline",
   offerTitle: "onboarding.retry.offerTitle",
   offerPrice: "onboarding.retry.offerPrice",
-  photos: "onboarding.retry.photos",
 };
 
-const MAX_PHOTOS = 10;
-/**
- * The vendor's work photos picked in the chat. Kept in memory, not in the saved draft:
- * a few full photos would not fit the browser storage. A reload loses them and the chat asks again.
- */
-const pickedPhotos = new Map<string, string[]>();
-
-/** /onboarding?as=vendor opens the start screen on the vendor tab */
-export default function OnboardingRoute() {
-  return (
-    <Suspense>
-      <OnboardingPage />
-    </Suspense>
-  );
-}
-
-function OnboardingPage() {
+export default function OnboardingPage() {
   const { t, tn, l, date, money, locale, list } = useI18n();
   const router = useRouter();
   const actor = useActor();
@@ -95,19 +74,14 @@ function OnboardingPage() {
   // voice-first start: until the user tells their story (or chooses step-by-step)
   const [stepMode, setStepMode] = useState(false);
   // which story the start screen asks for; a vendor never has to "sound like" one to get the right path
-  const asVendor = useSearchParams().get("as") === "vendor";
-  const [introRole, setIntroRole] = useState<OnbRole>(asVendor ? "vendor" : "client");
+  const [introRole, setIntroRole] = useState<OnbRole>("client");
   const intro = !story && log.length === 0 && !stepMode;
-  // a vendor goes through the same conversation: the assistant asks about the business, the first service and photos
-  const [photos, setPhotos] = useState<string[]>(() => pickedPhotos.get(actor.id) ?? []);
-  const photoInput = useRef<HTMLInputElement>(null);
-  const keepPhotos = (list: string[]) => {
-    pickedPhotos.set(actor.id, list);
-    setPhotos(list);
-  };
-  // photos counted in the draft but gone from memory (page reload): ask for them again
-  const photosLost = (answers.photoCount ?? 0) > 0 && photos.length === 0;
-  const step = photosLost ? "photos" : currentStep(answers);
+  // once the story or the role step says «vendor», the rest happens in the vendor form (prefilled from the draft)
+  const isVendor = answers.role === "vendor";
+  useEffect(() => {
+    if (isVendor) router.replace(routes.onboardingVendor);
+  }, [isVendor, router]);
+  const step = currentStep(answers);
   const def = STEPS[step];
 
   const [input, setInput] = useState("");
@@ -273,8 +247,6 @@ function OnboardingPage() {
     if (intro) return submitStory(text);
     if (!text || !ready || step === "summary") return;
     setInput("");
-    // photos come only through the button: a typed reply gets a hint, not a model call
-    if (step === "photos") return commit({ step, text }, null);
     const local = parseAnswer(step, text, answers);
     if (local) return commit({ step, text }, local);
 
@@ -344,20 +316,13 @@ function OnboardingPage() {
           phone: answers.phone ?? undefined,
           tagline: answers.tagline!,
           specs: {},
-          photos,
-          offer: { title: answers.offerTitle!, price: answers.offerPrice!, unit: unitText(defaultUnit(answers.category!)) },
+          photos: [],
+          offer: { title: answers.offerTitle!, price: answers.offerPrice!, unit: { ru: "услуга", en: "service" } },
         });
         useSession.getState().setRole("vendor", actor.id);
-        // the conversation goes on with the vendor's own assistant: it asks what clients usually ask
-        const messages = bubbles.map((b) =>
-          b.from === "bot" ? { role: "assistant" as const, content: b.lines.join("\n\n") } : { role: "user" as const, content: b.text },
-        );
-        messages.push({ role: "user", content: t("onboarding.confirm") }, { role: "assistant", content: t("onboarding.vendorHandoff") });
-        useChatStore.getState().importThread(actor.id, t("onboarding.vendorThread"), messages, "vendor");
         toast.success(t("onboarding.doneVendor"));
         clearDraft(actor.id);
-        pickedPhotos.delete(actor.id);
-        router.replace(routes.vendorAssistant);
+        router.replace(routes.vendorHome);
       } else {
         await completeClientOnboarding({
           name: answers.name ?? user?.name ?? "",
@@ -446,7 +411,8 @@ function OnboardingPage() {
                   role="tab"
                   aria-selected={introRole === r}
                   disabled={!!thinking}
-                  onClick={() => setIntroRole(r)}
+                  // a vendor fills in a form of their own instead of chatting with the assistant
+                  onClick={() => (r === "vendor" ? router.push(routes.onboardingVendor) : setIntroRole(r))}
                   className={cn(
                     "h-9 rounded-lg px-4 text-sm transition-colors",
                     introRole === r ? "bg-secondary text-secondary-foreground" : "text-text-secondary hover:text-foreground",
@@ -597,67 +563,6 @@ function OnboardingPage() {
                     {t("onboarding.continue")} · {multi.length}
                   </button>
                 )}
-              </div>
-            )}
-            {step === "photos" && (
-              <div className="pb-3">
-                <input
-                  ref={photoInput}
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  hidden
-                  onChange={async (e) => {
-                    const files = [...(e.target.files ?? [])].slice(0, MAX_PHOTOS - photos.length);
-                    e.target.value = "";
-                    if (!files.length) return;
-                    try {
-                      const read = await Promise.all(files.map((f) => readPhoto(f, 1600)));
-                      keepPhotos([...photos, ...read].slice(0, MAX_PHOTOS));
-                    } catch {
-                      toast.error(t("vsetup.photoError"));
-                    }
-                  }}
-                />
-                {photosLost && <p className="pb-2 text-sm text-text-secondary">{t("onboarding.photosLost")}</p>}
-                {photos.length > 0 && (
-                  <ul className="no-scrollbar flex gap-2 overflow-x-auto pb-3">
-                    {photos.map((src, i) => (
-                      <li key={i} className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-muted">
-                        <Image src={src} alt="" fill sizes="80px" className="object-cover" unoptimized />
-                        <button
-                          type="button"
-                          onClick={() => keepPhotos(photos.filter((_, k) => k !== i))}
-                          aria-label={t("common.delete")}
-                          className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-black/55 text-white"
-                        >
-                          <X className="size-3.5" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  {photos.length < MAX_PHOTOS && (
-                    <Chip onClick={() => photoInput.current?.click()}>
-                      <ImagePlus className="size-4 text-muted-foreground" strokeWidth={1.5} />
-                      {t("onboarding.photosAttach")}
-                    </Chip>
-                  )}
-                  {photos.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const n = photos.length;
-                        if (answers.photoCount === n) return;
-                        commit({ step, text: t("onboarding.photosSent", { n }) }, { photoCount: n });
-                      }}
-                      className="h-9 rounded-lg bg-primary px-4 text-sm text-primary-foreground transition-colors hover:bg-primary-hover"
-                    >
-                      {t("onboarding.photosDone")} · {photos.length}
-                    </button>
-                  )}
-                </div>
               </div>
             )}
             {def.optional && (

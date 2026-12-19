@@ -11,13 +11,14 @@ import { VendorCalendar } from "@/components/vendor-panel/calendar";
 import { VendorBookingList } from "@/components/vendor-panel/vendor-booking-list";
 import { specsProgress } from "@/lib/data/specs";
 import { useVendorOverview } from "@/lib/data/views/vendor";
+import { VoiceOrb } from "@/components/chat/voice-orb";
 import { INTL_LOCALE, useI18n } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 
 export default function VendorOverview() {
-  const { t, num, money, date, locale } = useI18n();
+  const { t, tn, num, money, date, locale } = useI18n();
   const vendor = useMyVendor();
-  const { bookings: rows, balance: bal, views, postsCount, likes, ordersDone, activeOffers: offersCount, hasBlocks } =
+  const { bookings: rows, balance: bal, views, postsCount, likes, ordersDone, activeOffers: offersCount, hasBlocks, assistant } =
     useVendorOverview(vendor.id);
   const today = new Date();
   const todayIso = today.toISOString().slice(0, 10);
@@ -66,6 +67,22 @@ export default function VendorOverview() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("cabinet.overview")} subtitle={vendor.name} />
+      {/* the vendor's assistant answers clients from what it knows: keep it asking until it knows enough */}
+      {(assistant.percent < 100 || assistant.pending > 0) && (
+        <Link href={routes.vendorAssistant} className="surface-ink flex items-center gap-4 rounded-[28px] p-5 text-white transition-transform active:scale-[0.99]">
+          <VoiceOrb size="sm" listening={false} />
+          <span className="min-w-0 flex-1">
+            <span className="block font-heading text-lg">{t("vcab.aiKnows", { p: assistant.percent })}</span>
+            <span className="mt-0.5 block text-sm text-white/70">
+              {assistant.pending > 0 ? tn("vcab.aiPending", assistant.pending) : t("vcab.aiKnowsHint")}
+            </span>
+            <span className="mt-3 block h-1 overflow-hidden rounded-full bg-white/15">
+              <span className="block h-full rounded-full bg-sun" style={{ width: `${assistant.percent}%` }} />
+            </span>
+          </span>
+          <span className="shrink-0 rounded-full bg-sun px-4 py-2 text-sm font-medium text-sun-foreground max-sm:hidden">{t("vcab.aiContinue")}</span>
+        </Link>
+      )}
       {setupLeft > 0 && live.length === 0 && (
         <Section title={t("vcab.setupTitle", { done: setup.length - setupLeft, total: setup.length })}>
           <div className="mb-4 h-1 overflow-hidden rounded-full bg-muted">

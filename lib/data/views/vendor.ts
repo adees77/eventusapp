@@ -7,7 +7,7 @@ import { vendorBalance } from "@/lib/payments/escrow";
 import { likeCount, ordersDone } from "../feed";
 import { activeOffers, vendorOfOwner } from "../queries";
 import { useDB } from "../store";
-import type { DB } from "../types";
+import type { DB, Vendor } from "../types";
 import { nameOf } from "./_shared";
 import { selectVendorBookings } from "./bookings";
 
@@ -26,6 +26,17 @@ export const useOwnOffer = (offerId: string | null) => {
   });
 };
 
+/** How many answers make the vendor's assistant «know» them: the questions clients ask most */
+export const ASSISTANT_KNOWLEDGE_GOAL = 7;
+
+/** What the vendor's own assistant knows: answered client questions (as a share of the goal) and client questions still waiting */
+export function assistantKnowledge(v: Pick<Vendor, "aiKnowledge">) {
+  const list = v.aiKnowledge ?? [];
+  const answered = list.filter((k) => k.a.trim()).length;
+  const pending = list.length - answered;
+  return { answered, pending, percent: Math.min(100, Math.round((answered / ASSISTANT_KNOWLEDGE_GOAL) * 100)) };
+}
+
 export function selectVendorOverview(db: DB, vendorId: string) {
   const vendor = db.vendors.find((v) => v.id === vendorId)!;
   const posts = db.posts.filter((p) => p.vendorId === vendorId);
@@ -41,6 +52,7 @@ export function selectVendorOverview(db: DB, vendorId: string) {
     unanswered: db.reviews.filter((r) => r.vendorId === vendorId && r.bookingId && !r.reply),
     activeOffers: activeOffers(db, vendorId).length,
     hasBlocks: db.blocks.some((b) => offerIds.has(b.offerId)),
+    assistant: assistantKnowledge(vendor),
   };
 }
 export const useVendorOverview = (vendorId: string) => useDB((db) => selectVendorOverview(db, vendorId));

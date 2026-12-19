@@ -30,8 +30,7 @@ export const routes = {
   /** Where Google sign-in (Supabase OAuth) returns */
   authCallback: "/auth/callback",
   onboarding: "/onboarding",
-  /** sign-up for vendors: the same chat as for clients, opened on the vendor tab */
-  onboardingVendor: "/onboarding?as=vendor",
+  onboardingVendor: "/onboarding/vendor",
   assistant: "/assistant",
   /** The assistant with a prefilled request */
   ask: (query: string) => `/assistant${q({ q: query })}`,

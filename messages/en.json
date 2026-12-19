@@ -584,8 +584,7 @@
       "summaryClient": "Here's what we have. Does it look right?",
       "summaryVendor": "Check your profile. Clients will see it; after review it gets a “Verified” badge.",
       "offerTitle": "What's your main service? You can add the price right away, e.g. “5-car motorcade for 4 hours — 40,000 som”.",
-      "offerPrice": "How much does it cost? You can change the price later in your dashboard.",
-      "photos": "Send a few photos of your work: they become your first feed post and your portfolio. Up to 10."
+      "offerPrice": "How much does it cost? You can change the price later in your dashboard."
     },
     "ack": {
       "name": "Nice to meet you, {name}.",
@@ -605,8 +604,7 @@
       "phone": "The number seems to be missing digits. For example: 0700 123 456.",
       "tagline": "A bit more detail, at least a few words.",
       "offerTitle": "Name the service in a few words.",
-      "offerPrice": "Type the price, e.g. “25,000” or “25k”.",
-      "photos": "Attach photos with the button below, or tap «Skip» and add them later."
+      "offerPrice": "Type the price, e.g. “25,000” or “25k”."
     },
     "options": {
       "role": {
@@ -663,8 +661,7 @@
       "phone": "Phone",
       "tagline": "About",
       "none": "Not set",
-      "offer": "First service",
-      "photos": "Work photos"
+      "offer": "First service"
     },
     "intro": {
       "title": "Tell me about your celebration",
@@ -697,11 +694,7 @@
       "outro": "Open a card to see their work and ask the price. I can find more — decor, cars, a cake — or compare options. What should we look at next?",
       "none": "Done, your event is saved. I could not find free vendors on that date yet — tell me what matters most and I will find options, nearby dates included."
     },
-    "photosAttach": "Attach photos",
-    "photosDone": "Done",
-    "photosSent": "Photos: {n}",
-    "photosLost": "The photos were lost on reload: attach them again.",
-    "vendorHandoff": "Done, your profile is live. Now let's make sure I can answer clients for you: I'll ask a few questions they usually ask. First: how many years have you been working, and how many events a month do you usually take?",
+    "vendorHandoff": "Your profile is live in the feed. Now let's teach me to answer clients for you: I'll ask 5–7 questions clients ask most often. You can stop any time and come back later. First: how many years have you been working, and how many events a month do you usually take?",
     "vendorThread": "Getting to know you"
   },
   "escrow": {
@@ -957,7 +950,11 @@
     "groupClients": "Clients",
     "cabinetTitle": "Business",
     "detailsChangedElsewhere": "The details were changed in another tab. Saving keeps your version.",
-    "assistant": "AI assistant"
+    "assistant": "AI assistant",
+    "aiKnows": "Your assistant knows {p}% about you",
+    "aiKnowsHint": "The more it knows, the better it answers clients for you, even at night.",
+    "aiPending": "{n} client question is waiting for your answer|{n} client questions are waiting for your answer",
+    "aiContinue": "Continue"
   },
   "acab": {
     "console": "Control panel",
@@ -1628,11 +1625,58 @@
     "empty": "All quiet. Deals, RSVPs and messages will show up here."
   },
   "vsetup": {
+    "kicker": "Vendor account",
+    "business": {
+      "short": "Business",
+      "title": "Tell us about your business",
+      "hint": "Clients see the name and category in the feed and in the assistant’s search.",
+      "after": "Next: your main service and price"
+    },
+    "offer": {
+      "short": "Service",
+      "title": "First service and price",
+      "hint": "One service is enough for clients to book you. Add the rest in your panel.",
+      "after": "Next — photos of your work"
+    },
+    "photos": {
+      "short": "Photos",
+      "title": "Show your work",
+      "hint": "We’ll build your first feed post and profile portfolio from these.",
+      "after": "Then the AI assistant asks a few things clients usually ask"
+    },
+    "bizName": "Name",
+    "bizNamePlaceholder": "E.g. “Ala-Too Photo” or your own name",
+    "category": "Category",
+    "city": "City",
+    "phone": "Phone",
+    "phoneHint": "Hidden from clients — only for EVENTUS AI to reach you",
+    "tagline": "About you in short",
+    "taglineHint": "{n} characters left",
+    "taglinePlaceholder": "We shoot weddings and toys across Kyrgyzstan, reportage and staged shots",
+    "offerTitle": "Service name",
+    "offerTitlePlaceholder": "Wedding shoot, full day",
+    "photosPicked": "{n} of {max} selected",
+    "photosCover": "The first photo becomes the cover",
+    "photosMax": "Up to {n} photos per post",
+    "photosHint": "No photos at hand? Pick samples from the library and replace them later in your panel.",
     "photoError": "Couldn’t read the photo",
     "upload": "Upload",
+    "next": "Next",
+    "finish": "Open my panel",
     "preview": "How clients will see you",
+    "previewName": "Your name",
+    "previewTagline": "A line or two about what you do",
+    "previewOffer": "Your service",
+    "previewCategory": "Category",
+    "previewHint": "Clients scroll the feed, like posts and book right from them.",
+    "previewEmpty": "Pick a category — your photo will appear here",
     "priceFor": "Price for",
-    "priceForHint": "An hour, several hours, a day, an event, a guest — however you sell this service"
+    "priceForHint": "An hour, several hours, a day, an event, a guest — however you sell this service",
+    "tellTitle": "Tell us about your business: I will fill in the form",
+    "tellHint": "By voice or text: what you do, your name, city, main service and price. Then check the fields below.",
+    "tellPlaceholder": "For example: «Svet studio, we shoot weddings in Bishkek, full day 40,000 som»",
+    "tellFilled": "Filled in: {list}. Check it and fix anything that is off.",
+    "tellNothing": "I could not make it out: fill in the fields below yourself."
   },
   "reviews": {
     "count": "{n} review|{n} reviews|{n} reviews",

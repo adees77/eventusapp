@@ -37,7 +37,6 @@ export function SummaryCard({
             label: t("onboarding.summary.offer"),
             value: answers.offerTitle ? `${answers.offerTitle}${answers.offerPrice ? ` · ${money(answers.offerPrice)}` : ""}` : none,
           },
-          { step: "photos", label: t("onboarding.summary.photos"), value: answers.photoCount ? String(answers.photoCount) : none },
         ]
       : [
           { step: "date", label: t("onboarding.summary.date"), value: answers.date ? date(answers.date, "d MMMM yyyy, EEEE") : none },

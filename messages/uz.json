@@ -555,8 +555,7 @@
       "summaryClient": "Mana nima chiqdi. Hammasi toʻgʻrimi?",
       "summaryVendor": "Profilni tekshiring. Uni mijozlar koʻradi, tekshiruvdan soʻng esa «Tekshirilgan» belgisi paydo boʻladi.",
       "offerTitle": "Asosiy xizmatingiz qanday? Darhol narxi bilan yozish mumkin, masalan: «4 soatga 5 ta mashinadan kortej — 40 000 som».",
-      "offerPrice": "U qancha turadi? Narxni kabinetda oʻzgartirish mumkin.",
-      "photos": "Ishlaringizdan bir nechta rasm yuboring — ulardan lentadagi birinchi nashr va portfolioni yigʻamiz. 10 tagacha."
+      "offerPrice": "U qancha turadi? Narxni kabinetda oʻzgartirish mumkin."
     },
     "ack": {
       "name": "Tanishganimdan xursandman, {name}.",
@@ -576,8 +575,7 @@
       "phone": "Raqamda raqamlar yetishmayotganga oʻxshaydi. Masalan: 0700 123 456.",
       "tagline": "Biroz batafsilroq, hech boʻlmasa bir necha soʻz.",
       "offerTitle": "Xizmat nomini bir-ikki soʻzda yozing.",
-      "offerPrice": "Narxni yozing, masalan «25 000» yoki «25 ming».",
-      "photos": "Rasmlarni pastdagi tugma bilan biriktiring yoki «Oʻtkazib yuborish»ni bosing — keyinroq qoʻshasiz."
+      "offerPrice": "Narxni yozing, masalan «25 000» yoki «25 ming»."
     },
     "options": {
       "role": {
@@ -634,8 +632,7 @@
       "phone": "Telefon",
       "tagline": "Oʻzingiz haqingizda",
       "none": "Koʻrsatilmagan",
-      "offer": "Birinchi xizmat",
-      "photos": "Ish rasmlari"
+      "offer": "Birinchi xizmat"
     },
     "intro": {
       "title": "Bayramingiz haqida aytib bering",
@@ -668,11 +665,7 @@
       "outro": "Ishlarni koʻrish va narxni bilish uchun kartani oching. Yana tanlab berishim mumkin — bezak, kortej, tort — yoki variantlarni solishtiraman. Keyin nimani koʻramiz?",
       "none": "Tayyor, tadbir saqlandi. Bu sanaga hozircha boʻsh ijrochi topmadim — eng muhimini yozing, qoʻshni sanalarni ham qoʻshib variantlar tanlab beraman."
     },
-    "photosAttach": "Rasm biriktirish",
-    "photosDone": "Tayyor",
-    "photosSent": "Rasmlar: {n}",
-    "vendorHandoff": "Tayyor, profil yaratildi. Endi mijozlarga sizning nomingizdan oʻzim javob bera olishim uchun ular odatda beradigan bir nechta savol beraman. Boshlaymiz: necha yildan beri ishlaysiz va oyiga nechta tadbir olasiz?",
-    "photosLost": "Sahifa qayta yuklanganda rasmlar saqlanmadi — ularni yana biriktiring.",
+    "vendorHandoff": "Profil yaratildi va lentada turibdi. Endi mijozlarga sizning nomingizdan javob berishni oʻrganaylik: mijozlar eng koʻp beradigan 5–7 savolni beraman. Istalgan vaqtda toʻxtab, keyin davom ettirishingiz mumkin. Boshlaymiz: necha yildan beri ishlaysiz va oyiga nechta tadbir olasiz?",
     "vendorThread": "Tanishuv"
   },
   "escrow": {
@@ -928,7 +921,11 @@
     "groupClients": "Mijozlar",
     "cabinetTitle": "Biznes kabinet",
     "detailsChangedElsewhere": "Xususiyatlar boshqa oynada oʻzgardi. Saqlasangiz, sizning versiyangiz qoladi.",
-    "assistant": "AI yordamchi"
+    "assistant": "AI yordamchi",
+    "aiKnows": "Yordamchi siz haqingizda {p}% biladi",
+    "aiKnowsHint": "Qancha koʻp bilsa, mijozlarga sizning nomingizdan shuncha aniq javob beradi — hatto tunda ham.",
+    "aiPending": "{n} ta mijoz savoli javobingizni kutmoqda",
+    "aiContinue": "Davom etish"
   },
   "inv": {
     "dear": "{name}, bu taklifnoma siz uchun",
@@ -1514,11 +1511,58 @@
     "empty": "Hozircha jimjit. Bu yerda bitimlar, mehmonlar javoblari va xabarlar paydo boʻladi."
   },
   "vsetup": {
+    "kicker": "Ijrochi kabineti",
+    "business": {
+      "short": "Biznes",
+      "title": "Biznesingiz haqida aytib bering",
+      "hint": "Nomi va yoʻnalishini mijozlar lentada va yordamchi qidiruvida koʻradi.",
+      "after": "Keyin — asosiy xizmat va narx"
+    },
+    "offer": {
+      "short": "Xizmat",
+      "title": "Birinchi xizmat va narx",
+      "hint": "Mijozlar sizni bron qila olishi uchun bitta xizmat yetarli. Qolganlarini kabinetda qoʻshasiz.",
+      "after": "Keyin — ish rasmlari"
+    },
+    "photos": {
+      "short": "Rasm",
+      "title": "Ishlaringizni koʻrsating",
+      "hint": "Ulardan lentadagi birinchi nashr va profil portfoliosini yigʻamiz.",
+      "after": "Keyin AI yordamchi mijozlar beradigan bir nechta savolni soʻraydi"
+    },
+    "bizName": "Nomi",
+    "bizNamePlaceholder": "Masalan, «Ala-Too Photo» yoki ismingiz",
+    "category": "Yoʻnalish",
+    "city": "Shahar",
+    "phone": "Telefon",
+    "phoneHint": "Mijozlar uni koʻrmaydi — faqat EVENTUS AI bilan aloqa uchun",
+    "tagline": "Siz haqingizda qisqacha",
+    "taglineHint": "{n} ta belgi qoldi",
+    "taglinePlaceholder": "Butun Qirgʻiziston boʻylab toʻylarni suratga olamiz, reportaj va sahnalashtirilgan kadrlar",
+    "offerTitle": "Xizmat nomi",
+    "offerTitlePlaceholder": "Toʻy suratga olish, toʻliq kun",
+    "photosPicked": "{max} dan {n} tasi tanlandi",
+    "photosCover": "Birinchi rasm muqova boʻladi",
+    "photosMax": "Nashrda {n} tadan koʻp rasm boʻlmasin",
+    "photosHint": "Hozir oʻz rasmlaringiz boʻlmasa — kutubxonadan misollar oling va keyinroq kabinetda almashtiring.",
     "photoError": "Rasmni oʻqib boʻlmadi",
     "upload": "Yuklash",
+    "next": "Keyingi",
+    "finish": "Kabinetni ochish",
     "preview": "Lentada sizni shunday koʻrishadi",
+    "previewName": "Sizning nomingiz",
+    "previewTagline": "Nima bilan shugʻullanishingiz haqida bir-ikki qator",
+    "previewOffer": "Sizning xizmatingiz",
+    "previewCategory": "Yoʻnalish",
+    "previewHint": "Mijozlar lentani varaqlaydi, layk bosadi va toʻgʻridan-toʻgʻri nashrdan bron qiladi.",
+    "previewEmpty": "Yoʻnalishni tanlang — bu yerda rasmingiz paydo boʻladi",
     "priceFor": "Narx —",
-    "priceForHint": "Soat, bir necha soat, kun, tadbir, mehmon — bu xizmatni qanday sotishingiz"
+    "priceForHint": "Soat, bir necha soat, kun, tadbir, mehmon — bu xizmatni qanday sotishingiz",
+    "tellTitle": "Oʻzingiz haqingizda aytib bering — formani men toʻldiraman",
+    "tellHint": "Ovoz yoki matn bilan: nima bilan shugʻullanasiz, nomingiz, shahar, asosiy xizmat va narx. Keyin pastdagi maydonlarni tekshiring.",
+    "tellPlaceholder": "Masalan: «Svet studiyasi, Bishkekda toʻylarni suratga olamiz, toʻliq kun — 40 000 som»",
+    "tellFilled": "Toʻldirdim: {list}. Tekshiring va notoʻgʻri boʻlsa tuzating.",
+    "tellNothing": "Tushuna olmadim — pastdagi maydonlarni oʻzingiz toʻldiring."
   },
   "reviews": {
     "count": "{n} ta sharh",

@@ -63,3 +63,17 @@ describe("vendor AI assistant", () => {
     expect(r).toEqual({ text: "Могу закрепить дату.", offerIds: ["o-1"], questions: [] });
   });
 });
+
+describe("assistant knowledge in the vendor cabinet", () => {
+  it("counts answered questions towards the goal and the clients' questions still waiting", async () => {
+    const { assistantKnowledge, ASSISTANT_KNOWLEDGE_GOAL } = await import("../views/vendor");
+    const k = (a: string, i: number) => ({ id: `k${i}`, q: `q${i}`, a, at: "", source: "vendor" as const });
+    expect(assistantKnowledge({})).toEqual({ answered: 0, pending: 0, percent: 0 });
+    const some = assistantKnowledge({ aiKnowledge: [k("да", 1), k("нет", 2), k(" ", 3)] });
+    expect(some.answered).toBe(2);
+    expect(some.pending).toBe(1);
+    expect(some.percent).toBe(Math.round((2 / ASSISTANT_KNOWLEDGE_GOAL) * 100));
+    const full = assistantKnowledge({ aiKnowledge: Array.from({ length: 12 }, (_, i) => k("ok", i)) });
+    expect(full.percent).toBe(100);
+  });
+});
