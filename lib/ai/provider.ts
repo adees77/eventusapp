@@ -139,8 +139,8 @@ export async function chatCompletions(
     return res;
   }
   await noteFailure(mode, res);
-  // the key is wrong, out of money or the service is down: the other OpenAI-compatible provider takes over
-  if (openai && process.env.DEEPSEEK_API_KEY && process.env.AI_PROVIDER !== "openai" && (res.status === 401 || res.status === 403 || res.status === 429 || res.status >= 500)) {
+  // the key is wrong, out of money, has no model it may use, or the service is down: the other OpenAI-compatible provider takes over
+  if (openai && process.env.DEEPSEEK_API_KEY && process.env.AI_PROVIDER !== "openai" && [401, 403, 404, 429].concat(res.status >= 500 ? [res.status] : []).includes(res.status)) {
     console.error("[ai] openai failed, trying deepseek");
     return chatCompletions("deepseek", task, body, signal);
   }
