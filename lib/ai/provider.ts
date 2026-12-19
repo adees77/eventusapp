@@ -47,35 +47,45 @@ const DEEPSEEK_TASKS = {
  * the best chat model the key can actually use, picked once from GET /models and kept for the instance.
  */
 const replacement = new Map<string, string | null>();
+const exhausted = new Map<string, number>();
 
-/** The newest general GPT chat model in the list: gpt-N[.M] first, then its -mini; never audio/realtime/search variants */
-export function pickChatModel(ids: string[], mini: boolean): string | null {
+/** General GPT chat models in the list, the best first: newest gpt-N[.M], its -mini first for small tasks; never audio/realtime/search variants */
+export function rankChatModels(ids: string[], mini: boolean): string[] {
   const rank = (id: string) => {
     const m = /^gpt-(\d+)(?:\.(\d+))?o?(-mini)?$/.exec(id);
     if (!m) return -1;
     const v = Number(m[1]) * 100 + Number(m[2] ?? 0);
     return v * 2 + (!!m[3] === mini ? 1 : 0);
   };
-  const best = ids.map((id) => [id, rank(id)] as const).filter(([, r]) => r >= 0).sort((a, b) => b[1] - a[1])[0];
-  return best?.[0] ?? null;
+  return ids
+    .map((id) => [id, rank(id)] as const)
+    .filter(([, r]) => r >= 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([id]) => id);
 }
 
-async function availableModel(base: string, key: string, wanted: string, mini: boolean): Promise<string | null> {
-  if (replacement.has(wanted)) return replacement.get(wanted) ?? null;
-  let pick: string | null = null;
+/** The newest general GPT chat model in the list */
+export const pickChatModel = (ids: string[], mini: boolean): string | null => rankChatModels(ids, mini)[0] ?? null;
+
+/** Widely available models, tried last when the account's list gives nothing that works */
+const SAFE_MODELS = { mini: ["gpt-4.1-mini", "gpt-4o-mini", "gpt-4.1", "gpt-4o"], full: ["gpt-4.1", "gpt-4o", "gpt-4.1-mini", "gpt-4o-mini"] };
+
+/**
+ * Models to try instead of one that answered «not found», the best first. A model can be in the
+ * account's list and still refuse (organisation not verified, a project limited to some models), so
+ * there are several to try, not one.
+ */
+async function alternatives(base: string, key: string, wanted: string, mini: boolean): Promise<string[]> {
+  let listed: string[] = [];
   try {
     const res = await fetch(`${base}/models`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(5000) });
-    if (res.ok) {
-      const ids = ((await res.json()) as { data?: { id: string }[] }).data?.map((m) => m.id) ?? [];
-      pick = pickChatModel(ids, mini);
-    } else console.error("[ai] GET /models", res.status, (await res.text()).slice(0, 300));
+    if (res.ok) listed = ((await res.json()) as { data?: { id: string }[] }).data?.map((m) => m.id) ?? [];
+    else console.error("[ai] GET /models", res.status, (await res.text()).slice(0, 300));
   } catch (err) {
     console.error("[ai] GET /models", err);
   }
-  if (pick === wanted) pick = null;
-  console.error(`[ai] model «${wanted}» is not available for this key; using ${pick ?? "nothing (no chat model found)"}`);
-  replacement.set(wanted, pick);
-  return pick;
+  const ranked = rankChatModels(listed, mini);
+  return [...new Set([...ranked.slice(0, 4), ...SAFE_MODELS[mini ? "mini" : "full"]])].filter((id) => id !== wanted).slice(0, 6);
 }
 
 /** POST /chat/completions of an OpenAI-compatible provider with this task's model settings */
@@ -106,10 +116,23 @@ export async function chatCompletions(
 
   const known = replacement.get(wanted);
   let res = await post(known ?? wanted, known && !/^gpt-5/.test(known) ? legacyParams(settings) : {});
-  if (res.status === 404) {
-    console.error("[ai]", mode, wanted, "404", (await res.clone().text()).slice(0, 300));
-    const alt = await availableModel(base, key, wanted, task === "extract" || task === "talk");
-    if (alt) res = await post(alt, /^gpt-5/.test(alt) ? {} : legacyParams(settings));
+  if (res.status === 404 && (exhausted.get(wanted) ?? 0) < Date.now()) {
+    console.error("[ai]", mode, known ?? wanted, "404", (await res.clone().text()).slice(0, 300));
+    replacement.delete(wanted);
+    // nothing worked: don't run the whole list again on every request for a while
+    exhausted.set(wanted, Date.now() + 10 * 60_000);
+    // try the next best models until one answers; the one that does is kept for this instance
+    for (const alt of await alternatives(base, key, wanted, task === "extract" || task === "talk")) {
+      if (alt === known) continue;
+      res = await post(alt, /^gpt-5/.test(alt) ? {} : legacyParams(settings));
+      if (res.status === 404) continue;
+      if (res.ok) {
+        console.error(`[ai] model «${wanted}» is not available for this key; using ${alt}`);
+        replacement.set(wanted, alt);
+        exhausted.delete(wanted);
+      }
+      break;
+    }
   }
   if (res.ok) {
     lastFailure = null;
