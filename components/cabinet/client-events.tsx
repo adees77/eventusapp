@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { LinkButton } from "@/components/ui/link-button";
 import { NativeSelect } from "@/components/ui/native-select";
+import { CityPicker } from "@/components/city-picker";
 import { createEvent, setChecklist, updateEvent } from "@/lib/data/actions";
 import { CITIES } from "@/lib/data/seed/catalog";
 import { useClientEvents, useEventBudget } from "@/lib/data/views/client";
@@ -241,7 +242,7 @@ function Figure({ label, value }: { label: string; value: string }) {
 type EventData = Pick<EventItem, "title" | "date" | "city" | "guests" | "budget">;
 
 function EventDialog({ value, onClose, onSave }: { value: EventItem | "new" | null; onClose: () => void; onSave: (d: EventData) => void }) {
-  const { t, l } = useI18n();
+  const { t } = useI18n();
   const open = value !== null;
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -255,7 +256,6 @@ function EventDialog({ value, onClose, onSave }: { value: EventItem | "new" | nu
             initial={value === "new" ? null : value}
             onSave={onSave}
             onCancel={onClose}
-            l={l}
           />
         )}
       </DialogContent>
@@ -267,12 +267,10 @@ function EventForm({
   initial,
   onSave,
   onCancel,
-  l,
 }: {
   initial: EventItem | null;
   onSave: (d: EventData) => void;
   onCancel: () => void;
-  l: ReturnType<typeof useI18n>["l"];
 }) {
   const { t } = useI18n();
   const [title, setTitle] = useState(initial?.title ?? "");
@@ -312,13 +310,7 @@ function EventForm({
           <DatePicker value={date} onChange={setDate} clearable={false} placeholder={t("booking.selectDate")} />
         </Field>
         <Field label={t("dashboard.city")}>
-          <NativeSelect value={city} onChange={(e) => setCity(e.target.value)}>
-            {Object.entries(CITIES).map(([id, name]) => (
-              <option key={id} value={id}>
-                {l(name)}
-              </option>
-            ))}
-          </NativeSelect>
+          <CityPicker value={city} onChange={setCity} />
         </Field>
         <Field label={t("dashboard.guests")}>
           <input

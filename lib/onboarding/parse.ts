@@ -3,6 +3,7 @@
  * They run first and instantly; only when they give up do we ask the AI.
  * Every parser returns null when it is not sure.
  */
+import { KG_CITIES } from "@/lib/data/cities";
 import { addDays, addMonths, format, getDay, isBefore, isValid, setDate, startOfDay, startOfMonth } from "date-fns";
 import type { CategoryId } from "@/lib/data/types";
 
@@ -14,14 +15,39 @@ const iso = (d: Date) => format(d, "yyyy-MM-dd");
 
 // ── Names ─────────────────────────────────────────────────────
 
+// ── Small talk ────────────────────────────────────────────────
+
+/** A greeting at the start of a message, in any of the four languages */
+const GREETING =
+  /^\s*(привет\p{L}*|приветик|здравствуй\p{L}*|здрасьте|хай|добр(ый|ое|ого)\s+(день|утро|вечер|времени)|салам\p{L}*|ассалам\p{L}*|ас-салам\p{L}*|саламатсыз\p{L}*|саламатчылык|кутман\s+\p{L}+|assalom\p{L}*|salom\p{L}*|hi|hello|hey|good\s+(morning|afternoon|evening))(\s+(алейкум|алейкүм|aleykum|alaykum|alejkum))?[\s,.!)]*/iu;
+
+export type SmallTalk = "hello" | "how" | "thanks" | "who" | "question";
+
+/** What a message is when it is not an answer: a greeting, «how are you», thanks, «who are you», a question */
+export function smallTalk(text: string): SmallTalk | null {
+  const t = lower(text);
+  if (/(как (у тебя |у вас )?дела|как поживае|кандай(сыз|сың)|иштер кандай|qalaysiz|yaxshimisiz|how are you)/.test(t)) return "how";
+  if (/(кто ты|кто вы|ты кто|вы кто|что (ты )?умеешь|что вы умеете|ты (бот|робот)|сен ким|сиз ким|эмне кыла аласы|sen kimsan|siz kimsiz|nima qila olasan|who are you|what can you do|are you a bot)/.test(t)) return "who";
+  if (/^(спасибо|благодар|рахмат|raxmat|rahmat|thank)/.test(t)) return "thanks";
+  if (GREETING.test(text) && !text.replace(GREETING, "").trim()) return "hello";
+  if (/\?\s*$/.test(t)) return "question";
+  return null;
+}
+
+/** The message without a greeting in front: «Привет, я Айгерим» → «я Айгерим» */
+export const withoutGreeting = (text: string) => text.replace(GREETING, "").trim();
+
 export function parseName(text: string): string | null {
-  const t = text
+  if (/\?/.test(text) || smallTalk(text) === "how" || smallTalk(text) === "who") return null;
+  const t = withoutGreeting(text)
     .trim()
-    .replace(/^(меня зовут|я\s*[-—–]?|это|my name is|i am|i'm|call me)\s+/i, "")
+    .replace(/^(меня зовут|зовут|я\s*[-—–]?|это|менин атым|атым|мен|mening ismim|ismim|men|my name is|i am|i'm|call me)\s+/i, "")
     .split(/[,;]/)[0]
     .replace(/[.!]+$/g, "")
     .trim();
   if (t.length < 2 || t.length > 60 || /\d|@/.test(t) || t.split(/\s+/).length > 4) return null;
+  // a reply, not a name
+  if (/^(да|нет|ок|окей|ok|okay|ага|угу|ладно|хорошо|понятно|не знаю|ооба|жок|макул|ha|yo'q|xo'p|yes|no|sure)$/i.test(t)) return null;
   return t
     .split(/\s+/)
     .map((p) => p[0].toUpperCase() + p.slice(1))
@@ -177,6 +203,15 @@ export function parseCity(text: string): string | null {
   if (/(бишкек|bishkek|фрунзе)/.test(t)) return "bishkek";
   if (/(чолпон|cholpon|иссык|issyk)/.test(t)) return "cholpon-ata";
   if (/(^|[^а-яa-z])(ош|оше|osh)($|[^а-яa-z])/.test(t)) return "osh";
+  // any other city or village of Kyrgyzstan, also inflected («в Караколе», «из Таласа»)
+  const words = t.replace(/ё/g, "е").replace(/[^\p{L}\d-]+/gu, " ");
+  for (const city of KG_CITIES) {
+    for (const name of [city.name.ru, city.name.en]) {
+      const n = lower(name).replace(/ё/g, "е");
+      const stem = n.length > 5 ? n.slice(0, -1) : n;
+      if (new RegExp(`(^|\\s)${stem.replace(/[-]/g, "[- ]?")}`, "u").test(words)) return city.id;
+    }
+  }
   return null;
 }
 

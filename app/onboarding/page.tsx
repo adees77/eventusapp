@@ -38,7 +38,9 @@ import {
   progress,
   sanitizeAiFields,
   skipAnswer,
+  stepsFor,
 } from "@/lib/onboarding/script";
+import { smallTalk } from "@/lib/onboarding/parse";
 import { useActor, useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { eventTitle } from "@/components/onboarding/labels";
@@ -132,6 +134,9 @@ export default function OnboardingPage() {
     const out: Bubble[] = [];
     let asked: StepId | null = null;
     let pendingAck: string[] = [];
+    // the model's own wording of the next question, if it asked for the step that really comes next
+    let pendingAsk: { step: StepId; text: string } | null = null;
+    const ask = (s: StepId) => (pendingAsk?.step === s && pendingAsk.text ? pendingAsk.text : question(s));
     // answers as they were after each reply, to phrase acks
     let running: Answers = user?.name ? { name: user.name } : {};
     if (story) {
@@ -143,11 +148,14 @@ export default function OnboardingPage() {
       if (story.filled.includes("role") && running.role === "vendor") lines.push(t("onboarding.ack.vendor"));
       const extra = describe(story.filled, running);
       if (extra) lines.push(t("onboarding.ack.noted", { list: extra }));
-      pendingAck = lines.length
-        ? step === "summary"
-          ? lines
-          : [...lines, t("onboarding.ack.storyMore")]
-        : [t("onboarding.ack.storyNone")];
+      pendingAck = story.say
+        ? [story.say]
+        : lines.length
+          ? step === "summary"
+            ? lines
+            : [...lines, t("onboarding.ack.storyMore")]
+          : [t("onboarding.ack.storyNone")];
+      pendingAsk = story.ask ?? null;
     } else {
       const firstStep: StepId = running.name ? "role" : "name";
       const hello = running.name ? t("onboarding.q.helloName", { name: running.name.split(" ")[0] }) : t("onboarding.q.hello");
@@ -157,19 +165,24 @@ export default function OnboardingPage() {
 
     log.forEach((e, i) => {
       if (e.step !== asked) {
-        out.push({ from: "bot", lines: [...pendingAck, question(e.step)], key: `q${i}` });
+        out.push({ from: "bot", lines: [...pendingAck, ask(e.step)], key: `q${i}` });
         asked = e.step;
       } else if (pendingAck.length) {
         out.push({ from: "bot", lines: pendingAck, key: `a${i}` });
       }
       pendingAck = [];
+      pendingAsk = null;
       out.push({ from: "user", text: e.text, key: `u${i}` });
       if (!e.filled.length) {
-        out.push({ from: "bot", lines: [t(RETRY_KEYS[e.step] ?? "onboarding.retry.default")], key: `r${i}` });
+        // not an answer: the assistant reacts to what was said (greets back, answers) and asks again in other words
+        const again = e.ask?.step === e.step && e.ask.text ? e.ask.text : e.say ? question(e.step) : null;
+        const lines = e.say !== undefined ? [e.say, again ?? ""].filter(Boolean) : [t(RETRY_KEYS[e.step] ?? "onboarding.retry.default")];
+        out.push({ from: "bot", lines, key: `r${i}` });
         return;
       }
       running = replay(running, e, answers);
-      pendingAck = ackLines(e, running);
+      pendingAck = e.say ? [e.say] : ackLines(e, running);
+      pendingAsk = e.ask ?? null;
     });
 
     if (thinking) {
@@ -178,7 +191,7 @@ export default function OnboardingPage() {
       // asking again the same step after a successful reply happens after «Изменить» on the summary
       const reask = step !== asked || (log.length > 0 && log[log.length - 1].filled.length > 0);
       if (reask || pendingAck.length)
-        out.push({ from: "bot", lines: reask ? [...pendingAck, question(step)] : pendingAck, key: `q-${step}-${log.length}` });
+        out.push({ from: "bot", lines: reask ? [...pendingAck, ask(step)] : pendingAck, key: `q-${step}-${log.length}` });
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -213,6 +226,58 @@ export default function OnboardingPage() {
     setMulti([]);
   }
 
+  /** The chat as the model sees it: what is known, what is missing, the last lines */
+  function talkContext(a: Answers) {
+    const known: Record<string, string> = {};
+    if (a.name) known.name = a.name;
+    if (a.role) known.role = a.role;
+    if (a.eventType) known.event = eventTitle(a, t);
+    if (a.date) known.date = a.date;
+    if (a.city) known.city = l(CITIES[a.city]) || a.city;
+    if (a.guests) known.guests = String(a.guests);
+    if (a.budget !== undefined) known.budget = a.budget ? String(a.budget) : "not decided";
+    if (a.priorities) known.priorities = a.priorities.join(", ") || "none";
+    const pathOf: Answers = a.role ? a : { ...a, role: "client" };
+    const missing = stepsFor(pathOf).filter((s) => s !== "summary" && (STEPS[s].field ? a[STEPS[s].field!] === undefined : false));
+    const history = bubbles
+      .slice(-8)
+      .map((b) => (b.from === "bot" ? { from: "bot" as const, text: b.lines.join(" ").slice(0, 1000) } : { from: "user" as const, text: b.text.slice(0, 1000) }));
+    return { locale, known, missing: a.role ? missing : missing.filter((s) => s !== "role"), history };
+  }
+
+  type Talk = { fields: Partial<Answers>; say?: string; ask?: { step: StepId; text: string } };
+
+  /** One message to the model: the facts in it and the assistant's next words (null: no model / offline) */
+  async function talk(stepId: string, text: string, a: Answers): Promise<Talk | null> {
+    try {
+      const res = await fetch("/api/onboarding", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ step: stepId, text, today: format(new Date(), "yyyy-MM-dd"), talk: talkContext(a) }),
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as { fields?: unknown; say?: string; ask?: string; next?: string | null };
+      const fields = sanitizeAiFields(data.fields);
+      const next = data.next && data.next in STEPS ? (data.next as StepId) : null;
+      return {
+        fields,
+        say: typeof data.say === "string" ? data.say : undefined,
+        ask: next && data.ask ? { step: next, text: data.ask } : undefined,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  /** Without a model: a greeting, thanks or «who are you» still gets a human answer before the question */
+  function localSay(text: string): string | undefined {
+    const kind = smallTalk(text);
+    if (!kind) return undefined;
+    const first = (answers.name ?? user?.name ?? "").split(" ")[0];
+    if (kind === "hello") return first ? t("onboarding.small.helloName", { name: first }) : t("onboarding.small.hello");
+    return t(`onboarding.small.${kind}`);
+  }
+
   async function submitStory(raw: string) {
     const text = raw.trim();
     if (!text || thinking) return;
@@ -220,26 +285,20 @@ export default function OnboardingPage() {
     setThinking(text);
     const forced = introRole === "vendor" ? "vendor" : undefined;
     const local = parseStory(text, new Date(), forced);
-    let ai: Partial<Answers> = {};
-    // the local parser is strict; let the model fill the rest when it's configured
-    if (Object.keys(local).length < 5) {
-      try {
-        const res = await fetch("/api/onboarding", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ step: "story", text, today: format(new Date(), "yyyy-MM-dd") }),
-        });
-        if (res.ok) ai = sanitizeAiFields((await res.json()).fields);
-      } catch {
-        /* offline: keep what we parsed */
-      }
-    }
-    setThinking(null);
     const base: Answers = user?.name ? { name: user.name } : {};
+    // the model reads the story too (Kyrgyz, Uzbek, typos) and answers it like a person
+    const reply = await talk("story", text, base);
+    const ai = reply?.fields ?? {};
+    setThinking(null);
     // the chosen tab wins, then a clear "I offer services" phrase, then the model, then the local guess
-    const role = forced ?? (looksLikeVendor(text) ? "vendor" : (ai.role ?? local.role));
-    const next = mergeAnswers(base, { ...ai, ...local, role });
-    saveDraft(actor.id, { answers: next, log: [], story: { text, filled: filledSteps(base, next) } });
+    const role = forced ?? (looksLikeVendor(text) ? "vendor" : (ai.role ?? local.role ?? (smallTalk(text) ? undefined : "client")));
+    const next = mergeAnswers(base, { ...ai, ...local, ...(role ? { role } : {}) });
+    const say = reply?.say ?? localSay(text);
+    saveDraft(actor.id, {
+      answers: next,
+      log: [],
+      story: { text, filled: filledSteps(base, next), ...(say ? { say } : {}), ...(reply?.ask ? { ask: reply.ask } : {}) },
+    });
   }
 
   async function submitText(raw: string) {
@@ -247,24 +306,16 @@ export default function OnboardingPage() {
     if (intro) return submitStory(text);
     if (!text || !ready || step === "summary") return;
     setInput("");
-    const local = parseAnswer(step, text, answers);
-    if (local) return commit({ step, text }, local);
-
+    const local = smallTalk(text) === "hello" ? null : parseAnswer(step, text, answers);
     setThinking(text);
-    let fields: Partial<Answers> = {};
-    try {
-      const res = await fetch("/api/onboarding", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ step, text, today: format(new Date(), "yyyy-MM-dd") }),
-      });
-      if (res.ok) fields = sanitizeAiFields((await res.json()).fields);
-    } catch {
-      /* offline → ask again */
-    }
+    // every typed message goes to the model: it understands all four languages and answers like a person
+    const reply = await talk(step, text, answers);
     setThinking(null);
     const own = def.field;
-    commit({ step, text }, own && fields[own] !== undefined ? fields : null);
+    const fields = { ...(reply?.fields ?? {}), ...(local ?? {}) };
+    const patch = own && fields[own] !== undefined ? fields : null;
+    const say = reply?.say ?? (patch ? undefined : localSay(text));
+    commit({ step, text, ...(say !== undefined ? { say } : {}), ...(reply?.ask ? { ask: reply.ask } : {}) }, patch);
   }
 
   /** «По шагам» for a vendor: the path is already chosen, so the chat starts with the first vendor question */

@@ -30,6 +30,8 @@ const ICON: Record<NotificationKind, typeof Bell> = {
 
 /** Where a notification leads when it carries no link of its own (older ones) */
 function fallbackHref(kind: NotificationKind, role: string): string {
+  // the panel never leaves its own pages for the client app
+  if (role === "admin") return kind === "message" ? routes.adminMessages : kind === "escrow_disputed" ? routes.adminDisputes : routes.admin;
   const vendor = role === "vendor";
   switch (kind) {
     case "message":
@@ -101,7 +103,7 @@ export function NotificationsBell() {
                   key={n.id}
                   onClick={() => {
                     background(() => markNotificationsRead([n.id]));
-                    router.push(n.href || fallbackHref(n.kind, actor.role));
+                    router.push(n.href && (actor.role !== "admin" || n.href.startsWith(routes.admin)) ? n.href : fallbackHref(n.kind, actor.role));
                   }}
                   className="mx-1 flex items-start gap-3 rounded-lg px-3 py-2.5"
                 >

@@ -1,4 +1,5 @@
 import "server-only";
+import { smallTalk } from "@/lib/onboarding/parse";
 import type { ChatContentBlock, ChatContext, ChatEvent, ChatMessage } from "./protocol";
 
 /**
@@ -20,14 +21,104 @@ const QUESTIONS = {
     "What are your prepayment and cancellation terms?",
     "What sets you apart — what do clients praise most?",
   ],
+  ky: [
+    "Негизги бааңызга эмне кирет, эмнеси өзүнчө төлөнөт?",
+    "Кардарлар сизди майрамга канча убакыт калганда брондошот?",
+    "Башка шаарларга, мисалы Ысык-Көлгө барасызбы, ал канча турат?",
+    "Алдын ала төлөм жана жокко чыгаруу шарттарыңыз кандай?",
+    "Башкалардан эмнеңиз менен айырмаланасыз — кардарлар эмнени көбүрөөк мактайт?",
+  ],
+  uz: [
+    "Asosiy narxingizga nimalar kiradi, nimalar alohida to'lanadi?",
+    "Mijozlar sizni bayramdan qancha oldin band qilishadi?",
+    "Boshqa shaharlarga, masalan Issiqko'lga borasizmi, bu qancha turadi?",
+    "Oldindan to'lov va bekor qilish shartlaringiz qanday?",
+    "Boshqalardan nimangiz bilan farq qilasiz — mijozlar nimani ko'proq maqtashadi?",
+  ],
 };
+
+type Lang = keyof typeof QUESTIONS;
+
+const PHRASES: Record<Lang, Record<"hello" | "how" | "thanks" | "who" | "question" | "unsure" | "back" | "look" | "pending" | "posted" | "added" | "saved" | "covered", string>> = {
+  ru: {
+    hello: "Здравствуйте! Рад вас слышать.",
+    how: "Спасибо, всё хорошо. Давайте сделаем так, чтобы клиенты получали ответы сразу.",
+    thanks: "Пожалуйста, обращайтесь.",
+    who: "Я ваш помощник: собираю ответы на вопросы клиентов, чтобы ИИ в ваших чатах отвечал за вас, и делаю публикации из фото.",
+    question: "Хороший вопрос. Подробно отвечу, когда подключат полноценный ИИ, а пока помогу собрать ответы для клиентов.",
+    unsure: "Ничего страшного, к этому можно вернуться позже.",
+    back: "Тогда такой вопрос:",
+    look: "Смотрю ваш профиль.",
+    pending: "Клиенты спрашивали: «{q}». Что им отвечать?",
+    posted: "Готово, публикация уже в ленте.",
+    added: "Добавил «{x}» в ваши направления.",
+    saved: "Записал.",
+    covered: "Основное собрали. Присылайте фото в любое время — сделаю публикацию.",
+  },
+  en: {
+    hello: "Hello! Good to hear from you.",
+    how: "Thanks, all good. Let's make sure clients get answers right away.",
+    thanks: "You're welcome.",
+    who: "I'm your assistant: I collect answers to clients' questions so the AI in your chats can reply for you, and I make posts from your photos.",
+    question: "Good question. I'll answer it in full once the full AI is connected; for now I'll help collect answers for clients.",
+    unsure: "No problem, we can come back to it later.",
+    back: "Then here's another one:",
+    look: "Let me look at your profile.",
+    pending: "Clients asked: «{q}». What should I answer them?",
+    posted: "Done, the post is in the feed.",
+    added: "Added «{x}» to your directions.",
+    saved: "Saved.",
+    covered: "That covers the main questions. Send photos any time — I'll make a post.",
+  },
+  ky: {
+    hello: "Саламатсызбы! Сизди угуп турганыма кубанычтамын.",
+    how: "Рахмат, баары жакшы. Кардарлар жоопту дароо алгыдай кылалы.",
+    thanks: "Эч нерсе эмес, кайрылыңыз.",
+    who: "Мен сиздин жардамчыңызмын: кардарлардын суроолоруна жооп чогултам, ошондо чаттарыңыздагы ИИ сиздин ордуңузга жооп берет. Сүрөттөрдөн жарыя да жасайм.",
+    question: "Жакшы суроо. Толук ИИ туташканда кеңири жооп берем, азырынча кардарлар үчүн жооптарды чогултууга жардам берем.",
+    unsure: "Эч нерсе эмес, буга кийин кайра келсек болот.",
+    back: "Анда мындай суроо:",
+    look: "Профилиңизди карап жатам.",
+    pending: "Кардарлар сурашкан: «{q}». Аларга эмне деп жооп берели?",
+    posted: "Даяр, жарыя лентада.",
+    added: "«{x}» багыттарыңызга кошулду.",
+    saved: "Жазып алдым.",
+    covered: "Негизгисин чогулттук. Каалаган убакта сүрөт жибериңиз — жарыя жасайм.",
+  },
+  uz: {
+    hello: "Assalomu alaykum! Sizni eshitganimdan xursandman.",
+    how: "Rahmat, hammasi yaxshi. Mijozlar javobni darhol olishsin.",
+    thanks: "Arzimaydi, murojaat qiling.",
+    who: "Men sizning yordamchingizman: mijozlar savollariga javoblarni yig'aman, shunda chatlaringizdagi AI siz uchun javob beradi. Rasmlardan post ham qilaman.",
+    question: "Yaxshi savol. To'liq AI ulanganda batafsil javob beraman, hozircha mijozlar uchun javoblarni yig'ishga yordam beraman.",
+    unsure: "Hechqisi yo'q, bunga keyinroq qaytamiz.",
+    back: "Unda bunday savol:",
+    look: "Profilingizni ko'ryapman.",
+    pending: "Mijozlar so'rashgan: «{q}». Ularga nima deb javob beraylik?",
+    posted: "Tayyor, post lentada.",
+    added: "«{x}» yo'nalishlaringizga qo'shildi.",
+    saved: "Yozib oldim.",
+    covered: "Asosiylarini yig'dik. Istalgan vaqtda rasm yuboring — post qilaman.",
+  },
+};
+
+const isToolMsg = (m: ChatMessage) => typeof m.content !== "string" && (m.content as ChatContentBlock[]).some((b) => b.type === "tool_result");
+
+/** An answer as a client should read it: capital letter, single spaces, a full stop */
+function tidy(s: string): string {
+  const t = s.replace(/\s+/g, " ").replace(/\s+([,.!?])/g, "$1").trim();
+  if (!t) return t;
+  const cap = t[0].toUpperCase() + t.slice(1);
+  return /[.!?…]$/.test(cap) ? cap : `${cap}.`;
+}
 
 const lastText = (m?: ChatMessage) =>
   !m ? "" : typeof m.content === "string" ? m.content : (m.content as ChatContentBlock[]).map((b) => (b.type === "text" ? b.text : "")).join("");
 
 export async function* streamVendorSelfMock(messages: ChatMessage[], ctx: ChatContext): AsyncGenerator<ChatEvent> {
-  const en = ctx.locale === "en";
-  const qs = en ? QUESTIONS.en : QUESTIONS.ru;
+  const lang: Lang = ctx.locale in QUESTIONS ? (ctx.locale as Lang) : "ru";
+  const qs = QUESTIONS[lang];
+  const P = PHRASES[lang];
   const last = messages[messages.length - 1];
   const isToolResult = typeof last.content !== "string" && (last.content as ChatContentBlock[]).some((b) => b.type === "tool_result");
   const assistantTexts = messages.filter((m) => m.role === "assistant").map(lastText);
@@ -40,23 +131,36 @@ export async function* streamVendorSelfMock(messages: ChatMessage[], ctx: ChatCo
     const result = (last.content as ChatContentBlock[]).find((b) => b.type === "tool_result");
     const raw = result && result.type === "tool_result" && typeof result.content === "string" ? result.content : "{}";
     const data = JSON.parse(raw) as { pending?: string[]; posted?: number; added?: string };
-    if (data.pending?.length) text = en ? `Clients asked: «${data.pending[0]}». What should I answer them?` : `Клиенты спрашивали: «${data.pending[0]}». Что им отвечать?`;
-    else if (data.posted) text = en ? "Done, the post is in the feed." : "Готово, публикация уже в ленте.";
-    else if (data.added) text = en ? `Added «${data.added}» to your directions.` : `Добавил «${data.added}» в ваши направления.`;
-    else text = en ? "Saved." : "Записал.";
-    if (!data.pending?.length && nextQ) text += ` ${nextQ}`;
-    else if (!data.pending?.length) text += en ? " That covers the main questions. Send photos any time — I'll make a post." : " Основное собрали. Присылайте фото в любое время — сделаю публикацию.";
+    const greeted = messages.some((m) => m.role === "user" && !isToolMsg(m) && smallTalk(lastText(m)) === "hello");
+    if (data.pending?.length) text = P.pending.replace("{q}", data.pending[0]);
+    else if (data.posted) text = P.posted;
+    else if (data.added) text = P.added.replace("{x}", data.added);
+    else {
+      const prev = messages[messages.length - 2];
+      const used = Array.isArray(prev?.content) ? (prev.content as ChatContentBlock[]).find((b) => b.type === "tool_use") : undefined;
+      const profileRead = used?.type === "tool_use" && used.name === "get_my_profile";
+      text = profileRead ? (greeted ? P.hello : "") : P.saved;
+    }
+    if (!data.pending?.length && nextQ) text = `${text} ${nextQ}`.trim();
+    else if (!data.pending?.length) text = `${text} ${P.covered}`.trim();
   } else if (!assistantTexts.length) {
     tool = { name: "get_my_profile", input: {} };
-    text = en ? "Let me look at your profile." : "Смотрю ваш профиль.";
+    text = P.look;
   } else {
     const said = lastText(last);
+    const kind = smallTalk(said);
+    const unsure = /^(не знаю|хз|пока не знаю|билбейм|bilmayman|don'?t know|not sure)/i.test(said.trim());
     const prevQ = assistantTexts[assistantTexts.length - 1].match(/[^.!?]*\?/g)?.pop()?.replace(/^.*«|».*$/g, "").trim();
     const direction = /(также|ещё|еще|also)\s+(занимаемся|делаем|do|offer)\s+([\p{L} -]{3,40})/iu.exec(said)?.[3]?.trim();
-    if (ctx.unpostedPhotos && ctx.unpostedPhotos > 0) tool = { name: "create_post", input: { caption: said.slice(0, 600) } };
-    else if (direction) tool = { name: "add_direction", input: { name: direction } };
-    else if (prevQ) tool = { name: "save_answer", input: { question: prevQ.slice(0, 300), answer: said.slice(0, 1000) } };
-    else text = nextQ ?? (en ? "Tell me about your services." : "Расскажите о своих услугах.");
+    if (ctx.unpostedPhotos && ctx.unpostedPhotos > 0) tool = { name: "create_post", input: { caption: tidy(said).slice(0, 600) } };
+    else if (kind && kind !== "question") text = `${P[kind]} ${prevQ ? `${P.back} ${prevQ}` : (nextQ ?? "")}`.trim();
+    else if (kind === "question") text = `${P.question} ${prevQ ?? nextQ ?? ""}`.trim();
+    else if (unsure) {
+      const later = qs.find((q) => !asked.includes(q) && q !== prevQ);
+      text = `${P.unsure} ${later ? `${P.back} ${later}` : P.covered}`;
+    } else if (direction) tool = { name: "add_direction", input: { name: direction } };
+    else if (prevQ) tool = { name: "save_answer", input: { question: prevQ.slice(0, 300), answer: tidy(said).slice(0, 1000) } };
+    else text = nextQ ?? P.covered;
   }
 
   for (const w of text.split(/(\s+)/)) if (w) yield { type: "text", text: w };

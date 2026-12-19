@@ -53,7 +53,7 @@ export default function AdminBookings() {
                   <td className="px-4 py-3 text-right tabular-nums">{money(b.total)}</td>
                   <td className="px-4 py-3 text-right">
                     {conversationId && (
-                      <Link href={routes.chat(conversationId)} className="text-primary hover:underline">
+                      <Link href={routes.adminChat(conversationId)} className="text-primary hover:underline">
                         {t("dashboard.chat")}
                       </Link>
                     )}

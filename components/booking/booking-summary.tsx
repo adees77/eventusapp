@@ -40,7 +40,7 @@ export function BookingSummary({
           <div className="truncate text-xs text-muted-foreground">{vendor.name}</div>
           <div className={cn("font-medium", compact ? "line-clamp-1 text-sm" : "text-md")}>{l(offer.title)}</div>
           <div className="mt-0.5 text-sm text-text-secondary tabular-nums">
-            {date ? fmt(date, "d MMMM yyyy, EEEEEE") : t("booking.selectDate")} · {qty} × {money(offer.price)}
+            {date ? fmt(date, "d MMMM yyyy, EEEEEE") : t("booking.selectDate")} · {qty > 1 ? `${qty} × ` : ""}{money(offer.price)}
           </div>
         </div>
         {children}

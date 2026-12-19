@@ -101,6 +101,10 @@ export const can = {
 
   viewConversation: (a: Actor, db: DB, c: Conversation) =>
     isAdmin(a) || c.clientId === a.id || ownsVendor(a, db.vendors.find((v) => v.id === c.vendorId)),
+  /** Anyone with an account writes to support in their own thread; only the panel's admin answers */
+  writeSupport: (a: Actor) => a.role === "client" || a.role === "vendor",
+  answerSupport: (a: Actor) => isAdmin(a),
+
   sendMessage: (a: Actor, db: DB, c: Conversation) =>
     c.clientId === a.id || ownsVendor(a, db.vendors.find((v) => v.id === c.vendorId)),
 

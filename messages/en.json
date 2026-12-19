@@ -1,5 +1,9 @@
 {
   "common": {
+    "citySearch": "Find a city or village",
+    "cityMore": "{n} more",
+    "cityNone": "No such city in the list",
+    "cityPick": "Choose a city",
     "loading": "Loading",
     "error": "Something went wrong",
     "retry": "Try again",
@@ -598,7 +602,7 @@
       "default": "I didn't quite get that. Pick an option below or try rephrasing.",
       "name": "Please type just your name.",
       "date": "I couldn't read the date. Try “August 15” or “in June”.",
-      "city": "For now we work in Bishkek, Osh and Cholpon-Ata. Pick a city below.",
+      "city": "I couldn't find that city. Write the name again or pick one below.",
       "guests": "Type the number of guests, e.g. “150”.",
       "budget": "Type an amount, e.g. “1.5 million” or “800k”.",
       "phone": "The number seems to be missing digits. For example: 0700 123 456.",
@@ -695,7 +699,15 @@
       "none": "Done, your event is saved. I could not find free vendors on that date yet — tell me what matters most and I will find options, nearby dates included."
     },
     "vendorHandoff": "Your profile is live in the feed. Now let's teach me to answer clients for you: I'll ask 5–7 questions clients ask most often. You can stop any time and come back later. First: how many years have you been working, and how many events a month do you usually take?",
-    "vendorThread": "Getting to know you"
+    "vendorThread": "Getting to know you",
+    "small": {
+      "hello": "Hello! Nice to see you.",
+      "helloName": "Hello, {name}! Nice to see you.",
+      "how": "Thank you, all good — lots of celebrations today. Let's take care of yours.",
+      "thanks": "You're welcome, happy to help.",
+      "who": "I'm the EVENTUS AI assistant: I help plan a celebration and find vendors — a hall, a motorcade, a host, a photographer and the rest. First, a couple of questions about your event.",
+      "question": "Good question — I'll answer it properly as soon as we have the basics about your celebration. It takes a minute."
+    }
   },
   "escrow": {
     "title": "Safe deal",
@@ -1039,7 +1051,18 @@
     "categoryFee": "Fee per deal",
     "categoryFeeHint": "A fixed amount the service keeps from each completed deal in this category. Empty means no fee.",
     "categorySaved": "Category saved",
-    "noFee": "no fee"
+    "noFee": "no fee",
+    "otherLanguages": "Other languages",
+    "currency": "Currency",
+    "messages": "Messages",
+    "messagesWaiting": "Awaiting reply: {n}",
+    "messagesHint": "Clients' and vendors' chats with support",
+    "messagesEmpty": "No one has written to support yet",
+    "replyPlaceholder": "Reply as support",
+    "you": "You",
+    "aiAssistant": "AI assistant",
+    "readOnlyChat": "Client and vendor chat — read only",
+    "chatEmpty": "No messages in this chat yet"
   },
   "inv": {
     "dear": "{name}, this invitation is for you",
@@ -1676,7 +1699,9 @@
     "tellHint": "By voice or text: what you do, your name, city, main service and price. Then check the fields below.",
     "tellPlaceholder": "For example: «Svet studio, we shoot weddings in Bishkek, full day 40,000 som»",
     "tellFilled": "Filled in: {list}. Check it and fix anything that is off.",
-    "tellNothing": "I could not make it out: fill in the fields below yourself."
+    "tellNothing": "I could not make it out: fill in the fields below yourself.",
+    "pricePerEvent": "Price per event",
+    "pricePerEventHint": "The price is for the whole event. If your terms differ, agree on them with the client in the chat."
   },
   "reviews": {
     "count": "{n} review|{n} reviews|{n} reviews",
@@ -1914,6 +1939,12 @@
       "fee": "A fixed fee per completed booking: the amount depends on the category and is shown in the deal card and in Finance.",
       "payout": "The prepayment minus the fee is paid out after the event once the client confirms it went well, or automatically a few days later.",
       "assistant": "It answers clients on your behalf while you are busy and sends booking cards. Tell it about your work in «AI assistant» so the answers are more precise."
-    }
+    },
+    "chat": "Chat with us",
+    "chatHint": "We answer right here, usually within an hour",
+    "chatTitle": "EVENTUS support",
+    "chatPlaceholder": "Describe your question",
+    "chatEmptyTitle": "How can we help?",
+    "chatEmpty": "Write your question — the support team will answer right in this chat, and you'll get a notification."
   }
 }

@@ -46,7 +46,8 @@ export async function proxy(request: NextRequest) {
 
   if (onAdminHost) {
     if (pathname === "/") return harden(NextResponse.redirect(new URL(LOGIN, request.url)));
-    if (!under(pathname, "/admin") && !under(pathname, "/api/admin")) {
+    // /api/version: the panel, too, checks whether a newer version is live
+    if (!under(pathname, "/admin") && !under(pathname, "/api/admin") && pathname !== "/api/version") {
       return NextResponse.redirect(new URL(`${pathname}${search}`, MAIN_ORIGIN));
     }
   }

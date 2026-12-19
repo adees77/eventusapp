@@ -70,6 +70,8 @@ export const routes = {
   vendorHome: "/vendor",
   vendorAssistant: "/vendor/assistant",
   support: "/support",
+  /** the user's own chat with the support team */
+  supportChat: "/support/chat",
   vendorCalendar: "/vendor#calendar",
   vendorBookings: "/vendor/bookings",
   vendorFinance: "/vendor/finance",
@@ -101,6 +103,11 @@ export const routes = {
   /** The short public link a vendor pastes into other social networks: eventusai.app/v/name */
   vendorShort: (slug: string) => `/v/${latinSlug(slug)}`,
   adminUsers: "/admin/users",
+  /** support chats with clients and vendors */
+  adminMessages: "/admin/messages",
+  adminSupportThread: (userId: string) => `/admin/messages/${encodeURIComponent(userId)}`,
+  /** a client↔vendor chat as the panel reads it (disputes, bookings) */
+  adminChat: (conversationId: string) => `/admin/messages/chat/${encodeURIComponent(conversationId)}`,
   adminPosts: "/admin/posts",
   adminReviews: "/admin/reviews",
   adminSettings: "/admin/settings",

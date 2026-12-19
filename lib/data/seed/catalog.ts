@@ -1,4 +1,5 @@
 import type { Category, LText } from "../types";
+import { CITY_NAMES } from "../cities";
 
 export const CATEGORIES: Category[] = [
   { id: "cars", name: { ru: "Кортежи", en: "Motorcades" }, icon: "car", order: 1 },
@@ -15,11 +16,8 @@ export const CATEGORIES: Category[] = [
   { id: "shows", name: { ru: "Шоу и фейерверки", en: "Shows & fireworks" }, icon: "flame", order: 12 },
 ];
 
-export const CITIES: Record<string, LText> = {
-  bishkek: { ru: "Бишкек", en: "Bishkek" },
-  "cholpon-ata": { ru: "Чолпон-Ата", en: "Cholpon-Ata" },
-  osh: { ru: "Ош", en: "Osh" },
-};
+/** Every city of Kyrgyzstan the app knows (lib/data/cities.ts); seed vendors live in the first three */
+export const CITIES: Record<string, LText> = CITY_NAMES;
 
 export const REVIEW_AUTHORS = [
   "Айгерим К.",

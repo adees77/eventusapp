@@ -4,6 +4,7 @@
  * the booking flow behave exactly like with the real model — only the
  * language understanding is simpler.
  */
+import { smallTalk } from "@/lib/onboarding/parse";
 import { addDays, format, isBefore, parseISO, setDate, setMonth, startOfDay } from "date-fns";
 import { enUS, ru } from "date-fns/locale";
 import type { CategoryId, Locale } from "@/lib/data/types";
@@ -164,6 +165,53 @@ function detectLocale(text: string, fallback: Locale): Locale {
   return lat > cyr ? "en" : "ru";
 }
 
+/** The language of a short message: Kyrgyz and Uzbek have letters and words of their own */
+function speechLang(text: string, fallback: Locale): "ru" | "en" | "ky" | "uz" {
+  if (/[ңөү]/i.test(text) || /(саламатсыз|рахмат сиз|кандай)/i.test(text)) return "ky";
+  if (/(assalom|salom|rahmat|raxmat|qalay|yaxshi|o['ʻ’]|g['ʻ’])/i.test(text)) return "uz";
+  if (fallback === "ky" || fallback === "uz") return fallback;
+  return fallback === "en" ? "en" : "ru";
+}
+
+const SMALL = {
+  ru: {
+    hello: "Здравствуйте! Рада вас видеть.",
+    helloName: "Здравствуйте, {name}! Рада вас видеть.",
+    how: "Спасибо, у меня всё отлично — сегодня много праздников.",
+    thanks: "Пожалуйста, мне приятно помочь.",
+    who: "Я ассистент EVENTUS AI: подбираю исполнителей к празднику и проверяю, свободны ли они на вашу дату.",
+    offer: "Расскажите, что празднуете и когда — подберу зал, кортеж, ведущего или фотографа.",
+    more: "Что ещё подобрать к празднику?",
+  },
+  en: {
+    hello: "Hello! Nice to see you.",
+    helloName: "Hello, {name}! Nice to see you.",
+    how: "Thanks, all good — lots of celebrations today.",
+    thanks: "You're welcome, happy to help.",
+    who: "I'm the EVENTUS AI assistant: I find vendors for your celebration and check they're free on your date.",
+    offer: "Tell me what you're celebrating and when — I'll find a hall, motorcade, host or photographer.",
+    more: "What else shall I find for the celebration?",
+  },
+  ky: {
+    hello: "Саламатсызбы! Сизди көргөнүмө кубанычтамын.",
+    helloName: "Саламатсызбы, {name}! Сизди көргөнүмө кубанычтамын.",
+    how: "Рахмат, баары жакшы — бүгүн тойлор көп.",
+    thanks: "Эч нерсе эмес, жардам бергеним кубаныч.",
+    who: "Мен EVENTUS AI жардамчысымын: майрамыңызга аткаруучуларды тандап, алар сиздин күнүңүздө бош экенин текшерем.",
+    offer: "Эмне майрамдайсыз жана качан — айтыңыз, зал, кортеж, алып баруучу же фотограф тандап берем.",
+    more: "Майрамга дагы эмне тандап берейин?",
+  },
+  uz: {
+    hello: "Assalomu alaykum! Sizni ko'rganimdan xursandman.",
+    helloName: "Assalomu alaykum, {name}! Sizni ko'rganimdan xursandman.",
+    how: "Rahmat, hammasi yaxshi — bugun to'ylar ko'p.",
+    thanks: "Arzimaydi, yordam berganimdan xursandman.",
+    who: "Men EVENTUS AI yordamchisiman: bayramingizga ijrochilarni tanlayman va ular sizning sanangizda bo'shligini tekshiraman.",
+    offer: "Nimani va qachon nishonlayotganingizni ayting — zal, kortej, boshlovchi yoki fotograf topib beraman.",
+    more: "Bayramga yana nima topib beray?",
+  },
+} as const;
+
 let idCounter = 0;
 const toolId = () => `toolu_mock_${Date.now().toString(36)}_${(idCounter++).toString(36)}`;
 
@@ -223,6 +271,18 @@ export function mockTurn(messages: ChatMessage[], ctx: ChatContext): MockTurn {
   const date = merged.date ?? ctx.event?.date ?? ctx.plannerDate ?? undefined;
   const guests = merged.guests ?? ctx.event?.guests;
   const dateFromContext = !merged.date && date;
+
+  // A greeting, «how are you», thanks or «who are you»: answer like a person, then offer help
+  const kind = smallTalk(lastUserText);
+  if (kind && kind !== "question" && !latestHasInfo) {
+    const lang = speechLang(lastUserText, locale);
+    const first = ctx.userName?.split(" ")[0];
+    const S = SMALL[lang];
+    const hello = first ? S.helloName.replace("{name}", first) : S.hello;
+    const offer = alreadySearched ? S.more : S.offer;
+    if (kind === "hello") return { text: `${hello} ${offer}` };
+    return { text: `${S[kind]} ${offer}` };
+  }
 
   // Small talk after results
   if (!latestHasInfo && alreadySearched) {

@@ -227,6 +227,22 @@ begin
   perform set_config('role', 'none', true);
   assert exists (select 1 from public.notifications where user_id = c1 and kind = 'rsvp'), 'FAIL: rsvp notification';
 
+  -- ── support chat: own thread only, never as support ──
+  perform set_config('request.jwt.claims', json_build_object('sub', c1, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  insert into public.support_messages (user_id, text) values (c1, 'Вопрос');
+  begin insert into public.support_messages (user_id, text, from_support) values (c1, 'fake', true);
+    raise exception 'FAIL: posted as support' using errcode = 'T0001';
+  exception when insufficient_privilege then null; end;
+  begin insert into public.support_messages (user_id, text) values (c2, 'чужой');
+    raise exception 'FAIL: wrote into another thread' using errcode = 'T0001';
+  exception when insufficient_privilege then null; end;
+  perform set_config('request.jwt.claims', json_build_object('sub', c2, 'role', 'authenticated')::text, true);
+  assert (select count(*) from public.support_messages) = 0, 'FAIL: reads another thread';
+  perform set_config('role', 'anon', true);
+  assert public.admin_panel_support(repeat('x', 40)) is null, 'FAIL: support thread without the panel secret';
+  perform set_config('role', 'none', true);
+
   raise notice 'smoke: all checks passed';
 end $$;
 

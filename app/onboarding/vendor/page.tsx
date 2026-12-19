@@ -15,12 +15,13 @@ import { Composer } from "@/components/chat/composer";
 import { useChatStore } from "@/lib/ai/chat-store";
 import { signUpVendor } from "@/lib/data/actions";
 import { CITIES } from "@/lib/data/seed/catalog";
+import { CityList } from "@/components/city-picker";
 import { useCategories } from "@/lib/data/views/catalog";
 import { useUser } from "@/lib/data/views/users";
 import { useOwnVendor } from "@/lib/data/views/vendor";
 import { specFacts } from "@/lib/data/specs";
 import type { CategoryId, VendorSpecs } from "@/lib/data/types";
-import { defaultUnit, unitText, UnitPicker, type UnitValue } from "@/components/vendor-panel/unit-picker";
+import { unitText, type UnitValue } from "@/components/vendor-panel/unit-picker";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { useOnboardingDraft } from "@/lib/onboarding/draft";
 import { type Answers, parseStory, sanitizeAiFields } from "@/lib/onboarding/script";
@@ -62,7 +63,6 @@ export default function VendorSetupPage() {
   const [tagline, setTagline] = useState(prefill?.tagline ?? "");
   const [offerTitle, setOfferTitle] = useState(prefill?.offerTitle ?? "");
   const [price, setPrice] = useState(prefill?.offerPrice ? String(prefill.offerPrice) : "");
-  const [unit, setUnit] = useState<UnitValue | null>(null);
   const [uploads, setUploads] = useState<string[]>([]);
   const [picked, setPicked] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -80,7 +80,8 @@ export default function VendorSetupPage() {
 
   const priceNum = Number(price.replace(/\s/g, ""));
   // what the price is for: the category's usual period until the vendor picks another
-  const unitOf = unit ?? (category ? defaultUnit(category) : { per: "event" as const, qty: 1, text: "" });
+  // a price at sign-up is always for the whole event; other terms are agreed in the chat
+  const unitOf: UnitValue = { per: "event", qty: 1, text: "" };
   const valid: Record<Step, boolean> = {
     business: bizName.trim().length >= 2 && !!category && !!city,
     offer: tagline.trim().length >= 10 && offerTitle.trim().length >= 2 && priceNum > 0,
@@ -216,7 +217,6 @@ export default function VendorSetupPage() {
                     if (a.bizName) setBizName(a.bizName);
                     if (a.category && categories.some((c) => c.id === a.category)) {
                       setCategory(a.category);
-                      setUnit(null);
                     }
                     if (a.city && CITIES[a.city]) setCity(a.city);
                     if (a.phone) setPhone(a.phone);
@@ -244,7 +244,6 @@ export default function VendorSetupPage() {
                         aria-pressed={category === c.id}
                         onClick={() => {
                           setCategory(c.id);
-                          setUnit(null);
                           setPicked(null);
                         }}
                         className={cn(
@@ -261,22 +260,7 @@ export default function VendorSetupPage() {
                 <div className="grid gap-6">
                   <fieldset className="flex flex-col gap-1.5">
                     <legend className="mb-1.5 text-sm text-text-secondary">{t("vsetup.city")}</legend>
-                    <div className="flex rounded-lg p-0.5 bg-foreground/[0.045]">
-                      {Object.entries(CITIES).map(([id, name]) => (
-                        <button
-                          key={id}
-                          type="button"
-                          aria-pressed={city === id}
-                          onClick={() => setCity(id)}
-                          className={cn(
-                            "h-9 flex-1 rounded-md px-2 text-sm whitespace-nowrap transition-colors",
-                            city === id ? "bg-secondary text-secondary-foreground" : "text-text-secondary hover:text-foreground",
-                          )}
-                        >
-                          {l(name)}
-                        </button>
-                      ))}
-                    </div>
+                    <CityList value={city} onChange={setCity} />
                   </fieldset>
                   <Field label={t("vsetup.phone")} hint={t("vsetup.phoneHint")}>
                     <input
@@ -314,8 +298,8 @@ export default function VendorSetupPage() {
                     className={inputClass}
                   />
                 </Field>
-                <div className="grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)]">
-                  <Field label={t("vp.price")}>
+                <div className="grid gap-3 sm:grid-cols-[220px_minmax(0,1fr)] sm:items-end">
+                  <Field label={t("vsetup.pricePerEvent")}>
                     <span className="relative flex items-center">
                       <input
                         value={price}
@@ -327,9 +311,7 @@ export default function VendorSetupPage() {
                       <span className="pointer-events-none absolute right-3 text-xs text-muted-foreground">{t("specs.som")}</span>
                     </span>
                   </Field>
-                  <Field label={t("vsetup.priceFor")} hint={t("vsetup.priceForHint")}>
-                    {category && <UnitPicker category={category} value={unitOf} onChange={setUnit} />}
-                  </Field>
+                  <p className="pb-3 text-xs leading-relaxed text-muted-foreground">{t("vsetup.pricePerEventHint")}</p>
                 </div>
               </>
             )}

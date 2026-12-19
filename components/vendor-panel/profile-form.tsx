@@ -9,6 +9,7 @@ import { Field, Section, inputClass, textareaClass } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { updateVendor } from "@/lib/data/actions";
+import { CityPicker } from "@/components/city-picker";
 import { type CategoryId, type Vendor } from "@/lib/data/types";
 import { useCategories } from "@/lib/data/views/catalog";
 import { readPhoto } from "@/lib/photos";
@@ -24,6 +25,7 @@ export function VendorProfileForm({ vendor }: { vendor: Vendor }) {
   const [tagline, setTagline] = useState(vendor.tagline[locale]);
   const [description, setDescription] = useState(vendor.description[locale]);
   const [phone, setPhone] = useState(vendor.phone);
+  const [city, setCity] = useState(vendor.city);
   const [prepay, setPrepay] = useState(String(vendor.prepayPercent));
   const [portfolio, setPortfolio] = useState(vendor.portfolio);
   const [extra, setExtra] = useState<CategoryId[]>(vendor.extraCategories ?? []);
@@ -61,6 +63,7 @@ export function VendorProfileForm({ vendor }: { vendor: Vendor }) {
           tagline: { ...vendor.tagline, [locale]: tagline.trim().slice(0, 120) },
           description: { ...vendor.description, [locale]: description.trim().slice(0, 1500) },
           phone: phone.trim().slice(0, 30),
+          city,
           prepayPercent: Number(prepay),
           portfolio,
           cover: portfolio[0] ?? vendor.cover,
@@ -110,6 +113,9 @@ export function VendorProfileForm({ vendor }: { vendor: Vendor }) {
               <input type="number" min={0} max={100} value={prepay} onChange={(e) => setPrepay(e.target.value)} className={inputClass} />
             </Field>
           </div>
+          <Field label={t("vsetup.city")}>
+            <CityPicker value={city} onChange={setCity} />
+          </Field>
         </div>
       </Section>
       <Section title={t("vendor.portfolio")}>
