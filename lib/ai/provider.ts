@@ -18,9 +18,10 @@ export function aiMode(): AiMode {
 
 /**
  * What the call is for. "chat" — the client's assistant (tools, streaming), "reply" — the vendor's
- * assistant (one message from the vendor card), "extract" — onboarding text → JSON.
+ * assistant (one message from the vendor card), "extract" — onboarding text → JSON, "talk" — the
+ * onboarding chat's next words together with the facts from the message (JSON).
  */
-export type AiTask = "chat" | "reply" | "extract";
+export type AiTask = "chat" | "reply" | "extract" | "talk";
 
 /**
  * GPT-5 are reasoning models: no custom temperature, the limit is `max_completion_tokens` and it
@@ -31,12 +32,14 @@ const OPENAI_TASKS = {
   chat: { model: () => process.env.OPENAI_MODEL || "gpt-5", reasoning_effort: "low", verbosity: "low", max_completion_tokens: 6000 },
   reply: { model: () => process.env.OPENAI_MODEL || "gpt-5", reasoning_effort: "low", verbosity: "low", max_completion_tokens: 4000 },
   extract: { model: () => process.env.OPENAI_MINI_MODEL || "gpt-5-mini", reasoning_effort: "minimal", verbosity: "low", max_completion_tokens: 1000 },
+  talk: { model: () => process.env.OPENAI_MINI_MODEL || "gpt-5-mini", reasoning_effort: "low", verbosity: "low", max_completion_tokens: 3000 },
 } as const;
 
 const DEEPSEEK_TASKS = {
   chat: { temperature: 0.4, max_tokens: 2000 },
   reply: { temperature: 0.5, max_tokens: 600 },
   extract: { temperature: 0, max_tokens: 300 },
+  talk: { temperature: 0.6, max_tokens: 600 },
 } as const;
 
 /**
@@ -105,7 +108,7 @@ export async function chatCompletions(
   let res = await post(known ?? wanted, known && !/^gpt-5/.test(known) ? legacyParams(settings) : {});
   if (res.status !== 404) return res;
   console.error("[ai]", mode, wanted, "404", (await res.clone().text()).slice(0, 300));
-  const alt = await availableModel(base, key, wanted, task === "extract");
+  const alt = await availableModel(base, key, wanted, task === "extract" || task === "talk");
   if (!alt) return res;
   res = await post(alt, /^gpt-5/.test(alt) ? {} : legacyParams(settings));
   return res;

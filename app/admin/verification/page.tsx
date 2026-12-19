@@ -66,7 +66,7 @@ function VendorRequest({ vendor: v, catName, city }: { vendor: Vendor; catName: 
         <span className="flex items-center gap-3">
           <Monogram name={v.name} className="size-10 rounded-full text-sm" />
           <span className="min-w-0">
-            <Link href={routes.vendor(v.slug)} className="block truncate hover:underline">
+            <Link href={routes.adminVendor(v.slug)} className="block truncate hover:underline">
               {v.name}
             </Link>
             <span className="block text-xs font-normal text-muted-foreground">
@@ -230,7 +230,7 @@ function DocsRegistry() {
                       {t("mod.openFile")}
                     </a>
                   )}
-                  <Link href={vendorSlug ? routes.vendor(vendorSlug) : "#"} className="w-40 truncate text-sm text-text-secondary hover:underline max-md:w-auto">
+                  <Link href={vendorSlug ? routes.adminVendor(vendorSlug) : "#"} className="w-40 truncate text-sm text-text-secondary hover:underline max-md:w-auto">
                     {vendorName ?? "—"}
                   </Link>
                   <span className="w-16 text-xs text-muted-foreground tabular-nums">{date(d.uploadedAt.slice(0, 10), "d MMM")}</span>

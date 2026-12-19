@@ -22,7 +22,7 @@ import {
   Video,
   type LucideIcon,
 } from "lucide-react";
-import type { CategoryId } from "@/lib/data/types";
+import type { CategoryId, LText } from "@/lib/data/types";
 
 const ICONS_BY_NAME: Record<string, LucideIcon> = {
   car: Car,
@@ -64,6 +64,31 @@ const ICONS_BY_ID: Record<string, LucideIcon> = {
 };
 
 export const CATEGORY_ICON_OPTIONS = Object.keys(ICONS_BY_NAME);
+
+/** What each icon shows, for the admin's icon list */
+export const CATEGORY_ICON_LABELS: Record<string, LText> = {
+  car: { ru: "Машина", en: "Car" },
+  landmark: { ru: "Зал", en: "Hall" },
+  armchair: { ru: "Кресло", en: "Armchair" },
+  mic: { ru: "Микрофон", en: "Microphone" },
+  camera: { ru: "Фотоаппарат", en: "Camera" },
+  flower: { ru: "Цветок", en: "Flower" },
+  music: { ru: "Музыка", en: "Music" },
+  cake: { ru: "Торт", en: "Cake" },
+  sparkle: { ru: "Блеск", en: "Sparkle" },
+  shirt: { ru: "Одежда", en: "Clothes" },
+  tent: { ru: "Юрта", en: "Yurt" },
+  flame: { ru: "Огонь (шоу)", en: "Fire (show)" },
+  tag: { ru: "Метка", en: "Tag" },
+  utensils: { ru: "Посуда и еда", en: "Food" },
+  gift: { ru: "Подарок", en: "Gift" },
+  heart: { ru: "Сердце", en: "Heart" },
+  star: { ru: "Звезда", en: "Star" },
+  briefcase: { ru: "Портфель", en: "Briefcase" },
+  palette: { ru: "Палитра", en: "Palette" },
+  video: { ru: "Видео", en: "Video" },
+  "map-pin": { ru: "Место", en: "Place" },
+};
 
 export function CategoryIcon({ id, icon, className }: { id: CategoryId; icon?: string; className?: string }) {
   const Icon = (icon && ICONS_BY_NAME[icon]) || ICONS_BY_ID[id] || Tag;

@@ -8,7 +8,6 @@ import { AvailDots } from "@/components/avail-dots";
 import { BookingSummary } from "@/components/booking/booking-summary";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
-import { NativeSelect } from "@/components/ui/native-select";
 import { AvailabilityCalendar } from "@/components/vendor/availability-calendar";
 import { AvailabilityError, createBooking, requestBooking } from "@/lib/data/actions";
 import { paymentsEnabled } from "@/lib/payments/provider";
@@ -43,9 +42,6 @@ function Book() {
 
   const [date, setDateState] = useState<string | null>(params.get("date") ?? planner.date);
   const [qty, setQty] = useState(Math.max(1, Number(params.get("qty")) || 1));
-  const [eventId, setEventId] = useState<string>(
-    () => events.find((e) => e.date === (params.get("date") ?? planner.date))?.id ?? events[0]?.id ?? "",
-  );
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -64,6 +60,10 @@ function Book() {
   const maxQty = Math.max(1, Math.min(avail?.free ?? offer.totalUnits, offer.maxPerBooking ?? offer.totalUnits));
   const safeQty = Math.min(qty, maxQty);
   const total = offer.price * safeQty;
+  // a count matters only where there are several of the thing (cars, tables, sets); one photographer is one
+  const countable = (offer.maxPerBooking ?? offer.totalUnits) > 1;
+  // the client's event is the one on the chosen date: there is no need to pick it by hand
+  const eventId = date ? events.find((e) => e.date === date)?.id : undefined;
   const prepay = Math.round((total * vendor.prepayPercent) / 100);
   const isClient = actor.role === "client";
   const canPay = isClient && !!date && !!avail && avail.free >= safeQty && avail.free > 0;
@@ -78,7 +78,7 @@ function Book() {
     if (!date) return toast(t("booking.selectDate"));
     setSubmitting(true);
     try {
-      const b = await createBooking({ offerId: offer!.id, date, qty: safeQty, eventId: eventId || undefined, note });
+      const b = await createBooking({ offerId: offer!.id, date, qty: safeQty, eventId, note });
       track("booking_created", { category: vendor?.category ?? "unknown" });
       if (paymentsEnabled()) return router.push(routes.checkout(b.id));
       // no online payment yet: the booking goes to the vendor as a request, the client lands in the chat
@@ -110,58 +110,52 @@ function Book() {
             <div className="mt-3 rounded-2xl bg-card p-4 sm:p-5">
               <AvailabilityCalendar vendorId={vendor.id} offerId={offer.id} value={date} onChange={setDate} />
               <p className="mt-3 text-xs text-muted-foreground">{t("vendor.calendarHint")}</p>
+              {!countable && avail && (
+                <div className="mt-3">
+                  <AvailDots a={avail} size="sm" />
+                </div>
+              )}
             </div>
           </section>
 
-          <section className="grid gap-6 sm:grid-cols-2">
-            <div>
-              <h2 className="text-base font-medium">{t("booking.qty")}</h2>
-              <div className="mt-3 flex items-center gap-3">
-                <div className="flex h-11 items-center rounded-lg bg-card">
-                  <button
-                    type="button"
-                    onClick={() => setQty(Math.max(1, safeQty - 1))}
-                    disabled={safeQty <= 1}
-                    className="flex size-11 items-center justify-center text-text-secondary disabled:opacity-30"
-                    aria-label="−"
-                  >
-                    <Minus className="size-4" />
-                  </button>
-                  <span className="w-10 text-center text-md font-medium tabular-nums">{safeQty}</span>
-                  <button
-                    type="button"
-                    onClick={() => setQty(Math.min(maxQty, safeQty + 1))}
-                    disabled={safeQty >= maxQty}
-                    className="flex size-11 items-center justify-center text-text-secondary disabled:opacity-30"
-                    aria-label="+"
-                  >
-                    <Plus className="size-4" />
-                  </button>
-                </div>
-                <span className="text-sm text-muted-foreground">{l(offer.unit)}</span>
-              </div>
-              <div className="mt-3 min-h-5">
-                {avail ? (
-                  <AvailDots a={avail} size="sm" />
-                ) : (
-                  <span className="text-xs text-muted-foreground">{t("booking.selectDate")}</span>
-                )}
-              </div>
-            </div>
-            {events.length > 0 && (
+          {countable && (
+            <section>
               <div>
-                <h2 className="text-base font-medium">{t("booking.event")}</h2>
-                <NativeSelect className="mt-3 w-full" value={eventId} onChange={(e) => setEventId(e.target.value)}>
-                  <option value="">{t("booking.noEvent")}</option>
-                  {events.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.title}
-                    </option>
-                  ))}
-                </NativeSelect>
+                <h2 className="text-base font-medium">{t("booking.qty")}</h2>
+                <div className="mt-3 flex items-center gap-3">
+                  <div className="flex h-11 items-center rounded-lg bg-card">
+                    <button
+                      type="button"
+                      onClick={() => setQty(Math.max(1, safeQty - 1))}
+                      disabled={safeQty <= 1}
+                      className="flex size-11 items-center justify-center text-text-secondary disabled:opacity-30"
+                      aria-label="−"
+                    >
+                      <Minus className="size-4" />
+                    </button>
+                    <span className="w-10 text-center text-md font-medium tabular-nums">{safeQty}</span>
+                    <button
+                      type="button"
+                      onClick={() => setQty(Math.min(maxQty, safeQty + 1))}
+                      disabled={safeQty >= maxQty}
+                      className="flex size-11 items-center justify-center text-text-secondary disabled:opacity-30"
+                      aria-label="+"
+                    >
+                      <Plus className="size-4" />
+                    </button>
+                  </div>
+                  <span className="text-sm text-muted-foreground">{l(offer.unit)}</span>
+                </div>
+                <div className="mt-3 min-h-5">
+                  {avail ? (
+                    <AvailDots a={avail} size="sm" />
+                  ) : (
+                    <span className="text-xs text-muted-foreground">{t("booking.selectDate")}</span>
+                  )}
+                </div>
               </div>
-            )}
-          </section>
+            </section>
+          )}
 
           <section>
             <label htmlFor="note" className="text-base font-medium">

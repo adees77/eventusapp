@@ -1,5 +1,9 @@
 {
   "common": {
+    "citySearch": "Shahar yoki qishloqni qidirish",
+    "cityMore": "Yana {n}",
+    "cityNone": "Bunday shahar ro'yxatda yo'q",
+    "cityPick": "Shaharni tanlang",
     "loading": "Yuklanmoqda",
     "error": "Nimadir xato ketdi",
     "retry": "Qayta urinish",
@@ -569,7 +573,7 @@
       "default": "Toʻliq tushunmadim. Quyidagi variantni tanlang yoki boshqacha yozing.",
       "name": "Iltimos, faqat ismingizni yozing.",
       "date": "Sanani tanib boʻlmadi. Masalan, «15-avgust» yoki «iyunda» deb yozing.",
-      "city": "Hozircha Bishkek, Oʻsh va Choʻlpon-Otada ishlaymiz. Quyida shaharni tanlang.",
+      "city": "Bunday shaharni topmadim. Nomini yana yozing yoki pastdan tanlang.",
       "guests": "Mehmonlar sonini yozing, masalan «150».",
       "budget": "Summani yozing, masalan «1,5 mln» yoki «800 ming».",
       "phone": "Raqamda raqamlar yetishmayotganga oʻxshaydi. Masalan: 0700 123 456.",
@@ -666,7 +670,15 @@
       "none": "Tayyor, tadbir saqlandi. Bu sanaga hozircha boʻsh ijrochi topmadim — eng muhimini yozing, qoʻshni sanalarni ham qoʻshib variantlar tanlab beraman."
     },
     "vendorHandoff": "Profil yaratildi va lentada turibdi. Endi mijozlarga sizning nomingizdan javob berishni oʻrganaylik: mijozlar eng koʻp beradigan 5–7 savolni beraman. Istalgan vaqtda toʻxtab, keyin davom ettirishingiz mumkin. Boshlaymiz: necha yildan beri ishlaysiz va oyiga nechta tadbir olasiz?",
-    "vendorThread": "Tanishuv"
+    "vendorThread": "Tanishuv",
+    "small": {
+      "hello": "Assalomu alaykum! Sizni ko'rganimdan xursandman.",
+      "helloName": "Assalomu alaykum, {name}! Sizni ko'rganimdan xursandman.",
+      "how": "Rahmat, hammasi yaxshi — bugun to'ylar ko'p. Keling, sizning bayramingiz bilan shug'ullanamiz.",
+      "thanks": "Arzimaydi, yordam berganimdan xursandman.",
+      "who": "Men EVENTUS AI yordamchisiman: bayramni rejalashtirish va ijrochilarni topishga yordam beraman — zal, kortej, boshlovchi, fotograf va boshqalar. Avval tadbiringiz haqida bir-ikki savol.",
+      "question": "Yaxshi savol — bayram haqidagi asosiy narsalarni bilib olgach, batafsil javob beraman. Bir daqiqa xolos."
+    }
   },
   "escrow": {
     "title": "Xavfsiz bitim",
@@ -1562,7 +1574,9 @@
     "tellHint": "Ovoz yoki matn bilan: nima bilan shugʻullanasiz, nomingiz, shahar, asosiy xizmat va narx. Keyin pastdagi maydonlarni tekshiring.",
     "tellPlaceholder": "Masalan: «Svet studiyasi, Bishkekda toʻylarni suratga olamiz, toʻliq kun — 40 000 som»",
     "tellFilled": "Toʻldirdim: {list}. Tekshiring va notoʻgʻri boʻlsa tuzating.",
-    "tellNothing": "Tushuna olmadim — pastdagi maydonlarni oʻzingiz toʻldiring."
+    "tellNothing": "Tushuna olmadim — pastdagi maydonlarni oʻzingiz toʻldiring.",
+    "pricePerEvent": "Bitta tadbir narxi",
+    "pricePerEventHint": "Narx butun tadbir uchun ko'rsatiladi. Boshqa shartlaringiz bo'lsa, mijoz bilan chatda kelishib oling."
   },
   "reviews": {
     "count": "{n} ta sharh",
@@ -1800,6 +1814,16 @@
       "fee": "Har bir yakunlangan bron uchun qatʼiy yigʻim — summa toifaga bogʻliq va bitim kartasida hamda «Moliya» boʻlimida koʻrinadi.",
       "payout": "Yigʻim chegirilgan oldindan toʻlov tadbirdan soʻng, mijoz hammasi yaxshi oʻtganini tasdiqlaganda yoki bir necha kundan soʻng avtomatik oʻtkaziladi.",
       "assistant": "U siz band boʻlganingizda mijozlarga sizning nomingizdan javob beradi va bron kartalarini yuboradi. «AI yordamchi» boʻlimida unga ishingiz haqida aytib bering — shunda javoblar aniqroq boʻladi."
-    }
+    },
+    "chat": "Chatga yozish",
+    "chatHint": "Shu yerning o'zida javob beramiz, odatda bir soat ichida",
+    "chatTitle": "EVENTUS qo'llab-quvvatlash",
+    "chatPlaceholder": "Savolingizni yozing",
+    "chatEmptyTitle": "Qanday yordam kerak?",
+    "chatEmpty": "Savolingizni yozing — qo'llab-quvvatlash jamoasi shu chatda javob beradi, siz bildirishnoma olasiz."
+  },
+  "acab": {
+    "otherLanguages": "Boshqa tillar",
+    "currency": "Valyuta"
   }
 }

@@ -1,15 +1,13 @@
 /**
- * Live transcription over WebRTC (OpenAI Realtime). One phrase per session: the text grows while the
- * person speaks; a pause (or `stop`) commits the audio, the final transcript arrives and everything
- * closes. The secret comes from /api/voice.
+ * Live transcription over WebRTC (OpenAI Realtime). The text grows while the person speaks; the
+ * microphone stays on through ordinary pauses (people stop to think) and closes on a long silence,
+ * on `stop` or after MAX_MS. Silence is measured on the microphone itself (Web Audio level), not on
+ * the arrival of text, so a slow transcript never cuts the person off. The secret comes from /api/voice.
  */
+import { SilenceWatch } from "./silence";
 
-/** Nothing heard at all */
-const NO_SPEECH_MS = 10_000;
-/** A pause after the last words that ends the phrase */
-const PAUSE_MS = 2500;
-const MAX_MS = 90_000;
-const FINAL_TIMEOUT_MS = 5000;
+const MAX_MS = 180_000;
+const FINAL_TIMEOUT_MS = 6000;
 
 export interface RealtimeHandlers {
   /** the microphone is connected: the person may speak */
@@ -25,15 +23,22 @@ export function startRealtime(lang: "ru" | "ky" | "uz" | "en", h: RealtimeHandle
   let pc: RTCPeerConnection | null = null;
   let mic: MediaStream | null = null;
   let channel: RTCDataChannel | null = null;
-  let text = "";
+  /** finished segments + the one being spoken now */
+  let done = "";
+  let current = "";
   let ended = false;
   let committed = false;
-  let idle: ReturnType<typeof setTimeout> | undefined;
+  let finalTimer: ReturnType<typeof setTimeout> | undefined;
   let limit: ReturnType<typeof setTimeout> | undefined;
+  // created inside the tap (iOS only lets audio start from a gesture)
+  const watch = new SilenceWatch(() => stop());
+
+  const full = () => [done, current].map((s) => s.trim()).filter(Boolean).join(" ");
 
   function release() {
-    clearTimeout(idle);
+    clearTimeout(finalTimer);
     clearTimeout(limit);
+    watch.close();
     mic?.getTracks().forEach((t) => t.stop());
     pc?.close();
   }
@@ -42,8 +47,9 @@ export function startRealtime(lang: "ru" | "ky" | "uz" | "en", h: RealtimeHandle
     if (ended) return;
     ended = true;
     release();
-    if (text.trim() && failure !== "unavailable") {
-      h.onText(text.trim(), true);
+    const text = full();
+    if (text && failure !== "unavailable") {
+      h.onText(text, true);
       h.onEnd();
     } else h.onEnd(failure);
   }
@@ -52,32 +58,34 @@ export function startRealtime(lang: "ru" | "ky" | "uz" | "en", h: RealtimeHandle
     if (ended || committed) return;
     if (channel?.readyState !== "open") return end();
     committed = true;
-    clearTimeout(idle);
+    watch.close();
     // stop listening, but give the last audio a moment to reach the server before the commit
     mic?.getTracks().forEach((t) => (t.enabled = false));
     setTimeout(() => {
       if (ended) return;
       channel?.send(JSON.stringify({ type: "input_audio_buffer.commit" }));
-      idle = setTimeout(() => end(), FINAL_TIMEOUT_MS);
-    }, 300);
-  }
-
-  function wait(ms: number) {
-    if (committed) return;
-    clearTimeout(idle);
-    idle = setTimeout(stop, ms);
+      finalTimer = setTimeout(() => end(), FINAL_TIMEOUT_MS);
+    }, 350);
   }
 
   function onMessage(raw: string) {
-    const e = JSON.parse(raw) as { type: string; delta?: string; transcript?: string; error?: { message?: string } };
+    const e = JSON.parse(raw) as { type: string; delta?: string; transcript?: string; error?: { message?: string; code?: string } };
     if (e.type === "conversation.item.input_audio_transcription.delta") {
-      text += e.delta ?? "";
-      h.onText(text.trim(), false);
-      wait(PAUSE_MS);
+      current += e.delta ?? "";
+      watch.heard();
+      h.onText(full(), false);
     } else if (e.type === "conversation.item.input_audio_transcription.completed") {
-      text = e.transcript ?? text;
-      end();
-    } else if (e.type === "error" || e.type === "conversation.item.input_audio_transcription.failed") {
+      // a finished segment: keep listening unless the person (or the silence) already ended the phrase
+      current = "";
+      done = [done, e.transcript ?? ""].map((s) => s.trim()).filter(Boolean).join(" ");
+      if (committed) end();
+      else h.onText(full(), false);
+    } else if (e.type === "conversation.item.input_audio_transcription.failed") {
+      console.error("[voice]", e.error?.message);
+      end("error");
+    } else if (e.type === "error") {
+      // committing an empty buffer is not a failure: there was simply nothing more to transcribe
+      if (committed && /empty|buffer too small/i.test(e.error?.message ?? "")) return end();
       console.error("[voice]", e.error?.message);
       end("error");
     }
@@ -94,7 +102,7 @@ export function startRealtime(lang: "ru" | "ky" | "uz" | "en", h: RealtimeHandle
     if (ended) return;
 
     try {
-      mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     } catch (err) {
       return end((err as Error).name === "NotAllowedError" ? "denied" : "error");
     }
@@ -105,11 +113,11 @@ export function startRealtime(lang: "ru" | "ky" | "uz" | "en", h: RealtimeHandle
     channel = pc.createDataChannel("oai-events");
     channel.onopen = () => {
       h.onReady();
-      wait(NO_SPEECH_MS);
+      watch.attach(mic!);
       limit = setTimeout(stop, MAX_MS);
     };
     channel.onmessage = (e) => onMessage(e.data as string);
-    channel.onclose = () => end("error");
+    channel.onclose = () => end(committed ? undefined : "error");
 
     await pc.setLocalDescription(await pc.createOffer());
     const answer = await fetch("https://api.openai.com/v1/realtime/calls", {

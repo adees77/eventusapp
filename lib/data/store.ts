@@ -201,6 +201,7 @@ export function migrate(input: DB, mode: DataMode = getMode()): DB {
       vendors: db.vendors.map((v) => (v.verified || v.verification || !queued.has(v.id) ? v : { ...v, verification: queued.get(v.id) })),
     };
   }
+  if (!db.supportMessages) db = { ...db, supportMessages: [] };
   if (!db.settings.requiredDocs) db = { ...db, settings: { ...seed().settings, ...db.settings } };
   if (db.settings.hidePrices === undefined) db = { ...db, settings: { ...db.settings, hidePrices: true } };
   if (mode === "live" && !db.demoCatalogRemoved) db = withoutDemoCatalog(db, seed());
@@ -248,6 +249,7 @@ export function withoutDemoCatalog(db: DB, demo: DB): DB {
     messages: db.messages.filter((m) => convIds.has(m.conversationId)),
     transactions: db.transactions.filter((t) => (!t.vendorId || vendorIds.has(t.vendorId)) && (!t.bookingId || bookingIds.has(t.bookingId))),
     notifications: db.notifications.filter((n) => !seededUsers.has(n.userId)),
+    supportMessages: (db.supportMessages ?? []).filter((m) => !seededUsers.has(m.userId)),
   };
 }
 

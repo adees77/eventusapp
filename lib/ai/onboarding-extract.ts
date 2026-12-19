@@ -14,14 +14,16 @@ const SCHEMA = `{
   "eventType"?: "wedding" | "toi" | "anniversary" | "corporate" | "birthday" | "other",
   "eventTitle"?: string,                 // short title if the event is unusual
   "date"?: "YYYY-MM-DD",                 // future date; month only → a Saturday mid-month
-  "city"?: "bishkek" | "osh" | "cholpon-ata",
+  "city"?: string,                       // a city or village of Kyrgyzstan as named («Каракол», "Talas")
   "guests"?: number,
   "budget"?: number,                     // KGS (сом); 0 if undecided; convert USD at 87
   "priorities"?: ("halls"|"cars"|"hosts"|"photo"|"decor"|"music"|"cakes"|"beauty"|"attire"|"furniture"|"traditional"|"shows")[],
   "bizName"?: string,
   "category"?: one of the priorities values,
   "phone"?: string,
-  "tagline"?: string                     // one sentence about the vendor's service
+  "tagline"?: string,                    // one sentence about the vendor's service (see below)
+  "offerTitle"?: string,                 // the vendor's main service, short («Свадебная фотосъёмка»)
+  "offerPrice"?: number                  // its price in som for the whole event, if named
 }`;
 
 function prompt(step: string, text: string, today: string) {
@@ -30,7 +32,8 @@ function prompt(step: string, text: string, today: string) {
     `Today is ${today}. The assistant just asked about: "${step}".`,
     "Reply with ONLY a JSON object matching this shape; include only fields the user actually stated or clearly implied, never guess:",
     SCHEMA,
-    "The reply may be in Russian, Kyrgyz or English, with typos. Numbers may be words.",
+    "The reply may be in Russian, Kyrgyz, Uzbek (Latin or Cyrillic) or English, mixed, with typos or from voice input. Numbers may be words.",
+    "Texts a client will read (bizName, tagline, offerTitle) are written for the vendor, not copied: fix spelling and grammar, drop filler words and voice-input noise, keep their meaning and facts, never invent anything. The tagline is one clear, appealing sentence (up to 140 characters) in the language the vendor wrote in, e.g. «Снимаю свадьбы и тои в Оше живо и без постановки». Capitalise names properly.",
     `User reply: """${text.slice(0, 600)}"""`,
   ].join("\n");
 }

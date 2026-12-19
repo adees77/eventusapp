@@ -13,13 +13,17 @@ export interface LogEntry {
   text: string;
   /** steps this reply answered (empty → the assistant asks again) */
   filled: StepId[];
+  /** the assistant's own reaction to this message (a greeting back, an answer), written by the model */
+  say?: string;
+  /** the model's wording of the next question; used only when the chat asks that very step next */
+  ask?: { step: StepId; text: string };
 }
 
 export interface Draft {
   answers: Answers;
   log: LogEntry[];
   /** the free-form story told on the voice-first start screen */
-  story?: { text: string; filled: StepId[] };
+  story?: { text: string; filled: StepId[]; say?: string; ask?: { step: StepId; text: string } };
 }
 
 interface DraftState {

@@ -3,10 +3,16 @@
 /**
  * Voice input. OpenAI live transcription (./realtime) when the server has a key; otherwise, or when
  * it is unavailable, the browser's Web Speech API (Chrome, Edge, Safari).
- * Languages: ru-RU by default, ky-KG, uz-UZ and en-US selectable.
+ * Languages: the interface language by default; ru-RU, ky-KG, uz-UZ and en-US selectable.
+ * The microphone stays on through pauses: it closes on a long silence, a tap or the time limit.
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useI18n } from "@/lib/i18n";
 import { realtimeSupported, startRealtime } from "./realtime";
+import { SilenceWatch } from "./silence";
+
+/** The longest phrase: then the text is sent as it is */
+const MAX_MS = 180_000;
 
 export const VOICE_LANGS = ["ru-RU", "ky-KG", "uz-UZ", "en-US"] as const;
 export type VoiceLang = (typeof VOICE_LANGS)[number];
@@ -43,7 +49,10 @@ const noop = () => () => {};
 export function useSpeech(onText: (text: string, final: boolean) => void) {
   const supported = useSyncExternalStore(noop, () => realtimeSupported() || getCtor() !== null, () => true);
   const [state, setState] = useState<SpeechState>("idle");
-  const [lang, setLang] = useState<VoiceLang>("ru-RU");
+  const { locale } = useI18n();
+  // recognition follows the interface language until the person picks another one
+  const [picked, setLang] = useState<VoiceLang | null>(null);
+  const lang: VoiceLang = picked ?? VOICE_LANGS.find((l) => l.startsWith(locale)) ?? "ru-RU";
   const recRef = useRef<Recognition | null>(null);
   const cbRef = useRef(onText);
   useEffect(() => {
@@ -52,15 +61,19 @@ export function useSpeech(onText: (text: string, final: boolean) => void) {
 
   const liveRef = useRef<ReturnType<typeof startRealtime> | null>(null);
 
+  /** ends the browser recognition loop (set while it runs) */
+  const stopRef = useRef<(() => void) | null>(null);
+
   const stop = useCallback(() => {
     liveRef.current?.stop();
-    recRef.current?.stop();
+    stopRef.current?.();
   }, []);
 
   /** Stop and drop whatever has not arrived yet (the text was already sent) */
   const cancel = useCallback(() => {
     liveRef.current?.cancel();
     const rec = recRef.current;
+    stopRef.current = null;
     if (!rec) return;
     rec.onresult = null;
     rec.onend = null;
@@ -72,31 +85,91 @@ export function useSpeech(onText: (text: string, final: boolean) => void) {
   const startBrowser = useCallback(() => {
     const Ctor = getCtor();
     if (!Ctor) return setState("error");
-    const rec = new Ctor();
-    rec.lang = lang;
-    rec.interimResults = true;
-    rec.continuous = false;
+    // Browsers end a recognition session on the first pause (Safari within a second or two). The person
+    // is not done, so a new session starts at once and the text keeps adding up; only a long silence,
+    // a tap or the time limit ends the phrase.
     let finalText = "";
-    rec.onresult = (e) => {
-      let interim = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const r = e.results[i];
-        if (r.isFinal) finalText += r[0].transcript;
-        else interim += r[0].transcript;
-      }
-      cbRef.current((finalText + interim).trim(), false);
-    };
-    rec.onerror = (e) => setState(e.error === "not-allowed" || e.error === "service-not-allowed" ? "denied" : e.error === "no-speech" || e.error === "aborted" ? "idle" : "error");
-    rec.onend = () => {
-      if (finalText.trim()) cbRef.current(finalText.trim(), true);
-      setState((s) => (s === "listening" ? "idle" : s));
+    let lastInterim = "";
+    let active = true;
+    let quickEnds = 0;
+    const watch = new SilenceWatch(() => finish());
+    const limit = setTimeout(() => finish(), MAX_MS);
+
+    function finish() {
+      if (!active) return;
+      active = false;
+      watch.close();
+      clearTimeout(limit);
+      recRef.current?.stop();
+    }
+    function deliver() {
+      watch.close();
+      clearTimeout(limit);
+      const text = [finalText, lastInterim].map((x) => x.trim()).filter(Boolean).join(" ");
+      if (text) cbRef.current(text, true);
       recRef.current = null;
-    };
-    recRef.current = rec;
+      stopRef.current = null;
+      setState((s) => (s === "listening" ? "idle" : s));
+    }
+    function session() {
+      const rec = new Ctor!();
+      rec.lang = lang;
+      rec.interimResults = true;
+      rec.continuous = true;
+      const startedAt = Date.now();
+      let sessionFinal = "";
+      rec.onresult = (e) => {
+        let interim = "";
+        let fin = "";
+        for (let i = 0; i < e.results.length; i++) {
+          const r = e.results[i];
+          if (r.isFinal) fin += r[0].transcript;
+          else interim += r[0].transcript;
+        }
+        sessionFinal = fin;
+        lastInterim = interim;
+        watch.heard();
+        const text = [finalText, sessionFinal, interim].map((x) => x.trim()).filter(Boolean).join(" ");
+        cbRef.current(text, false);
+      };
+      rec.onerror = (e) => {
+        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+          active = false;
+          setState("denied");
+        } else if (e.error !== "no-speech" && e.error !== "aborted") {
+          console.error("[voice]", e.error);
+          quickEnds += 2;
+        }
+      };
+      rec.onend = () => {
+        // words the session settled on (or was still guessing when it closed) are kept
+        const kept = (sessionFinal || lastInterim).trim();
+        if (kept) finalText = [finalText.trim(), kept].filter(Boolean).join(" ");
+        lastInterim = "";
+        quickEnds = Date.now() - startedAt < 1000 ? quickEnds + 1 : 0;
+        if (active && quickEnds < 4) {
+          try {
+            return session();
+          } catch {
+            /* fall through: deliver what we have */
+          }
+        }
+        active = false;
+        deliver();
+      };
+      recRef.current = rec;
+      rec.start();
+    }
+
+    stopRef.current = finish;
     setState("listening");
     try {
-      rec.start();
+      session();
+      watch.attach();
     } catch {
+      active = false;
+      watch.close();
+      clearTimeout(limit);
       setState("error");
     }
   }, [lang]);
@@ -122,6 +195,7 @@ export function useSpeech(onText: (text: string, final: boolean) => void) {
   useEffect(
     () => () => {
       liveRef.current?.cancel();
+      stopRef.current = null;
       recRef.current?.abort();
     },
     [],

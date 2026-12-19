@@ -21,4 +21,5 @@ export * from "./reviews";
 export * from "./admin";
 export * from "./account";
 export * from "./moderation";
+export { markSupportRead, replySupport, sendSupportMessage } from "./support";
 export { asActor, currentActor } from "./_core";

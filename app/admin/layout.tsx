@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Flag, Gavel, Images, LayoutDashboard, Receipt, Settings, Star, Store, Users, Wallet } from "lucide-react";
+import { BadgeCheck, Flag, Gavel, Images, LayoutDashboard, MessageCircle, Receipt, Settings, Star, Store, Users, Wallet } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { CabinetShell, RoleGate, type CabinetGroup } from "@/components/layout/cabinet-shell";
@@ -9,6 +9,7 @@ import { importServerUsers, pullAdminData } from "@/lib/data/actions";
 import { background } from "@/lib/data/use-action";
 import type { User } from "@/lib/data/types";
 import { useAdminCounters } from "@/lib/data/views/admin";
+import { useSupportAdminSync, useSupportAdminUnread } from "@/lib/data/views/support";
 import { useI18n } from "@/lib/i18n";
 import { useActor } from "@/lib/session";
 import { PANEL_ADMIN_ID } from "@/lib/auth/store";
@@ -52,8 +53,16 @@ function AdminCabinet({ children }: { children: React.ReactNode }) {
     };
   }, [panel]);
   const { disputes, waiting, complaints } = useAdminCounters();
+  // support chats: often while one is open, now and then elsewhere in the panel
+  useSupportAdminSync(panel, usePathname().startsWith(routes.adminMessages));
+  const support = useSupportAdminUnread();
   const groups: CabinetGroup[] = [
-    { items: [{ href: routes.admin, label: "cabinet.overview", icon: LayoutDashboard, exact: true }] },
+    {
+      items: [
+        { href: routes.admin, label: "cabinet.overview", icon: LayoutDashboard, exact: true },
+        { href: routes.adminMessages, label: "acab.messages", icon: MessageCircle, badge: support },
+      ],
+    },
     {
       title: "acab.groupOps",
       items: [

@@ -3,14 +3,16 @@
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { CATEGORY_ICON_OPTIONS, CategoryIcon } from "@/components/category-icon";
+import { CATEGORY_ICON_LABELS, CATEGORY_ICON_OPTIONS, CategoryIcon } from "@/components/category-icon";
 import { Field, Section, inputClass } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { addCategory, removeCategory, updateCategory, updateSettings } from "@/lib/data/actions";
 import type { Category, Locale } from "@/lib/data/types";
 import { useAction } from "@/lib/data/use-action";
 import { readPlatformSettings, useCategories, useCategoryVendorCounts, usePlatformSettings } from "@/lib/data/views/catalog";
-import { LOCALES, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
+import { LocalizedInput } from "./localized-input";
+import { MoneyInput } from "./money-input";
 import { cn } from "@/lib/utils";
 
 /**
@@ -126,32 +128,13 @@ function CategoryRow({
       </button>
       {open && (
         <form onSubmit={save} className="grid gap-3 px-3.5 pt-1 pb-3.5 sm:grid-cols-2">
-          {LOCALES.map((loc) => (
-            <Field key={loc} label={t(`lang.${loc}`)}>
-              <input
-                value={names[loc]}
-                onChange={(e) => setNames((x) => ({ ...x, [loc]: e.target.value }))}
-                placeholder={loc === "ru" ? "" : names.ru}
-                required={loc === "ru"}
-                maxLength={60}
-                className={inputClass}
-              />
+          <div className="sm:col-span-2">
+            <Field label={t("acab.categoryName")}>
+              <LocalizedInput value={names} onChange={setNames} />
             </Field>
-          ))}
+          </div>
           <Field label={t("acab.categoryFee")} hint={t("acab.categoryFeeHint")}>
-            <span className="flex items-center gap-2 text-sm text-text-secondary">
-              <input
-                type="number"
-                inputMode="numeric"
-                min={0}
-                step={100}
-                value={feeInput}
-                placeholder="0"
-                onChange={(e) => setFeeInput(e.target.value)}
-                className={cn(inputClass, "tabular-nums")}
-              />
-              {t("acab.som")}
-            </span>
+            <MoneyInput value={feeInput} onChange={setFeeInput} />
           </Field>
           <Field label={t("acab.categoryIcon")}>
             <IconSelect value={icon} onChange={setIcon} />
@@ -181,14 +164,14 @@ function CategoryRow({
 }
 
 function IconSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const { t } = useI18n();
+  const { t, l } = useI18n();
   return (
     <span className="flex items-center gap-2">
       <CategoryIcon id={value} icon={value} className="size-4 shrink-0 text-muted-foreground" />
       <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={t("acab.categoryIcon")} className={cn(inputClass, "w-auto min-w-[7.5rem]")}>
         {CATEGORY_ICON_OPTIONS.map((ic) => (
           <option key={ic} value={ic}>
-            {ic}
+            {l(CATEGORY_ICON_LABELS[ic] ?? { ru: ic, en: ic })}
           </option>
         ))}
       </select>

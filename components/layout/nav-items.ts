@@ -31,10 +31,11 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { href: routes.inbox, label: "nav.messages", icon: MessageCircle },
     { href: routes.me, label: "nav.profile", icon: CircleUserRound },
   ],
+  // the panel lives on its own host: every item stays inside it (its messages are support chats, its feed is post moderation)
   admin: [
     { href: routes.admin, label: "nav.admin", icon: Shield },
-    { href: routes.inbox, label: "nav.messages", icon: MessageCircle },
-    { href: routes.feed, label: "nav.feed", icon: LayoutGrid },
+    { href: routes.adminMessages, label: "nav.messages", icon: MessageCircle },
+    { href: routes.adminPosts, label: "nav.feed", icon: LayoutGrid },
   ],
 };
 

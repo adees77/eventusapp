@@ -1,5 +1,6 @@
 "use client";
 
+import { useUpdateWatcher } from "./update-watcher";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { LogoMark } from "@/components/brand/logo";
@@ -35,6 +36,8 @@ const matches = (pathname: string, list: string[]) =>
  * /onboarding, signed-in user on the landing → their home.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
+  // the home-screen app reloads itself when a newer version is live
+  useUpdateWatcher();
   const hydrated = useDataStore((s) => s.hydrated);
   // false on the server and during hydration, true afterwards → no SSR mismatch
   const mounted = useSyncExternalStore(

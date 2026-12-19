@@ -350,6 +350,7 @@ export function buildSeed(now = new Date()): DB {
     vendors: papers.vendors,
     documents: papers.documents,
     complaints: buildComplaints(vendors, posts, reviews, now),
+    supportMessages: [],
     offers,
     blocks: [],
     bookings,
@@ -491,6 +492,7 @@ export function buildLiveSeed(): DB {
     notifications: [],
     documents: [],
     complaints: [],
+    supportMessages: [],
   };
 }
 

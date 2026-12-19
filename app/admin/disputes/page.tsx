@@ -67,7 +67,7 @@ export default function AdminDisputes() {
                   <div className="mt-4 flex flex-wrap gap-2">
                     {conversationId && (
                       <Link
-                        href={routes.chat(conversationId)}
+                        href={routes.adminChat(conversationId)}
                         className="inline-flex h-9 items-center rounded-full bg-foreground/[0.05] px-4 text-sm hover:bg-foreground/[0.09]"
                       >
                         {t("acab.readChat")}

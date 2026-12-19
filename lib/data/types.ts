@@ -285,6 +285,22 @@ export interface Message {
   offerIds?: string[];
 }
 
+/**
+ * A message in a user's chat with the platform's support (the admin panel answers it).
+ * One thread per user: all messages with the same `userId`.
+ */
+export interface SupportMessage {
+  id: string;
+  /** whose thread it is (a client or a vendor owner) */
+  userId: string;
+  /** written by the support team, not by the user */
+  fromSupport: boolean;
+  text: string;
+  createdAt: string;
+  /** when the other side read it */
+  readAt?: string;
+}
+
 export interface Review {
   id: string;
   vendorId: string;
@@ -566,5 +582,7 @@ export interface DB {
   notifications: AppNotification[];
   documents: VendorDocument[];
   complaints: Complaint[];
+  /** chats with the support team */
+  supportMessages: SupportMessage[];
   settings: PlatformSettings;
 }

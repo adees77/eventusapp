@@ -68,7 +68,7 @@ export default function AdminOverview() {
               <li key={v.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 text-sm">
                 <span className="text-muted-foreground tabular-nums">{i + 1}</span>
                 <span className="min-w-0">
-                  <Link href={routes.vendor(v.slug)} className="truncate hover:underline">
+                  <Link href={routes.adminVendor(v.slug)} className="truncate hover:underline">
                     {v.name}
                   </Link>
                   <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted">

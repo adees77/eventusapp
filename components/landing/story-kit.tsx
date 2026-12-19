@@ -5,8 +5,7 @@
  * the story context, small timing hooks for in-screen sequences, and the pieces screens are made of.
  * Motion: transform + opacity only; reduced motion shows every end state at once.
  */
-import { Star } from "lucide-react";
-import { VoiceOrb } from "@/components/chat/voice-orb";
+import { Mic, Star } from "lucide-react";
 import { animate, motion } from "motion/react";
 import Image from "next/image";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
@@ -125,8 +124,8 @@ export function InputBar({ text, active }: { text?: ReactNode; active?: boolean 
   return (
     <div className="flex min-h-11 items-center justify-between gap-2 rounded-[22px] bg-foreground/[0.045] py-1.5 pr-1.5 pl-4 text-xs text-muted-foreground">
       <span className="leading-snug">{text ?? "…"}</span>
-      <span className="flex size-8 shrink-0 items-center justify-center [&>span]:!size-8">
-        <VoiceOrb listening={!!active} size="sm" />
+      <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-white transition-colors", active ? "bg-primary" : "bg-ink")}>
+        <Mic className="size-3.5" />
       </span>
     </div>
   );

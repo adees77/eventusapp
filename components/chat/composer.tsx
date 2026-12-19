@@ -1,7 +1,6 @@
 "use client";
 
-import { VoiceOrb } from "./voice-orb";
-import { ArrowUp, Square } from "lucide-react";
+import { ArrowUp, Mic, Square } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -77,17 +76,15 @@ export function Composer({
       aria-pressed={listening}
       aria-label={listening ? t("voice.stop") : t("voice.start")}
       className={cn(
-        "relative flex size-10 shrink-0 items-center justify-center rounded-full transition-transform active:scale-[0.95]",
+        "flex size-10 shrink-0 items-center justify-center rounded-full transition-colors active:scale-[0.97]",
+        listening
+          ? "bg-primary text-primary-foreground"
+          : "text-text-secondary hover:bg-muted hover:text-foreground md:bg-foreground/[0.045]",
         !speech.supported && "opacity-50",
         cls,
       )}
     >
-      <VoiceOrb listening={listening} size="sm" />
-      {listening && (
-        <span className="absolute -right-0.5 -bottom-0.5 flex size-4 items-center justify-center rounded-full bg-sun text-sun-foreground">
-          <Square className="size-2 fill-current" />
-        </span>
-      )}
+      {listening ? <Square className="size-3.5 fill-current" /> : <Mic className="size-[18px]" strokeWidth={1.75} />}
     </button>
   );
   const sendButton = busy ? (
