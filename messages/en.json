@@ -1701,7 +1701,11 @@
     "tellFilled": "Filled in: {list}. Check it and fix anything that is off.",
     "tellNothing": "I could not make it out: fill in the fields below yourself.",
     "pricePerEvent": "Price per event",
-    "pricePerEventHint": "The price is for the whole event. If your terms differ, agree on them with the client in the chat."
+    "pricePerEventHint": "The price is for the whole event. If your terms differ, agree on them with the client in the chat.",
+    "writeForMe": "Write it for me",
+    "polish": "Polish it",
+    "writing": "Writing…",
+    "taglineIsRequest": "That's a request, not a description — tap «Write it for me» and the line will appear here"
   },
   "reviews": {
     "count": "{n} review|{n} reviews|{n} reviews",

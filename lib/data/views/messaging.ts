@@ -5,6 +5,7 @@ import { CONTENT_LOCALE } from "@/lib/i18n";
 import type { Locale } from "../types";
 import { addDays, format } from "date-fns";
 import type { VendorChatRequest } from "@/lib/ai/vendor-protocol";
+import { usableKnowledge, usableText } from "@/lib/ai/answer-check";
 import { getAvailability } from "../availability";
 import { ordersDone } from "../feed";
 import type { Actor } from "../policies";
@@ -117,8 +118,8 @@ export function selectAssistantRequest(db: DB, actor: Actor, conversationId: str
       name: v.name,
       category: pick((db.categories.find((x) => x.id === v.category) ?? CATEGORIES.find((x) => x.id === v.category))?.name),
       city: pick(CITIES[v.city]),
-      tagline: pick(v.tagline).slice(0, 600),
-      description: pick(v.description).slice(0, 2000),
+      tagline: usableText(pick(v.tagline)).slice(0, 600),
+      description: usableText(pick(v.description)).slice(0, 2000),
       rating: v.rating,
       reviewsCount: v.reviewsCount,
       ordersDone: ordersDone(db, v),
@@ -144,7 +145,7 @@ export function selectAssistantRequest(db: DB, actor: Actor, conversationId: str
         ...(v.extraCategories ?? []).map((c) => pick(db.categories.find((x) => x.id === c)?.name)).filter(Boolean),
         ...(v.customDirections ?? []),
       ].slice(0, 30),
-      knowledge: (v.aiKnowledge ?? []).filter((k) => k.a.trim()).slice(-80).map((k) => ({ q: k.q.slice(0, 300), a: k.a.slice(0, 1000) })),
+      knowledge: usableKnowledge(v.aiKnowledge).slice(-80).map((k) => ({ q: k.q.slice(0, 300), a: k.a.slice(0, 1000) })),
     },
     history,
   };

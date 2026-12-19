@@ -1,5 +1,6 @@
 import { brand } from "@/config/brand";
 import type { VendorChatRequest } from "./vendor-protocol";
+import { usableKnowledge, usableText } from "./answer-check";
 
 /** How the next step works, said softly instead of a blunt «book now?» */
 function safePrepay(name: string, percent: number, ru: boolean) {
@@ -12,6 +13,44 @@ function safePrepay(name: string, percent: number, ru: boolean) {
 
 const has = (s: string, words: string[]) => words.some((w) => s.includes(w));
 
+const STOP = new Set(["ваши", "вашей", "вашем", "какие", "какая", "какой", "сколько", "можно", "есть", "будет", "этого", "этот", "обычно", "например", "your", "what", "does", "have", "about"]);
+/** Word stems of a question: the first five letters of every meaningful word */
+const stems = (s: string) =>
+  new Set(
+    s
+      .toLowerCase()
+      .replace(/ё/g, "е")
+      .split(/[^\p{L}\d]+/u)
+      .filter((w) => w.length >= 4 && !STOP.has(w))
+      .map((w) => w.slice(0, 5)),
+  );
+/** Words that mean the same thing in a client's question and in a saved one */
+const SAME = [
+  ["город", "выезж", "выезд", "иссык", "регио", "trave", "city", "citie"],
+  ["предо", "аванс", "залог", "отмен", "возвр", "prepa", "cance", "depos"],
+  ["заран", "брони", "запис", "ahead", "advan"],
+  ["входи", "включ", "водит", "допол", "отдел", "inclu", "extra", "drive"],
+  ["отлич", "хвали", "лучше", "почем", "speci", "bette"],
+];
+const widen = (xs: Set<string>) => {
+  const out = new Set(xs);
+  for (const group of SAME) if (group.some((g) => xs.has(g))) group.forEach((g) => out.add(g));
+  return out;
+};
+
+/** The team's saved answer that fits the client's question best, if any fits */
+export function findKnowledge(question: string, knowledge: { q: string; a: string }[]): { q: string; a: string } | null {
+  const want = widen(stems(question));
+  let best: { q: string; a: string } | null = null;
+  let score = 0;
+  for (const k of usableKnowledge(knowledge)) {
+    const have = widen(stems(k.q));
+    const n = [...want].filter((w) => have.has(w)).length;
+    if (n > score) [best, score] = [k, n];
+  }
+  return score >= 2 ? best : null;
+}
+
 export function mockVendorReply(req: VendorChatRequest): { text: string; offerIds: string[] } {
   const v = req.vendor;
   const ru = req.locale !== "en";
@@ -21,6 +60,14 @@ export function mockVendorReply(req: VendorChatRequest): { text: string; offerId
   const date = q.match(/\b(20\d\d-\d\d-\d\d)\b/)?.[1];
   const first = req.history.filter((m) => m.from === "vendor").length === 0;
   const hello = first ? (ru ? `Здравствуйте! Это ${v.name}. ` : `Hello! This is ${v.name}. `) : "";
+
+  // the team told the assistant the answer: say it (a bare «Да» gets the promise of details)
+  const known = findKnowledge(q, v.knowledge ?? []);
+  if (known) {
+    const short = known.a.trim().split(/\s+/).length <= 3;
+    const more = short ? (ru ? " Подробности и стоимость команда уточнит здесь, в чате." : " The team will confirm the details and the cost here in the chat.") : "";
+    return { text: `${hello}${known.a.trim().replace(/([^.!?…])$/, "$1.")}${more}`, offerIds: [] };
+  }
 
   if (!offers.length) {
     return { text: hello + (ru ? "Уточню у команды детали и вернусь с ответом здесь." : "Let me check with the team and get back to you here."), offerIds: [] };
@@ -63,12 +110,20 @@ export function mockVendorReply(req: VendorChatRequest): { text: string; offerId
       offerIds: offers.slice(0, 2).map((o) => o.id),
     };
   }
+  // a question we have no answer for: promise one instead of talking past it
+  if (/\?\s*$/.test(q) || has(q, ["выезж", "можно ли", "есть ли", "а если", "do you", "can you", "is there"])) {
+    return {
+      text: hello + (ru ? "Хороший вопрос — уточню у команды и отвечу здесь, в чате. А пока подскажите дату и что именно нужно." : "Good question — I'll check with the team and answer here in the chat. Meanwhile, tell me the date and what you need."),
+      offerIds: [],
+    };
+  }
+  const about = usableText(v.tagline);
   return {
     text:
       hello +
       (ru
-        ? `${v.tagline}. Подскажите дату и что именно нужно — расскажу про варианты и цены.`
-        : `${v.tagline}. Tell me the date and what you need — I'll walk you through options and prices.`),
+        ? `${about ? `${about.replace(/[.!]+$/, "")}. ` : ""}Подскажите дату и что именно нужно — расскажу про варианты и цены.`
+        : `${about ? `${about.replace(/[.!]+$/, "")}. ` : ""}Tell me the date and what you need — I'll walk you through options and prices.`),
     offerIds: [],
   };
 }

@@ -1,5 +1,7 @@
 import "server-only";
 import { smallTalk } from "@/lib/onboarding/parse";
+import { isRealAnswer, isRequestToAssistant } from "./answer-check";
+import { draftDescription, draftTagline, type DraftFacts } from "./vendor-draft";
 import type { ChatContentBlock, ChatContext, ChatEvent, ChatMessage } from "./protocol";
 
 /**
@@ -39,8 +41,12 @@ const QUESTIONS = {
 
 type Lang = keyof typeof QUESTIONS;
 
-const PHRASES: Record<Lang, Record<"hello" | "how" | "thanks" | "who" | "question" | "unsure" | "back" | "look" | "pending" | "posted" | "added" | "saved" | "covered", string>> = {
+const PHRASES: Record<Lang, Record<"hello" | "how" | "thanks" | "who" | "question" | "unsure" | "back" | "look" | "pending" | "posted" | "added" | "saved" | "covered" | "wrote" | "noInvent" | "needFacts" | "profileSaved", string>> = {
   ru: {
+    wrote: "Написал за вас и сохранил в профиль — поправьте, если что-то не так:",
+    noInvent: "Придумывать факты за вас не буду — клиенты спросят именно о вас. Но из того, что вы уже рассказали, написал описание профиля:",
+    needFacts: "Чтобы написать хорошо, мне нужно пару фактов: чем занимаетесь, сколько у вас машин или людей, что входит в цену.",
+    profileSaved: "Сохранил в профиль.",
     hello: "Здравствуйте! Рад вас слышать.",
     how: "Спасибо, всё хорошо. Давайте сделаем так, чтобы клиенты получали ответы сразу.",
     thanks: "Пожалуйста, обращайтесь.",
@@ -56,6 +62,10 @@ const PHRASES: Record<Lang, Record<"hello" | "how" | "thanks" | "who" | "questio
     covered: "Основное собрали. Присылайте фото в любое время — сделаю публикацию.",
   },
   en: {
+    wrote: "Written for you and saved to your profile — edit anything that's off:",
+    noInvent: "I won't make up facts for you — clients will ask about you. But from what you've told me, I wrote your profile description:",
+    needFacts: "To write it well I need a couple of facts: what you do, how many cars or people you have, what the price includes.",
+    profileSaved: "Saved to your profile.",
     hello: "Hello! Good to hear from you.",
     how: "Thanks, all good. Let's make sure clients get answers right away.",
     thanks: "You're welcome.",
@@ -71,6 +81,10 @@ const PHRASES: Record<Lang, Record<"hello" | "how" | "thanks" | "who" | "questio
     covered: "That covers the main questions. Send photos any time — I'll make a post.",
   },
   ky: {
+    wrote: "Сиз үчүн жазып, профилге сактадым — туура эмес жери болсо оңдоп коюңуз:",
+    noInvent: "Сиз үчүн фактыларды ойлоп таппайм — кардарлар так сиз тууралуу сурашат. Бирок айтканыңыздан профилдин сүрөттөмөсүн жаздым:",
+    needFacts: "Жакшы жазыш үчүн бир-эки факт керек: эмне менен алектенесиз, канча машина же адам бар, баага эмне кирет.",
+    profileSaved: "Профилге сактадым.",
     hello: "Саламатсызбы! Сизди угуп турганыма кубанычтамын.",
     how: "Рахмат, баары жакшы. Кардарлар жоопту дароо алгыдай кылалы.",
     thanks: "Эч нерсе эмес, кайрылыңыз.",
@@ -86,6 +100,10 @@ const PHRASES: Record<Lang, Record<"hello" | "how" | "thanks" | "who" | "questio
     covered: "Негизгисин чогулттук. Каалаган убакта сүрөт жибериңиз — жарыя жасайм.",
   },
   uz: {
+    wrote: "Siz uchun yozib, profilga saqladim — noto'g'ri joyi bo'lsa tuzatib qo'ying:",
+    noInvent: "Siz uchun faktlarni o'ylab topmayman — mijozlar aynan siz haqingizda so'rashadi. Lekin aytganlaringizdan profil tavsifini yozdim:",
+    needFacts: "Yaxshi yozish uchun bir-ikki fakt kerak: nima bilan shug'ullanasiz, nechta mashina yoki odam bor, narxga nima kiradi.",
+    profileSaved: "Profilga saqladim.",
     hello: "Assalomu alaykum! Sizni eshitganimdan xursandman.",
     how: "Rahmat, hammasi yaxshi. Mijozlar javobni darhol olishsin.",
     thanks: "Arzimaydi, murojaat qiling.",
@@ -112,6 +130,38 @@ function tidy(s: string): string {
   return /[.!?…]$/.test(cap) ? cap : `${cap}.`;
 }
 
+/** What the assistant knows about the vendor: the profile it read, plus the answers saved in this chat */
+function factsFrom(messages: ChatMessage[]): DraftFacts | null {
+  let profile: Record<string, unknown> | null = null;
+  const answers: { q: string; a: string }[] = [];
+  for (const m of messages) {
+    if (typeof m.content === "string") continue;
+    for (const b of m.content as ChatContentBlock[]) {
+      if (b.type === "tool_result" && typeof b.content === "string" && !profile) {
+        try {
+          const d = JSON.parse(b.content) as Record<string, unknown>;
+          if (typeof d.name === "string" && Array.isArray(d.services)) profile = d;
+        } catch {
+          /* not the profile */
+        }
+      }
+      if (b.type === "tool_use" && b.name === "save_answer") {
+        const i = b.input as { question?: string; answer?: string };
+        if (i.question && i.answer) answers.push({ q: i.question, a: i.answer });
+      }
+    }
+  }
+  if (!profile) return null;
+  const saved = Array.isArray(profile.saved_answers) ? (profile.saved_answers as { q: string; a: string }[]) : [];
+  return {
+    name: String(profile.name),
+    category: typeof profile.category === "string" ? profile.category : undefined,
+    city: typeof profile.city === "string" ? profile.city : undefined,
+    services: (profile.services as { title: string }[]).map((x) => ({ title: x.title })),
+    answers: [...saved, ...answers],
+  };
+}
+
 const lastText = (m?: ChatMessage) =>
   !m ? "" : typeof m.content === "string" ? m.content : (m.content as ChatContentBlock[]).map((b) => (b.type === "text" ? b.text : "")).join("");
 
@@ -130,11 +180,13 @@ export async function* streamVendorSelfMock(messages: ChatMessage[], ctx: ChatCo
   if (isToolResult) {
     const result = (last.content as ChatContentBlock[]).find((b) => b.type === "tool_result");
     const raw = result && result.type === "tool_result" && typeof result.content === "string" ? result.content : "{}";
-    const data = JSON.parse(raw) as { pending?: string[]; posted?: number; added?: string };
+    const data = JSON.parse(raw) as { pending?: string[]; posted?: number; added?: string; updated?: boolean; error?: string };
     const greeted = messages.some((m) => m.role === "user" && !isToolMsg(m) && smallTalk(lastText(m)) === "hello");
     if (data.pending?.length) text = P.pending.replace("{q}", data.pending[0]);
     else if (data.posted) text = P.posted;
     else if (data.added) text = P.added.replace("{x}", data.added);
+    else if (data.updated) text = P.profileSaved;
+    else if (data.error) text = P.needFacts;
     else {
       const prev = messages[messages.length - 2];
       const used = Array.isArray(prev?.content) ? (prev.content as ChatContentBlock[]).find((b) => b.type === "tool_use") : undefined;
@@ -152,7 +204,18 @@ export async function* streamVendorSelfMock(messages: ChatMessage[], ctx: ChatCo
     const unsure = /^(не знаю|хз|пока не знаю|билбейм|bilmayman|don'?t know|not sure)/i.test(said.trim());
     const prevQ = assistantTexts[assistantTexts.length - 1].match(/[^.!?]*\?/g)?.pop()?.replace(/^.*«|».*$/g, "").trim();
     const direction = /(также|ещё|еще|also)\s+(занимаемся|делаем|do|offer)\s+([\p{L} -]{3,40})/iu.exec(said)?.[3]?.trim();
+    const facts = factsFrom(messages);
     if (ctx.unpostedPhotos && ctx.unpostedPhotos > 0) tool = { name: "create_post", input: { caption: tidy(said).slice(0, 600) } };
+    else if (isRequestToAssistant(said) || (!isRealAnswer(said) && !kind && !unsure)) {
+      // «напиши за меня» is a request, not an answer: write the profile text from their own words instead
+      const description = facts && draftDescription(facts);
+      const tagline = facts && draftTagline(facts);
+      const factQuestion = !!prevQ && !/описан|о себе|расскаж|description|about you/i.test(prevQ);
+      if (description && tagline) {
+        tool = { name: "update_profile", input: { tagline, description } };
+        text = `${factQuestion ? P.noInvent : P.wrote}\n\n«${tagline}»\n${description}`;
+      } else text = `${P.needFacts}${prevQ ? ` ${P.back} ${prevQ}` : ""}`;
+    }
     else if (kind && kind !== "question") text = `${P[kind]} ${prevQ ? `${P.back} ${prevQ}` : (nextQ ?? "")}`.trim();
     else if (kind === "question") text = `${P.question} ${prevQ ?? nextQ ?? ""}`.trim();
     else if (unsure) {

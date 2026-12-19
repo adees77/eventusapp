@@ -2,6 +2,7 @@ import { allow, tooMany } from "@/lib/server/rate-limit";
 import { z } from "zod";
 import { extractOnboardingFields } from "@/lib/ai/onboarding-extract";
 import { talkOnboarding } from "@/lib/ai/onboarding-talk";
+import { aiFailure } from "@/lib/ai/provider";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,6 +47,7 @@ export async function POST(req: Request) {
     return Response.json({ mode, fields });
   } catch (err) {
     console.error("[onboarding]", err);
-    return Response.json({ mode: "error", fields: null });
+    // what went wrong with the model, without secrets («openai 429 insufficient_quota»): visible to whoever runs the site
+    return Response.json({ mode: "error", fields: null, reason: aiFailure() ?? (err instanceof Error ? err.message.slice(0, 60) : "error") });
   }
 }

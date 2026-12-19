@@ -106,12 +106,38 @@ export async function chatCompletions(
 
   const known = replacement.get(wanted);
   let res = await post(known ?? wanted, known && !/^gpt-5/.test(known) ? legacyParams(settings) : {});
-  if (res.status !== 404) return res;
-  console.error("[ai]", mode, wanted, "404", (await res.clone().text()).slice(0, 300));
-  const alt = await availableModel(base, key, wanted, task === "extract" || task === "talk");
-  if (!alt) return res;
-  res = await post(alt, /^gpt-5/.test(alt) ? {} : legacyParams(settings));
+  if (res.status === 404) {
+    console.error("[ai]", mode, wanted, "404", (await res.clone().text()).slice(0, 300));
+    const alt = await availableModel(base, key, wanted, task === "extract" || task === "talk");
+    if (alt) res = await post(alt, /^gpt-5/.test(alt) ? {} : legacyParams(settings));
+  }
+  if (res.ok) {
+    lastFailure = null;
+    return res;
+  }
+  await noteFailure(mode, res);
+  // the key is wrong, out of money or the service is down: the other OpenAI-compatible provider takes over
+  if (openai && process.env.DEEPSEEK_API_KEY && process.env.AI_PROVIDER !== "openai" && (res.status === 401 || res.status === 403 || res.status === 429 || res.status >= 500)) {
+    console.error("[ai] openai failed, trying deepseek");
+    return chatCompletions("deepseek", task, body, signal);
+  }
   return res;
+}
+
+/** The last provider failure, as «openai 429 insufficient_quota»: no secrets, only what went wrong */
+let lastFailure: string | null = null;
+export const aiFailure = () => lastFailure;
+
+async function noteFailure(mode: string, res: Response) {
+  let code = "";
+  try {
+    const e = ((await res.clone().json()) as { error?: { code?: string; type?: string } }).error;
+    code = e?.code || e?.type || "";
+  } catch {
+    /* not JSON */
+  }
+  lastFailure = `${mode} ${res.status}${code ? ` ${String(code).slice(0, 40)}` : ""}`;
+  console.error("[ai]", lastFailure, (await res.clone().text().catch(() => "")).slice(0, 300));
 }
 
 /** Older chat models know neither reasoning_effort nor verbosity, and take max_tokens */
