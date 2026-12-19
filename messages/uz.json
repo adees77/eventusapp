@@ -1576,7 +1576,11 @@
     "tellFilled": "Toʻldirdim: {list}. Tekshiring va notoʻgʻri boʻlsa tuzating.",
     "tellNothing": "Tushuna olmadim — pastdagi maydonlarni oʻzingiz toʻldiring.",
     "pricePerEvent": "Bitta tadbir narxi",
-    "pricePerEventHint": "Narx butun tadbir uchun ko'rsatiladi. Boshqa shartlaringiz bo'lsa, mijoz bilan chatda kelishib oling."
+    "pricePerEventHint": "Narx butun tadbir uchun ko'rsatiladi. Boshqa shartlaringiz bo'lsa, mijoz bilan chatda kelishib oling.",
+    "writeForMe": "Men uchun yozib ber",
+    "polish": "Chiroyli qil",
+    "writing": "Yozyapman…",
+    "taglineIsRequest": "Bu tavsif emas, iltimos — «Men uchun yozib ber» tugmasini bosing, jumla shu yerda paydo bo'ladi"
   },
   "reviews": {
     "count": "{n} ta sharh",

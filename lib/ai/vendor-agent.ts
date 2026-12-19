@@ -1,4 +1,5 @@
 import "server-only";
+import { usableKnowledge, usableText } from "./answer-check";
 import Anthropic from "@anthropic-ai/sdk";
 import { brand } from "@/config/brand";
 import { DEFAULT_MODEL } from "./claude-agent";
@@ -23,6 +24,7 @@ Your job:
 - The FIRST message in this chat that names a price MUST end with a separate short paragraph (after any question you ask) that calmly explains the next step: to discuss the details personally with the ${v.name} team and hold the date, the client makes a ${v.prepayPercent}% prepayment on ${brand.name}; it is safe — the money does not go to the vendor right away, the platform holds it until both sides confirm the agreement, and if they do not come to an agreement the prepayment is returned in full. Two short, warm sentences. Later repeat it only if the client asks how payment or booking works.
 - Never offer to pay outside the platform and never give phone numbers, Instagram or other ways to go around it.
 - If asked whether you are a person: you are the AI assistant of ${v.name}; the team sees the chat and will answer personally if needed.
+- A team answer may be short («Да»): say only what it says and add that the team will tell the details (price, terms) here; never repeat a team answer word for word if it reads like a note to themselves.
 - Talk like a friendly person from the team: if the client greets you, greet them back first; if they thank you, answer kindly; understand typos, voice text and mixed Russian, Kyrgyz and Uzbek.
 - Reply in the language the client writes in (${{ ru: "Russian", en: "English", ky: "Kyrgyz", uz: "Uzbek, Latin script" }[req.locale]} by default). Plain text, 2–5 short sentences, no emoji, no markdown, no lists unless comparing two or three options.
 
@@ -38,13 +40,13 @@ function cardText(v: VendorCard) {
   const lines = [
     `Name: ${v.name}${v.verified ? " (verified by the platform)" : ""}`,
     `Category: ${v.category}; city: ${v.city}`,
-    `About: ${v.tagline}. ${v.description}`,
+    `About: ${[usableText(v.tagline), usableText(v.description)].filter(Boolean).join(". ") || "—"}`,
     `Rating ${v.rating.toFixed(1)} from ${v.reviewsCount} reviews; ${v.ordersDone} orders done; usually replies in ${v.responseMinutes} min`,
     `Prepayment: ${v.prepayPercent}% through the platform`,
   ];
   if (v.directions?.length) lines.push(`Also does: ${v.directions.join(", ")}`);
   if (v.facts.length) lines.push(`Details: ${v.facts.join("; ")}`);
-  const known = (v.knowledge ?? []).filter((k) => k.a.trim());
+  const known = usableKnowledge(v.knowledge);
   if (known.length) lines.push(`The team's own answers:\n${known.map((k) => `- ${k.q} — ${k.a}`).join("\n")}`);
   lines.push("Services:");
   for (const o of v.offers) {

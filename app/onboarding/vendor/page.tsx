@@ -6,7 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Logo } from "@/components/brand/logo";
+import { Logo, LogoMark } from "@/components/brand/logo";
 import { CategoryIcon } from "@/components/category-icon";
 import { Field, inputClass, textareaClass } from "@/components/panel";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,8 @@ import { useChatStore } from "@/lib/ai/chat-store";
 import { signUpVendor } from "@/lib/data/actions";
 import { CITIES } from "@/lib/data/seed/catalog";
 import { CityList } from "@/components/city-picker";
+import { isRequestToAssistant } from "@/lib/ai/answer-check";
+import { cleanSpeech, draftTagline } from "@/lib/ai/vendor-draft";
 import { useCategories } from "@/lib/data/views/catalog";
 import { useUser } from "@/lib/data/views/users";
 import { useOwnVendor } from "@/lib/data/views/vendor";
@@ -42,7 +44,7 @@ const MAX_PHOTOS = 6;
  * with what clients usually ask, so it can answer them for the vendor.
  */
 export default function VendorSetupPage() {
-  const { t, l, money } = useI18n();
+  const { t, l, money, locale } = useI18n();
   const router = useRouter();
   const actor = useActor();
   const user = useUser(actor.id);
@@ -84,7 +86,8 @@ export default function VendorSetupPage() {
   const unitOf: UnitValue = { per: "event", qty: 1, text: "" };
   const valid: Record<Step, boolean> = {
     business: bizName.trim().length >= 2 && !!category && !!city,
-    offer: tagline.trim().length >= 10 && offerTitle.trim().length >= 2 && priceNum > 0,
+    // «напиши за меня» in the field is a request, not a pitch: the button below writes it
+    offer: tagline.trim().length >= 10 && !isRequestToAssistant(tagline) && offerTitle.trim().length >= 2 && priceNum > 0,
     photos: photos.length > 0,
   };
   const idx = STEPS.indexOf(step);
@@ -143,6 +146,33 @@ export default function VendorSetupPage() {
   }
 
   const catName = category ? l(categories.find((c) => c.id === category)?.name) : t("vsetup.previewCategory");
+
+  /** «Написать за меня»: the model writes the line from the form's facts (or polishes the vendor's own words); a template without it */
+  const [writing, setWriting] = useState(false);
+  async function writeTagline() {
+    if (writing) return;
+    setWriting(true);
+    const facts = {
+      name: bizName.trim(),
+      category: category ? l(categories.find((c) => c.id === category)?.name) : undefined,
+      city: l(CITIES[city]) || undefined,
+      offerTitle: offerTitle.trim() || undefined,
+    };
+    let text: string | null = null;
+    try {
+      const res = await fetch("/api/vendor-text", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ locale, ...facts, draft: tagline.trim() || undefined }),
+      });
+      if (res.ok) text = ((await res.json()) as { text?: string | null }).text ?? null;
+    } catch {
+      /* offline: the template below */
+    }
+    const own = tagline.trim() && !isRequestToAssistant(tagline) ? cleanSpeech(tagline) : "";
+    setTagline((text || own || draftTagline({ ...facts, services: facts.offerTitle ? [{ title: facts.offerTitle }] : [] })).slice(0, 160));
+    setWriting(false);
+  }
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -278,7 +308,10 @@ export default function VendorSetupPage() {
 
             {step === "offer" && (
               <>
-                <Field label={t("vsetup.tagline")} hint={t("vsetup.taglineHint", { n: 160 - tagline.length })}>
+                <Field
+                  label={t("vsetup.tagline")}
+                  hint={isRequestToAssistant(tagline) ? t("vsetup.taglineIsRequest") : t("vsetup.taglineHint", { n: 160 - tagline.length })}
+                >
                   <textarea
                     autoFocus
                     value={tagline}
@@ -288,6 +321,15 @@ export default function VendorSetupPage() {
                     placeholder={t("vsetup.taglinePlaceholder")}
                     className={textareaClass}
                   />
+                  <button
+                    type="button"
+                    onClick={() => void writeTagline()}
+                    disabled={writing || !bizName.trim()}
+                    className="mt-2 inline-flex h-9 w-fit items-center gap-2 rounded-full bg-ink px-4 text-sm text-white transition-opacity disabled:opacity-50"
+                  >
+                    <LogoMark className="h-2.5 w-auto text-white" />
+                    {writing ? t("vsetup.writing") : tagline.trim() && !isRequestToAssistant(tagline) ? t("vsetup.polish") : t("vsetup.writeForMe")}
+                  </button>
                 </Field>
                 <Field label={t("vsetup.offerTitle")}>
                   <input

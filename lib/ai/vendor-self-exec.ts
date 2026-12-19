@@ -9,8 +9,10 @@ import type { Actor } from "@/lib/data/policies";
 import { getDB } from "@/lib/data/store";
 import { vendorOfOwner } from "@/lib/data/queries";
 import { specFacts } from "@/lib/data/specs";
+import { CITY_NAMES } from "@/lib/data/cities";
 import type { ContentLocale } from "@/lib/data/types";
 import { vendorSelfInputSchemas, type VendorSelfTool } from "./vendor-self";
+import { isRealAnswer, usableKnowledge, usableText } from "./answer-check";
 
 export interface ChatPhotos {
   /** data URLs in the order they were sent (1-based numbers in the chat) */
@@ -20,6 +22,10 @@ export interface ChatPhotos {
 }
 
 type Result = Record<string, unknown> | { error: string };
+
+/** What the model hears when it tries to save the vendor's request («напиши за меня») as their answer */
+const NOT_AN_ANSWER =
+  "not saved: this text is the vendor asking YOU to write it (or saying they don't know), not a fact. Write a good text yourself from the profile, the services and the saved answers (never invent facts), show it to the vendor, and save it once they agree — or right away if they asked you to just write it. If facts are missing, ask for them in one short question.";
 
 export async function executeVendorTool(name: string, input: unknown, actor: Actor, locale: ContentLocale, photos: ChatPhotos): Promise<Result> {
   const schema = vendorSelfInputSchemas[name as VendorSelfTool];
@@ -35,10 +41,12 @@ export async function executeVendorTool(name: string, input: unknown, actor: Act
       case "get_my_profile": {
         const offers = db.offers.filter((o) => o.vendorId === v.id && o.active);
         const posts = db.posts.filter((p) => p.vendorId === v.id).length;
-        const answered = (v.aiKnowledge ?? []).filter((k) => k.a.trim());
-        const pending = (v.aiKnowledge ?? []).filter((k) => !k.a.trim()).map((k) => k.q);
+        // a «напиши за меня» saved by an older version is no answer: the question counts as open again
+        const answered = usableKnowledge(v.aiKnowledge);
+        const pending = (v.aiKnowledge ?? []).filter((k) => !k.a.trim() || !isRealAnswer(k.a)).map((k) => k.q);
         const missing: string[] = [];
-        if (pick(v.description).length < 60) missing.push("description");
+        if (usableText(pick(v.description)).length < 60) missing.push("description");
+        if (!usableText(pick(v.tagline))) missing.push("tagline");
         if (!offers.length) missing.push("services with prices");
         if (posts < 3) missing.push("posts with own photos");
         if (!v.yearsOnMarket) missing.push("years on the market");
@@ -48,9 +56,9 @@ export async function executeVendorTool(name: string, input: unknown, actor: Act
           category: pick(db.categories.find((c) => c.id === v.category)?.name),
           extra_categories: (v.extraCategories ?? []).map((c) => pick(db.categories.find((x) => x.id === c)?.name)),
           own_directions: v.customDirections ?? [],
-          city: v.city,
-          tagline: pick(v.tagline),
-          description: pick(v.description),
+          city: pick(CITY_NAMES[v.city]) || v.city,
+          tagline: usableText(pick(v.tagline)),
+          description: usableText(pick(v.description)),
           years_on_market: v.yearsOnMarket,
           verified: v.verified,
           facts: specFacts(v.category, v.specs, 20).map(pick),
@@ -64,6 +72,7 @@ export async function executeVendorTool(name: string, input: unknown, actor: Act
       }
       case "save_answer": {
         const a = parsed.data as { question: string; answer: string };
+        if (!isRealAnswer(a.answer)) return { error: NOT_AN_ANSWER };
         await saveVendorKnowledge(v.id, a.question, a.answer);
         const left = (getDB().vendors.find((x) => x.id === v.id)?.aiKnowledge ?? []).filter((k) => !k.a.trim()).map((k) => k.q);
         return { saved: true, pending: left };
@@ -74,6 +83,7 @@ export async function executeVendorTool(name: string, input: unknown, actor: Act
       }
       case "update_profile": {
         const a = parsed.data as { tagline?: string; description?: string; years_on_market?: number; response_minutes?: number };
+        if ((a.tagline && !isRealAnswer(a.tagline)) || (a.description && !isRealAnswer(a.description))) return { error: NOT_AN_ANSWER };
         await updateVendor(v.id, {
           ...(a.tagline && { tagline: { ...v.tagline, [locale]: a.tagline } }),
           ...(a.description && { description: { ...v.description, [locale]: a.description } }),
