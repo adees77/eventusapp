@@ -66,7 +66,7 @@ export function SiteTopBar({
         <nav
           aria-label={t("landing.navLabel")}
           className={cn(
-            "absolute top-full left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full p-1 text-sm backdrop-blur-md md:-mt-1 md:text-[15px]",
+            "absolute top-full left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full p-1 text-sm lg:backdrop-blur-md md:-mt-1 md:text-[15px]",
             dark ? "bg-ink/75" : "bg-white/75",
           )}
         >

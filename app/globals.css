@@ -249,3 +249,23 @@
     padding-bottom: calc(max(calc(env(safe-area-inset-bottom) - 8px), 12px) + 88px);
   }
 }
+
+.landing-story {
+  height: calc(85svh * (var(--story-steps) + 1));
+  overflow-anchor: none;
+}
+
+@media (width < 64rem) {
+  html:has(.landing-story) {
+    scroll-snap-type: y proximity;
+  }
+
+  .landing-story {
+    height: calc(100svh + 63svh * var(--story-steps));
+  }
+
+  .landing-story-stop {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+}

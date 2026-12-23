@@ -15,6 +15,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import {
   AnimatePresence,
   motion,
+  useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
@@ -22,7 +23,7 @@ import {
   useTransform,
   type MotionValue,
 } from "motion/react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { track } from "@/lib/analytics";
 import type { StoryPage } from "@/lib/analytics/events";
 import { useShowcase } from "@/lib/data/views/landing";
@@ -34,6 +35,7 @@ import { EASE, StoryCtx, type Side } from "./story-kit";
 
 const PHONE_W = 290;
 const PHONE_H = 600;
+const SWIPE_DISTANCE = 48;
 /** categories whose real vendors (cover, name, rating) appear in the mocks */
 const SHOWCASE: CategoryId[] = ["cars", "halls", "photo", "decor", "cakes", "hosts"];
 /** scenes already reported this visit, per story */
@@ -68,26 +70,38 @@ export function StoryStage<T extends number>({
 }) {
   const reduce = !!useReducedMotion();
   const total = scenes.length;
-  const sectionRef = useRef<HTMLElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState(0);
+  const activeScene = useRef(0);
   const layout = useStageLayout(stageRef);
   const showcase = useShowcase(SHOWCASE);
   const ctx = useMemo(() => ({ reduce, vendors: Object.fromEntries(showcase.map((s) => [s.vendor.category, s.vendor])) }), [reduce, showcase]);
 
-  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end end"] });
-  useMotionValueEvent(scrollYProgress, "change", (v) => setScene(Math.min(total - 1, Math.max(0, Math.floor(v * total)))));
-  /** progress inside the current scene, 0…1 — fills the active step dash */
-  const inScene = useTransform(scrollYProgress, (v) => (v >= 1 ? 1 : (v * total) % 1));
-  // gentle sway tied to scroll: zero at every scene boundary, peaks mid-scene, alternating direction
-  const smooth = useSpring(scrollYProgress, { stiffness: 70, damping: 20, mass: 0.6 });
-  const swayZ = useTransform(smooth, (v) => (reduce ? 0 : Math.sin(v * total * Math.PI) * 2.4));
-  const swayY = useTransform(smooth, (v) => (reduce ? 0 : Math.cos(v * total * Math.PI * 2) * 10));
-  const floatY = useTransform(smooth, (v) => (reduce ? 0 : Math.cos(v * total * Math.PI * 2) * -16));
+  const lastScene = total - 1;
+  const { scrollYProgress } = useScroll({ target: railRef, offset: ["start start", "end start"] });
+  const swayProgress = useMotionValue(0);
+  useMotionValueEvent(scrollYProgress, "change", (progress) => {
+    const next = Math.round(progress * lastScene);
+    if (next !== activeScene.current) {
+      activeScene.current = next;
+      setScene(next);
+    }
+    if (layout.desktop && !reduce) swayProgress.set(progress);
+  });
+  const inScene = useTransform(scrollYProgress, (progress) => {
+    const step = progress * lastScene;
+    return progress === 1 ? 1 : Math.max(0, (step - Math.round(step)) * 2);
+  });
+  const smooth = useSpring(swayProgress, { stiffness: 70, damping: 20, mass: 0.6 });
+  const swayZ = useTransform(smooth, (v) => Math.sin(v * total * Math.PI) * 2.4);
+  const swayY = useTransform(smooth, (v) => Math.cos(v * total * Math.PI * 2) * 10);
+  const floatY = useTransform(smooth, (v) => Math.cos(v * total * Math.PI * 2) * -16);
 
   const cur = scenes[scene];
   const dur = (s: number) => (reduce ? 0 : s);
-  const k = layout.desktop ? 1 : 0.55; // phones get a softer version of each pose
+  const mobile = !layout.desktop;
+  const sway = !mobile && !reduce;
   const pose = cur.pose;
 
   useEffect(() => {
@@ -96,23 +110,33 @@ export function StoryStage<T extends number>({
     track("story_scene_viewed", { page, scene: scene + 1 });
   }, [page, scene]);
 
-  const goTo = (i: number, action?: "next" | "prev" | "jump" | "top") => {
-    if (action) track("story_dock_used", { page, action, scene: scene + 1 });
-    const el = sectionRef.current;
-    if (!el) return;
-    if (i < 0 || i >= total) return window.scrollTo({ top: i < 0 ? 0 : el.offsetTop + el.offsetHeight, behavior: reduce ? "auto" : "smooth" });
-    const range = el.offsetHeight - window.innerHeight;
-    window.scrollTo({ top: el.offsetTop + (i === 0 ? 0 : ((i + 0.35) / total) * range), behavior: reduce ? "auto" : "smooth" });
+  const scrollToScene = useCallback((index: number) => {
+    railRef.current?.children[index]?.scrollIntoView({ block: "start", behavior: reduce ? "instant" : "smooth" });
+  }, [reduce]);
+  useStorySwipe(stageRef, mobile, activeScene, lastScene, scrollToScene);
+
+  const goTo = (index: number, action: "next" | "prev" | "jump" | "top") => {
+    track("story_dock_used", { page, action, scene: scene + 1 });
+    scrollToScene(index < 0 ? 0 : index);
   };
 
   return (
     <StoryCtx.Provider value={ctx}>
-      <section ref={sectionRef} id="story" className="p-2 md:p-3" style={{ height: `${total * 85}svh` }} aria-label={label}>
+      <section id="story" className="landing-story relative p-2 md:p-3" style={{ "--story-steps": lastScene } as CSSProperties} aria-label={label}>
+        <div ref={railRef} className="pointer-events-none absolute inset-x-0 top-0 bottom-[100svh]" aria-hidden>
+          {scenes.map(({ n }, i) => (
+            <span
+              key={n}
+              className="landing-story-stop absolute inset-x-0 h-px"
+              style={{ top: `${(i / Math.max(1, lastScene)) * 100}%` }}
+            />
+          ))}
+        </div>
         <div
           ref={stageRef}
           className={cn(
             // overflow-clip, not hidden: a hidden box can still be scrolled by focus/anchoring and the stage would slide up
-            "sticky top-2 h-[calc(100svh-1rem)] overflow-clip rounded-[28px] transition-colors duration-700 md:top-3 md:h-[calc(100svh-1.5rem)] md:rounded-[36px]",
+            "sticky top-2 h-[calc(100svh-1rem)] overflow-clip rounded-[28px] transition-colors duration-500 motion-reduce:transition-none md:top-3 lg:duration-700 md:h-[calc(100svh-1.5rem)] md:rounded-[36px]",
             cur.bg,
             cur.dark ? "text-white" : "text-foreground",
           )}
@@ -126,10 +150,13 @@ export function StoryStage<T extends number>({
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div
                 key={scene}
-                exit={{ opacity: 0, y: dur(-10), transition: { duration: dur(0.16) } }}
+                initial={mobile ? { opacity: 0 } : false}
+                animate={{ opacity: 1 }}
+                transition={{ duration: dur(0.34), ease: EASE }}
+                exit={{ opacity: 0, y: mobile ? 0 : dur(-10), transition: { duration: dur(0.16) } }}
                 className={cn("max-w-xl", cur.side === 1 ? "lg:col-start-1" : "lg:col-start-2 lg:justify-self-end")}
               >
-                <Copy def={copy(cur.n, cur.dark)} dark={cur.dark} />
+                <Copy def={copy(cur.n, cur.dark)} dark={cur.dark} mobile={mobile} />
               </motion.div>
             </AnimatePresence>
           </div>
@@ -142,7 +169,7 @@ export function StoryStage<T extends number>({
             )}
           >
             <motion.div
-              initial={{ opacity: 0, y: dur(160), rotate: reduce ? 0 : -6 }}
+              initial={mobile || reduce ? false : { opacity: 0, y: 160, rotate: -6 }}
               whileInView={{ opacity: 1, y: 0, rotate: 0 }}
               viewport={{ once: true, amount: 0.25 }}
               transition={{ duration: dur(1.3), ease: EASE }}
@@ -151,28 +178,28 @@ export function StoryStage<T extends number>({
                 initial={false}
                 animate={{
                   x: cur.side * layout.shift,
-                  y: (pose.y ?? 0) * k,
-                  rotateY: reduce ? 0 : pose.ry * k,
-                  rotateZ: reduce ? 0 : (pose.rz ?? 0) * k,
-                  rotateX: reduce ? 0 : (pose.rx ?? 0) * k,
-                  scale: layout.scale * (pose.s ?? 1),
+                  y: (pose.y ?? 0) * (mobile ? 0.35 : 1),
+                  rotateY: sway ? pose.ry : 0,
+                  rotateZ: reduce ? 0 : (pose.rz ?? 0) * (mobile ? 0.35 : 1),
+                  rotateX: sway ? (pose.rx ?? 0) : 0,
+                  scale: layout.scale * (mobile ? 1 : (pose.s ?? 1)),
                 }}
-                transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 55, damping: 15, mass: 1.1 }}
+                transition={mobile || reduce ? { duration: dur(0.4), ease: EASE } : { type: "spring", stiffness: 55, damping: 15, mass: 1.1 }}
                 className="relative will-change-transform"
                 style={{ width: PHONE_W, height: PHONE_H }}
               >
-                <Rings scene={scene} />
-                <motion.div className="absolute inset-0" style={{ rotate: swayZ, y: swayY }}>
-                  <div className="absolute inset-0 rounded-[46px] bg-black p-[11px] shadow-[0_60px_100px_-30px_rgba(5,4,30,0.65)]">
+                {!mobile && <Rings scene={scene} />}
+                <motion.div className="absolute inset-0" style={sway ? { rotate: swayZ, y: swayY } : undefined}>
+                  <div className="absolute inset-0 rounded-[46px] bg-black p-[11px] shadow-[0_18px_36px_-18px_rgba(5,4,30,0.45)] lg:shadow-[0_60px_100px_-30px_rgba(5,4,30,0.65)]">
                     <div className="relative h-full overflow-hidden rounded-[36px] bg-white text-foreground">
                       <span className="absolute top-3 left-1/2 z-10 h-[22px] w-[84px] -translate-x-1/2 rounded-full bg-black" aria-hidden />
                       <AnimatePresence initial={false}>
                         <motion.div
                           key={scene}
-                          initial={{ opacity: 0, y: dur(18), scale: reduce ? 1 : 0.97 }}
+                          initial={{ opacity: 0, y: mobile ? 0 : dur(18), scale: mobile || reduce ? 1 : 0.97 }}
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0, transition: { duration: dur(0.2) } }}
-                          transition={{ duration: dur(0.5), ease: EASE }}
+                          transition={{ duration: dur(mobile ? 0.35 : 0.5), ease: EASE }}
                           className="absolute inset-0 flex flex-col px-4 pt-[52px] pb-4"
                         >
                           {screen(cur.n)}
@@ -180,7 +207,7 @@ export function StoryStage<T extends number>({
                       </AnimatePresence>
                     </div>
                   </div>
-                  <motion.div className="absolute inset-0" style={{ y: floatY }}>
+                  <motion.div className="absolute inset-0" style={sway ? { y: floatY } : undefined}>
                     <AnimatePresence initial={false}>
                       <FloatLayer key={scene}>{floats(cur.n, cur.side)}</FloatLayer>
                     </AnimatePresence>
@@ -202,14 +229,14 @@ function FloatLayer({ children }: { children: ReactNode }) {
 }
 
 
-function Copy({ def, dark }: { def: CopyDef; dark: boolean }) {
+function Copy({ def, dark, mobile }: { def: CopyDef; dark: boolean; mobile: boolean }) {
   const reduce = !!useReducedMotion();
-  const dur = (s: number) => (reduce ? 0 : s);
+  const dur = (s: number) => (reduce || mobile ? 0 : s);
   const head = "display mt-3 lg:mt-5";
   return (
     <>
       <motion.span
-        initial={{ opacity: 0 }}
+        initial={mobile || reduce ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: dur(0.4) }}
         className={cn("inline-flex items-center gap-2.5 text-sm font-medium md:text-base", dark ? "text-white/75" : "text-text-secondary")}
@@ -218,7 +245,7 @@ function Copy({ def, dark }: { def: CopyDef; dark: boolean }) {
         {def.kicker}
       </motion.span>
 
-      <motion.div initial={{ opacity: 0, y: dur(32) }} animate={{ opacity: 1, y: 0 }} transition={{ duration: dur(0.65), ease: EASE }}>
+      <motion.div initial={mobile || reduce ? false : { opacity: 0, y: dur(32) }} animate={{ opacity: 1, y: 0 }} transition={{ duration: dur(0.65), ease: EASE }}>
         {def.h1 ? (
           <h1 className={cn(head, "text-[34px] leading-[1.02] md:text-6xl lg:text-[76px]")}>{def.title}</h1>
         ) : (
@@ -227,7 +254,7 @@ function Copy({ def, dark }: { def: CopyDef; dark: boolean }) {
       </motion.div>
 
       <motion.p
-        initial={{ opacity: 0, y: dur(14) }}
+        initial={mobile || reduce ? false : { opacity: 0, y: dur(14) }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: dur(0.55), ease: EASE, delay: dur(0.08) }}
         className={cn("mt-3 text-sm leading-relaxed md:text-md lg:mt-5 lg:max-w-md", def.compact && "max-sm:hidden", dark ? "text-white/70" : "text-text-secondary")}
@@ -237,7 +264,7 @@ function Copy({ def, dark }: { def: CopyDef; dark: boolean }) {
 
       {def.extra && (
         <motion.div
-          initial={{ opacity: 0, y: dur(10) }}
+          initial={mobile || reduce ? false : { opacity: 0, y: dur(10) }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: dur(0.5), ease: EASE, delay: dur(0.18) }}
           className="mt-5 lg:mt-8"
@@ -249,10 +276,74 @@ function Copy({ def, dark }: { def: CopyDef; dark: boolean }) {
   );
 }
 
+/** Inside the sticky stage, a vertical swipe moves one scene. At either end the page scrolls normally. */
+function useStorySwipe(
+  ref: React.RefObject<HTMLDivElement | null>,
+  mobile: boolean,
+  activeScene: React.RefObject<number>,
+  lastScene: number,
+  onStep: (index: number) => void,
+) {
+  useEffect(() => {
+    const stage = ref.current;
+    if (!mobile || !stage) return;
+    let gesture: { x: number; y: number; scene: number; captured: boolean } | null = null;
+
+    const start = (event: TouchEvent) => {
+      const top = stage.getBoundingClientRect().top;
+      const touch = event.touches[0];
+      gesture = event.touches.length === 1 && top >= 0 && top <= 16
+        ? { x: touch.clientX, y: touch.clientY, scene: activeScene.current, captured: false }
+        : null;
+    };
+
+    function move(event: TouchEvent) {
+      if (!gesture || event.touches.length !== 1) return cancel();
+      if (gesture.captured) {
+        event.preventDefault();
+        return;
+      }
+      const touch = event.touches[0];
+      const dy = gesture.y - touch.clientY;
+      const dx = touch.clientX - gesture.x;
+      if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
+      const next = gesture.scene + Math.sign(dy);
+      if (!event.cancelable || Math.abs(dx) >= Math.abs(dy) || next < 0 || next > lastScene) return cancel();
+      event.preventDefault();
+      gesture.captured = true;
+    }
+
+    function end(event: TouchEvent) {
+      const touch = event.changedTouches[0];
+      if (gesture?.captured && touch) {
+        const dy = gesture.y - touch.clientY;
+        const next = gesture.scene + Math.sign(dy);
+        if (Math.abs(dy) >= SWIPE_DISTANCE && next >= 0 && next <= lastScene) onStep(next);
+      }
+      cancel();
+    }
+
+    function cancel() {
+      gesture = null;
+    }
+
+    stage.addEventListener("touchstart", start, { passive: true });
+    stage.addEventListener("touchmove", move, { passive: false });
+    stage.addEventListener("touchend", end, { passive: true });
+    stage.addEventListener("touchcancel", cancel, { passive: true });
+    return () => {
+      stage.removeEventListener("touchstart", start);
+      stage.removeEventListener("touchmove", move);
+      stage.removeEventListener("touchend", end);
+      stage.removeEventListener("touchcancel", cancel);
+    };
+  }, [activeScene, lastScene, mobile, onStep, ref]);
+}
+
 /** Measures the sticky stage: phone offset from the centre and its scale to fit the height. */
 function useStageLayout(ref: React.RefObject<HTMLDivElement | null>) {
-  const [layout, setLayout] = useState({ desktop: true, shift: 0, scale: 1 });
-  useEffect(() => {
+  const [layout, setLayout] = useState(() => ({ desktop: typeof window === "undefined" || window.innerWidth >= 1024, shift: 0, scale: 1 }));
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const calc = () => {
@@ -310,7 +401,7 @@ function Dock({
     <div
       className={cn(
         "absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full p-1.5 text-white shadow-lift md:bottom-5",
-        dark ? "bg-white/12 backdrop-blur-md" : "bg-ink",
+        dark ? "bg-ink/70 lg:bg-white/12 lg:backdrop-blur-md" : "bg-ink",
       )}
     >
       <button
