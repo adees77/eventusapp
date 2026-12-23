@@ -10,7 +10,7 @@ import { STORAGE_FULL_EVENT, useDataStore } from "@/lib/data/store";
 import { useT } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { BottomNav } from "./bottom-nav";
-import { GuestBar, GuestTabbar } from "./guest-bar";
+import { GuestBar } from "./guest-bar";
 import { Header } from "./header";
 import { HOME_BY_ROLE } from "./nav-items";
 import { routes } from "@/lib/routes";
@@ -23,8 +23,8 @@ const BARE = [routes.landing, routes.adminLogin, routes.welcome, routes.onboardi
 /** Pages open without an account (guest invitation links, the vendors' landing, the feed and vendor profiles) */
 const PUBLIC = [routes.landing, routes.feed, routes.welcome, routes.publicInvitationPrefix, routes.authCallback, routes.forVendors, routes.privacy, routes.terms, routes.blog];
 
-/** Open to guests on these exact paths only (the invitations example, the «Profile» tab, the admin entrance) */
-const PUBLIC_EXACT: string[] = [routes.invitations, routes.me, routes.adminLogin];
+/** Guests can preview these sections without opening private detail pages. */
+const PUBLIC_EXACT: string[] = [routes.assistant, routes.inbox, routes.invitations, routes.me, routes.adminLogin];
 
 const matches = (pathname: string, list: string[]) =>
   list.some((p) => pathname === p || pathname.startsWith(p.endsWith("/") ? p : `${p}/`));
@@ -117,13 +117,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (!ready || target) return <Splash />;
   if (isLanding || matches(pathname, BARE) || pathname.startsWith(routes.publicInvitationPrefix)) return <>{children}</>;
 
-  // a guest looking at the feed without an account: a slim bar with sign-in instead of the app's menus
   if (!userId)
     return (
       <div className="flex min-h-dvh flex-col">
         <GuestBar />
         <main className="flex flex-1 flex-col pb-tabbar lg:pb-0">{children}</main>
-        <GuestTabbar />
+        <BottomNav guest />
       </div>
     );
 

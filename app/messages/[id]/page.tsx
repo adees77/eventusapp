@@ -83,7 +83,6 @@ function Thread() {
         qty={booking.qty}
         total={booking.total}
         prepay={booking.prepayAmount}
-        prepayPercent={vendor.prepayPercent}
       />
       <div className="flex items-center justify-between px-1">
         <StatusBadge status={booking.status} />

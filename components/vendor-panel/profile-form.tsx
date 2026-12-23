@@ -1,13 +1,12 @@
 "use client";
 
 /** Vendor company profile form */
-import { ImagePlus, Plus, Sparkles, X } from "lucide-react";
+import { ImagePlus, Plus, X } from "lucide-react";
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Field, Section, inputClass, textareaClass } from "@/components/panel";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { updateVendor } from "@/lib/data/actions";
 import { CityPicker } from "@/components/city-picker";
 import { type CategoryId, type Vendor } from "@/lib/data/types";
@@ -26,7 +25,6 @@ export function VendorProfileForm({ vendor }: { vendor: Vendor }) {
   const [description, setDescription] = useState(vendor.description[locale]);
   const [phone, setPhone] = useState(vendor.phone);
   const [city, setCity] = useState(vendor.city);
-  const [prepay, setPrepay] = useState(String(vendor.prepayPercent));
   const [portfolio, setPortfolio] = useState(vendor.portfolio);
   const [extra, setExtra] = useState<CategoryId[]>(vendor.extraCategories ?? []);
   const [custom, setCustom] = useState<string[]>(vendor.customDirections ?? []);
@@ -59,35 +57,20 @@ export function VendorProfileForm({ vendor }: { vendor: Vendor }) {
         void run(
           () =>
             updateVendor(vendor.id, {
-          name: name.trim().slice(0, 80) || vendor.name,
-          tagline: { ...vendor.tagline, [locale]: tagline.trim().slice(0, 120) },
-          description: { ...vendor.description, [locale]: description.trim().slice(0, 1500) },
-          phone: phone.trim().slice(0, 30),
-          city,
-          prepayPercent: Number(prepay),
-          portfolio,
-          cover: portfolio[0] ?? vendor.cover,
-          extraCategories: extra,
-          customDirections: custom,
+              name: name.trim().slice(0, 80) || vendor.name,
+              tagline: { ...vendor.tagline, [locale]: tagline.trim().slice(0, 120) },
+              description: { ...vendor.description, [locale]: description.trim().slice(0, 1500) },
+              phone: phone.trim().slice(0, 30),
+              city,
+              portfolio,
+              cover: portfolio[0] ?? vendor.cover,
+              extraCategories: extra,
+              customDirections: custom,
             }),
           { success: t("common.saved") },
         );
       }}
     >
-      <section className="flex items-start gap-4 rounded-3xl bg-card p-4 md:p-6 lg:col-span-2">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
-          <Sparkles className="size-4.5" strokeWidth={1.75} />
-        </span>
-        <label className="min-w-0 flex-1 cursor-pointer" htmlFor="ai-assistant">
-          <span className="block font-heading text-lg tracking-[-0.02em]">{t("vp.aiTitle")}</span>
-          <span className="mt-1 block text-sm leading-relaxed text-text-secondary">{t("vp.aiHint")}</span>
-        </label>
-        <Switch
-          id="ai-assistant"
-          checked={vendor.aiAssistant !== false}
-          onCheckedChange={(on) => void run(() => updateVendor(vendor.id, { aiAssistant: on }), { success: on ? t("vp.aiOn") : t("vp.aiOff") })}
-        />
-      </section>
       <Section title={t("vp.profile")}>
         <div className="flex flex-col gap-4">
           <Field label={t("vp.name")}>
@@ -105,14 +88,9 @@ export function VendorProfileForm({ vendor }: { vendor: Vendor }) {
               maxLength={1500}
             />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={t("vp.phone")}>
-              <input value={phone} onChange={(e) => setPhone(e.target.value)} className={inputClass} inputMode="tel" maxLength={30} />
-            </Field>
-            <Field label={t("vp.prepayPercent")}>
-              <input type="number" min={0} max={100} value={prepay} onChange={(e) => setPrepay(e.target.value)} className={inputClass} />
-            </Field>
-          </div>
+          <Field label={t("vp.phone")}>
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} className={inputClass} inputMode="tel" maxLength={30} />
+          </Field>
           <Field label={t("vsetup.city")}>
             <CityPicker value={city} onChange={setCity} />
           </Field>

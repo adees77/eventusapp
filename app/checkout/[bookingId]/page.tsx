@@ -114,7 +114,6 @@ export default function CheckoutPage() {
               qty={booking.qty}
               total={booking.total}
               prepay={booking.prepayAmount}
-              prepayPercent={vendor.prepayPercent}
             />
           </div>
 

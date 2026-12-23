@@ -22,7 +22,7 @@ describe("catalog on the server", () => {
 
   it("writes only the fields an owner may change", () => {
     const row = vendorPatchRow({ ...vendorFromRow(vendorRow as never), prepayPercent: 140, verified: true, hidden: true });
-    expect(row.prepay_percent).toBe(100);
+    expect(row).not.toHaveProperty("prepay_percent");
     expect(row).not.toHaveProperty("verified");
     expect(row).not.toHaveProperty("hidden");
     expect(row).not.toHaveProperty("owner_id");

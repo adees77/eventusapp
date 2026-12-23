@@ -73,6 +73,24 @@ export default function InvitationsPage() {
 }
 
 function Invitations() {
+  const guest = !useAuth((s) => s.userId);
+  return guest ? <GuestInvitations /> : <MyInvitations />;
+}
+
+function GuestInvitations() {
+  const { t } = useI18n();
+  const router = useRouter();
+  return (
+    <div className="container-app pt-8 pb-16 md:pt-12">
+      <PageHeader title={t("invitations.title")} subtitle={t("guest.invitationAccess")} />
+      <section className="mt-8 rounded-[28px] bg-card p-5 md:p-8">
+        <InvitationsExample onCreate={() => router.push(routes.me)} guest />
+      </section>
+    </div>
+  );
+}
+
+function MyInvitations() {
   const { t, tn, cl: locale, num } = useI18n();
   const actor = useActor();
   const router = useRouter();
@@ -80,12 +98,10 @@ function Invitations() {
   const { run, pending } = useAction();
   const [creating, setCreating] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
-  const guest = !useAuth((s) => s.userId);
   const mine = useMyInvitations(actor.id);
   useInvitationsSync(actor.id);
   const event = useNextEvent(actor.id);
-  // a guest sees the example; creating one starts with an account
-  const create = () => (guest ? router.push(routes.welcome) : setCreating(true));
+  const create = () => setCreating(true);
 
   if (actor.role !== "client") {
     return (
@@ -166,7 +182,7 @@ function Invitations() {
             </Reveal>
           </>
         ) : (
-          <InvitationsExample onCreate={create} guest={guest} />
+          <InvitationsExample onCreate={create} guest={false} />
         )}
       </section>
 

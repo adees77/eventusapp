@@ -1,7 +1,8 @@
 "use client";
 
-import { ExternalLink, LayoutDashboard, LifeBuoy, Receipt, Settings, Sparkles, Wallet } from "lucide-react";
+import { ExternalLink, LayoutDashboard, LifeBuoy, Receipt, Settings, Wallet } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { CabinetShell, RoleGate, type CabinetGroup } from "@/components/layout/cabinet-shell";
 import { Monogram, VerifiedSeal } from "@/components/vendor/badges";
 import { useVendorToConfirm } from "@/lib/data/views/bookings";
@@ -12,6 +13,7 @@ import { routes } from "@/lib/routes";
 
 export default function VendorCabinetLayout({ children }: { children: React.ReactNode }) {
   const { t } = useI18n();
+  const pathname = usePathname();
   const actor = useActor();
   const vendor = useOwnVendor();
   const toConfirm = useVendorToConfirm(vendor?.id);
@@ -21,7 +23,6 @@ export default function VendorCabinetLayout({ children }: { children: React.Reac
       items: [
         { href: routes.vendorHome, label: "cabinet.overview", icon: LayoutDashboard, exact: true },
         { href: routes.vendorBookings, label: "cabinet.bookings", icon: Receipt, badge: toConfirm },
-        { href: routes.vendorAssistant, label: "vcab.assistant", icon: Sparkles },
         { href: routes.support, label: "cabinet.support", icon: LifeBuoy },
       ],
     },
@@ -35,6 +36,14 @@ export default function VendorCabinetLayout({ children }: { children: React.Reac
       ],
     },
   ];
+
+  if (pathname === routes.vendorAssistant) {
+    return (
+      <RoleGate ok={actor.role === "vendor" && !!vendor}>
+        {vendor && <div className="container-app py-5 md:py-8">{children}</div>}
+      </RoleGate>
+    );
+  }
 
   return (
     <RoleGate ok={actor.role === "vendor" && !!vendor}>

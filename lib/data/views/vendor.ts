@@ -52,7 +52,6 @@ export function selectVendorOverview(db: DB, vendorId: string) {
     unanswered: db.reviews.filter((r) => r.vendorId === vendorId && r.bookingId && !r.reply),
     activeOffers: activeOffers(db, vendorId).length,
     hasBlocks: db.blocks.some((b) => offerIds.has(b.offerId)),
-    assistant: assistantKnowledge(vendor),
   };
 }
 export const useVendorOverview = (vendorId: string) => useDB((db) => selectVendorOverview(db, vendorId));

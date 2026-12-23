@@ -38,11 +38,11 @@ begin
   perform set_config('role', 'authenticated', true);
   res := public.sign_up_vendor('{"ownerName":"Бакыт","name":"Алтын Кортеж","category":"cars","city":"bishkek","tagline":"Кортежи","phone":"+996555",
     "specs":{},"photos":["https://x/1.jpg"],"offer":{"title":"Mercedes","price":10000,"unit":{"ru":"авто","en":"car"}}}');
-  vid := (res ->> 'vendor_id')::uuid; oid := (res ->> 'offer_id')::uuid; pid := (res ->> 'post_id')::uuid;
+  vid := (res ->> 'vendorId')::uuid; oid := (res ->> 'offerId')::uuid; pid := (res ->> 'postId')::uuid;
   assert (select role from public.profiles where id = vo) = 'vendor', 'FAIL: sign-up role';
   -- retry reuses the vendor
   res := public.sign_up_vendor('{"name":"Алтын Кортеж","category":"cars","tagline":"x","photos":[],"offer":{"title":"B","price":1,"unit":{"ru":"a","en":"a"}}}');
-  assert (res ->> 'vendor_id')::uuid = vid, 'FAIL: sign-up retry made a second vendor';
+  assert (res ->> 'vendorId')::uuid = vid, 'FAIL: sign-up retry made a second vendor';
   assert (select count(*) from public.offers where vendor_id = vid) = 1, 'FAIL: sign-up retry duplicated the offer';
   assert (select cardinality(portfolio) from public.vendors where id = vid) = 1, 'FAIL: sign-up retry wiped the portfolio';
   -- guards: no self-verification, no self-promotion
@@ -53,8 +53,13 @@ begin
   -- allowed: own offer fields
   update public.offers set total_units = 2, price = 10000 where id = oid;
   get diagnostics n = row_count; assert n = 1, 'FAIL: owner offer update';
-  update public.vendors set prepay_percent = 30 where id = vid;
+  begin update public.vendors set prepay_percent = (prepay_percent + 1) % 101 where id = vid;
+    raise exception 'FAIL: vendor set own prepayment' using errcode = 'T0001';
+  exception when insufficient_privilege then null; end;
   perform set_config('role', 'none', true);
+  update public.platform_settings set default_prepay_percent = 31;
+  assert (select prepay_percent from public.vendors where id = vid) = 31, 'FAIL: admin prepayment did not reach existing vendor';
+  update public.platform_settings set default_prepay_percent = 30, fee_mode = 'percent', fee_percent = 5;
 
   -- ── bookings: availability under lock ──
   perform set_config('request.jwt.claims', json_build_object('sub', c1, 'role', 'authenticated')::text, true);
@@ -66,6 +71,9 @@ begin
   begin update public.bookings set status = 'completed' where id = b1; raise exception 'FAIL: client updated booking' using errcode = 'T0001';
   exception when insufficient_privilege then null; end;
   perform set_config('role', 'none', true);
+  update public.platform_settings set default_prepay_percent = 25;
+  assert (select prepay_amount from public.bookings where id = b1) = 6000, 'FAIL: settings changed a stored prepayment';
+  update public.platform_settings set default_prepay_percent = 30;
 
   perform set_config('request.jwt.claims', json_build_object('sub', c2, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);

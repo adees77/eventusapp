@@ -89,8 +89,9 @@ export async function updateVendor(vendorId: string, patch: Partial<Vendor>) {
   const db = getDB();
   const v = db.vendors.find((x) => x.id === vendorId)!;
   assert(can.editVendor(actor, v), "editVendor");
-  // Only admin may change moderation fields
-  const { hidden, verified, promoted, ownerId, id, verification, ...rest } = patch;
+  // Prepayment comes from platform settings. Moderation fields are admin-only.
+  const { hidden, verified, promoted, prepayPercent, ownerId, id, verification, ...rest } = patch;
+  void prepayPercent;
   void ownerId;
   void id;
   void verification;
@@ -110,7 +111,6 @@ export async function updateVendor(vendorId: string, patch: Partial<Vendor>) {
     const { name, category, city, tagline } = safe;
     return adminAct("vendor", { id: vendorId, hidden: safe.hidden, verified: safe.verified, promoted: safe.promoted, name, category, city, tagline });
   }
-  if (safe.prepayPercent !== undefined) safe.prepayPercent = Math.min(100, Math.max(0, Math.round(safe.prepayPercent)));
   update((d) => ({
     ...d,
     vendors: d.vendors.map((x) => (x.id === vendorId ? { ...x, ...safe, ...(settle && { verification: undefined }) } : x)),

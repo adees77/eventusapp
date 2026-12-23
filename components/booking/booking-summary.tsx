@@ -24,7 +24,7 @@ export function BookingSummary({
   qty: number;
   total: number;
   prepay: number;
-  prepayPercent: number;
+  prepayPercent?: number;
   compact?: boolean;
   className?: string;
   children?: React.ReactNode;
@@ -52,7 +52,7 @@ export function BookingSummary({
             <dd>{money(total)}</dd>
           </div>
           <div className="flex justify-between text-md">
-            <dt className="font-medium">{t("booking.prepay", { p: prepayPercent })}</dt>
+            <dt className="font-medium">{prepayPercent === undefined ? t("checkout.title") : t("booking.prepay", { p: prepayPercent })}</dt>
             <dd className="font-medium">{money(prepay)}</dd>
           </div>
           <p className="pt-1 text-xs text-muted-foreground">{t("booking.rest")}</p>

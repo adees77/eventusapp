@@ -39,6 +39,12 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   ],
 };
 
+export const GUEST_NAV: NavItem[] = NAV_BY_ROLE.client.map((item) => {
+  if (item.href === routes.dashboard) return { href: routes.me, label: "nav.profile", icon: CircleUserRound };
+  if (item.href === routes.assistant) return { ...item, label: "nav.assistant" };
+  return item;
+});
+
 export const HOME_BY_ROLE: Record<Role, string> = {
   client: routes.assistant,
   vendor: routes.vendorHome,

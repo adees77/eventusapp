@@ -47,7 +47,7 @@ export function actionErrorMessage(error: unknown, t: T): string {
  * A visitor without an account on the pages open to guests (feed, profiles, the invitations example, «Profile»).
  * Only there: sign-in itself (/welcome) and guests answering an invitation (/i/…) run actions without an account.
  */
-const GUEST_AREAS = [routes.feed, routes.invitations, routes.me];
+const GUEST_AREAS = [routes.feed, routes.assistant, routes.inbox, routes.invitations, routes.me];
 export function guestBrowsing(): boolean {
   if (typeof window === "undefined" || useAuth.getState().userId) return false;
   const path = window.location.pathname;
@@ -69,7 +69,7 @@ export function useAction() {
       if (busy.current) return undefined;
       // a guest browsing the feed: every write needs an account — invite to sign up instead of failing
       if (guestBrowsing()) {
-        toast(t("guest.needAccount"), { action: { label: t("demo.signUp"), onClick: () => window.location.assign(routes.welcome) } });
+        toast(t("guest.needAccount"), { action: { label: t("nav.profile"), onClick: () => window.location.assign(routes.me) } });
         return undefined;
       }
       busy.current = true;

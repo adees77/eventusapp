@@ -14,8 +14,10 @@ export async function updateSettings(patch: Partial<PlatformSettings>) {
   assert(actor.role === "admin", "settings");
   if (adminOnServer()) return adminAct("settings", patch as Record<string, unknown>);
   const clamp = (n: number | undefined, max: number) => (n === undefined ? undefined : Math.min(max, Math.max(0, Math.round(n))));
+  const prepayPercent = clamp(patch.defaultPrepayPercent, 100);
   update((d) => ({
     ...d,
+    ...(prepayPercent !== undefined && { vendors: d.vendors.map((vendor) => ({ ...vendor, prepayPercent })) }),
     settings: {
       ...d.settings,
       ...(patch.feePercent !== undefined && { feePercent: clamp(patch.feePercent, 30)! }),
@@ -27,7 +29,7 @@ export async function updateSettings(patch: Partial<PlatformSettings>) {
             .map(([k, v]) => [k.slice(0, 40), Math.min(100_000_000, Math.round(v))]),
         ),
       }),
-      ...(patch.defaultPrepayPercent !== undefined && { defaultPrepayPercent: clamp(patch.defaultPrepayPercent, 100)! }),
+      ...(prepayPercent !== undefined && { defaultPrepayPercent: prepayPercent }),
       ...(patch.autoReleaseDays !== undefined && { autoReleaseDays: clamp(patch.autoReleaseDays, 60)! }),
       ...(patch.autoHideComplaints !== undefined && { autoHideComplaints: clamp(patch.autoHideComplaints, 20)! }),
       ...(patch.lowRatingThreshold !== undefined && { lowRatingThreshold: Math.min(4, Math.max(1, Math.round(patch.lowRatingThreshold))) }),

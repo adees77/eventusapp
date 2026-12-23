@@ -9,21 +9,26 @@ import { useOwnVendor } from "@/lib/data/views/vendor";
 import { useActor, useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { CreateMenu } from "./create-menu";
-import { NAV_BY_ROLE, isActive } from "./nav-items";
+import { GUEST_NAV, NAV_BY_ROLE, isActive } from "./nav-items";
 import { routes } from "@/lib/routes";
 
 /** Mobile tab bar: a floating capsule above the screen edge, iOS style */
-export function BottomNav() {
+export function BottomNav({ guest = false }: { guest?: boolean }) {
   const { t } = useI18n();
   const role = useSession((s) => s.role);
   const pathname = usePathname();
-  const items = NAV_BY_ROLE[role];
+  const items = guest ? GUEST_NAV : NAV_BY_ROLE[role];
   const actor = useActor();
   const unread = useUnreadCount(actor);
   // «Профиль» is the vendor's public page, so it is active there too
   const ownVendor = useOwnVendor();
   const mySlug = role === "vendor" ? ownVendor?.slug : undefined;
-  const on = (href: string) => (href === routes.me ? !!mySlug && pathname === routes.vendor(mySlug) : isActive(pathname, href) && !(href === routes.feed && !!mySlug && pathname === routes.vendor(mySlug)));
+  const on = (href: string) => {
+    if (guest) return isActive(pathname, href);
+    const onOwnVendor = !!mySlug && pathname === routes.vendor(mySlug);
+    if (href === routes.me) return onOwnVendor;
+    return isActive(pathname, href) && !(href === routes.feed && onOwnVendor);
+  };
 
   return (
     <nav className="bottom-tabbar pointer-events-none fixed inset-x-0 z-40 px-3 lg:hidden print:hidden">
@@ -51,7 +56,7 @@ export function BottomNav() {
               >
                 <span className="relative">
                   <Icon className="size-6" strokeWidth={active ? 1.9 : 1.6} />
-                  {href === routes.inbox && unread > 0 && (
+                  {!guest && href === routes.inbox && unread > 0 && (
                     <span
                       className={cn("absolute -top-0.5 -right-0.5 size-2 rounded-full ring-2", active ? "bg-sun ring-ink" : "bg-primary ring-card")}
                       aria-label={String(unread)}

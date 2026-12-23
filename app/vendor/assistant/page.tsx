@@ -6,10 +6,13 @@ import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Composer } from "@/components/chat/composer";
 import { MessageList } from "@/components/chat/message-list";
+import { Switch } from "@/components/ui/switch";
+import { updateVendor } from "@/lib/data/actions";
+import { useAction } from "@/lib/data/use-action";
 import { useChatStore } from "@/lib/ai/chat-store";
 import { useChat } from "@/lib/ai/use-chat";
 import type { ChatPhotos } from "@/lib/ai/vendor-self-exec";
-import { useOwnVendor } from "@/lib/data/views/vendor";
+import { assistantKnowledge, useOwnVendor } from "@/lib/data/views/vendor";
 import { useI18n } from "@/lib/i18n";
 import { readPhoto } from "@/lib/photos";
 import { useActor } from "@/lib/session";
@@ -23,8 +26,9 @@ const MAX_PHOTOS = 20;
  * sent right here. Manual publishing in «+» stays as it was.
  */
 export default function VendorAssistantPage() {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
   const actor = useActor();
+  const { run, pending } = useAction();
   const vendor = useOwnVendor();
   const threads = useChatStore((s) => s.threads);
   const thread = useMemo(
@@ -87,6 +91,7 @@ export default function VendorAssistantPage() {
   };
 
   if (!vendor) return null;
+  const knowledge = assistantKnowledge(vendor);
   const empty = messages.length === 0 && !busy;
 
   return (
@@ -107,6 +112,26 @@ export default function VendorAssistantPage() {
           </button>
         )}
       </div>
+
+      <div className="mt-4 flex items-center gap-4 rounded-2xl bg-card px-4 py-3">
+        <label className="min-w-0 flex-1" htmlFor="ai-assistant">
+          <span className="block text-sm font-medium">{t("vp.aiTitle")}</span>
+          <span className="block text-xs text-text-secondary">{t("vp.aiHint")}</span>
+        </label>
+        <Switch
+          id="ai-assistant"
+          checked={vendor.aiAssistant !== false}
+          disabled={pending}
+          onCheckedChange={(on) => void run(() => updateVendor(vendor.id, { aiAssistant: on }), { success: on ? t("vp.aiOn") : t("vp.aiOff") })}
+        />
+      </div>
+
+      {(knowledge.percent < 100 || knowledge.pending > 0) && (
+        <p className="mt-3 text-sm text-text-secondary">
+          {t("vcab.aiKnows", { p: knowledge.percent })}
+          {knowledge.pending > 0 && ` · ${tn("vcab.aiPending", knowledge.pending)}`}
+        </p>
+      )}
 
       <div ref={scrollRef} className="mt-4 min-h-0 flex-1 overflow-y-auto">
         {empty ? (

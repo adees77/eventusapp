@@ -76,6 +76,10 @@
     "tryVendor": "Ijrochi kabinetini koʻrish"
   },
   "guest": {
+    "assistantAccess": "Sunʼiy intellekt yordamchisidan foydalanish uchun profil orqali roʻyxatdan oʻting.",
+    "messagesAccess": "Ijrochilarga yozish uchun profil orqali roʻyxatdan oʻting.",
+    "invitationAccess": "Taklifnoma yaratish uchun profil orqali roʻyxatdan oʻting.",
+
     "needAccount": "Layk bosish, ijrochilarga yozish va bron qilish uchun akkaunt kerak — bu bepul",
     "profileTitle": "Profilingizni yarating",
     "profileText": "Profil bepul va bir daqiqada yaratiladi — pochta kifoya.",
@@ -1827,6 +1831,8 @@
     "chatEmpty": "Savolingizni yozing — qo'llab-quvvatlash jamoasi shu chatda javob beradi, siz bildirishnoma olasiz."
   },
   "acab": {
+    "prepayDefault": "Oldindan toʻlov, %",
+    "prepayHint": "Barcha ijrochilarning yangi bronlari uchun",
     "otherLanguages": "Boshqa tillar",
     "currency": "Valyuta"
   }

@@ -116,7 +116,6 @@ export const vendorPatchRow = (v: Vendor) => ({
   city: v.city,
   tagline: lt(v.tagline),
   description: lt(v.description),
-  prepay_percent: Math.min(100, Math.max(0, Math.round(v.prepayPercent))),
   ai_assistant: v.aiAssistant !== false,
   cover: v.cover ?? "",
   portfolio: v.portfolio,

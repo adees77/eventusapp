@@ -76,6 +76,10 @@
     "tryVendor": "See a vendor’s cabinet"
   },
   "guest": {
+    "assistantAccess": "To use the AI assistant, sign up from your profile.",
+    "messagesAccess": "To message vendors, sign up from your profile.",
+    "invitationAccess": "To create invitations, sign up from your profile.",
+
     "needAccount": "Likes, messages and bookings need an account — it’s free",
     "profileTitle": "Create your profile",
     "profileText": "A profile is free and takes a minute — all you need is an email.",
@@ -1012,8 +1016,8 @@
     "money": "Money",
     "feePercent": "Fee, %",
     "feeHint": "deducted when money is released",
-    "prepayDefault": "Default prepayment, %",
-    "prepayHint": "for new vendors",
+    "prepayDefault": "Prepayment, %",
+    "prepayHint": "For new bookings with all vendors",
     "autoRelease": "Auto-release, days",
     "autoReleaseHint": "after the event date if there is no dispute",
     "demoData": "Demo data",

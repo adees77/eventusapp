@@ -3,6 +3,8 @@
 import { PanelLeft, SquarePen } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { GuestAccess } from "@/components/layout/guest-access";
+import { useAuth } from "@/lib/auth/store";
 import { Composer } from "@/components/chat/composer";
 import { LogoWatermark } from "@/components/chat/logo-watermark";
 import { VoiceHero } from "@/components/chat/voice-hero";
@@ -20,6 +22,34 @@ import { routes } from "@/lib/routes";
 const SUGGESTIONS: CategoryId[] = ["halls", "hosts", "photo"];
 
 export default function AssistantPage() {
+  const userId = useAuth((s) => s.userId);
+  return userId ? <Assistant /> : <GuestAssistant />;
+}
+
+function GuestAssistant() {
+  const { t } = useI18n();
+  return (
+    <section className="relative isolate mx-auto flex w-full max-w-7xl flex-1 flex-col">
+      <LogoWatermark />
+      <div className="m-auto w-full max-w-2xl px-4 py-6 md:px-8">
+        <VoiceHero
+          title={t("home.titleEmpty")}
+          examples={SUGGESTIONS.map((c) => t(`chat.suggestionPrompts.${c}` as never))}
+          onSend={() => {}}
+          disabled
+        />
+      </div>
+      <div className="mx-auto w-full max-w-3xl px-3 pb-3 md:px-4">
+        <GuestAccess message="guest.assistantAccess" />
+        <fieldset disabled className="mt-3 min-w-0 opacity-60">
+          <Composer value="" onChange={() => {}} onSubmit={() => {}} onStop={() => {}} busy={false} placeholder={t("chat.placeholderShort")} />
+        </fieldset>
+      </div>
+    </section>
+  );
+}
+
+function Assistant() {
   const { t } = useI18n();
   const actor = useActor();
   const router = useRouter();
