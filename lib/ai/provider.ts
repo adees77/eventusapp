@@ -150,7 +150,11 @@ export async function chatCompletions(
   // the key is wrong, out of money, has no model it may use, or the service is down: the other OpenAI-compatible provider takes over
   if (openai && process.env.DEEPSEEK_API_KEY && process.env.AI_PROVIDER !== "openai" && [401, 403, 404, 429].concat(res.status >= 500 ? [res.status] : []).includes(res.status)) {
     console.error("[ai] openai failed, trying deepseek");
-    return chatCompletions("deepseek", task, body, signal);
+    const openaiReason = lastFailure;
+    const other = await chatCompletions("deepseek", task, body, signal);
+    // both failed: keep why OpenAI refused too, not only DeepSeek's answer
+    if (!other.ok) lastFailure = `${openaiReason} || ${lastFailure}`;
+    return other;
   }
   return res;
 }
