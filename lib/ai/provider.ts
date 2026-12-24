@@ -68,7 +68,10 @@ export function rankChatModels(ids: string[], mini: boolean): string[] {
 export const pickChatModel = (ids: string[], mini: boolean): string | null => rankChatModels(ids, mini)[0] ?? null;
 
 /** Widely available models, tried last when the account's list gives nothing that works */
-const SAFE_MODELS = { mini: ["gpt-4.1-mini", "gpt-4o-mini", "gpt-4.1", "gpt-4o"], full: ["gpt-4.1", "gpt-4o", "gpt-4.1-mini", "gpt-4o-mini"] };
+const SAFE_MODELS = {
+  mini: ["gpt-5-mini", "gpt-5", "gpt-4.1-mini", "gpt-4o-mini", "gpt-4.1", "gpt-4o"],
+  full: ["gpt-5", "gpt-5-mini", "gpt-4.1", "gpt-4o", "gpt-4.1-mini", "gpt-4o-mini"],
+};
 
 /**
  * Models to try instead of one that answered «not found», the best first. A model can be in the
@@ -85,7 +88,8 @@ async function alternatives(base: string, key: string, wanted: string, mini: boo
     console.error("[ai] GET /models", err);
   }
   const ranked = rankChatModels(listed, mini);
-  return [...new Set([...ranked.slice(0, 4), ...SAFE_MODELS[mini ? "mini" : "full"]])].filter((id) => id !== wanted).slice(0, 6);
+  // the newest listed ones, then the usual models (a project often allows only a few), then the rest of the list
+  return [...new Set([...ranked.slice(0, 2), ...SAFE_MODELS[mini ? "mini" : "full"], ...ranked.slice(2)])].filter((id) => id !== wanted).slice(0, 10);
 }
 
 /** POST /chat/completions of an OpenAI-compatible provider with this task's model settings */
@@ -138,7 +142,7 @@ export async function chatCompletions(
     lastFailure = null;
     return res;
   }
-  await noteFailure(mode, res);
+  await noteFailure(mode, res, wanted);
   // the key is wrong, out of money, has no model it may use, or the service is down: the other OpenAI-compatible provider takes over
   if (openai && process.env.DEEPSEEK_API_KEY && process.env.AI_PROVIDER !== "openai" && [401, 403, 404, 429].concat(res.status >= 500 ? [res.status] : []).includes(res.status)) {
     console.error("[ai] openai failed, trying deepseek");
@@ -151,7 +155,7 @@ export async function chatCompletions(
 let lastFailure: string | null = null;
 export const aiFailure = () => lastFailure;
 
-async function noteFailure(mode: string, res: Response) {
+async function noteFailure(mode: string, res: Response, model: string) {
   let code = "";
   try {
     const e = ((await res.clone().json()) as { error?: { code?: string; type?: string } }).error;
@@ -159,7 +163,7 @@ async function noteFailure(mode: string, res: Response) {
   } catch {
     /* not JSON */
   }
-  lastFailure = `${mode} ${res.status}${code ? ` ${String(code).slice(0, 40)}` : ""}`;
+  lastFailure = `${mode} ${res.status}${code ? ` ${String(code).slice(0, 40)}` : ""} (${model.slice(0, 40)})`;
   console.error("[ai]", lastFailure, (await res.clone().text().catch(() => "")).slice(0, 300));
 }
 
