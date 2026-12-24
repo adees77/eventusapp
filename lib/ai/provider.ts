@@ -120,6 +120,8 @@ export async function chatCompletions(
 
   const known = replacement.get(wanted);
   let res = await post(known ?? wanted, known && !/^gpt-5/.test(known) ? legacyParams(settings) : {});
+  // what the provider said about the model we asked for (the alternatives below may fail differently)
+  const first = res.ok ? null : await describe(mode, res, known ?? wanted);
   if (res.status === 404 && (exhausted.get(wanted) ?? 0) < Date.now()) {
     console.error("[ai]", mode, known ?? wanted, "404", (await res.clone().text()).slice(0, 300));
     replacement.delete(wanted);
@@ -142,7 +144,9 @@ export async function chatCompletions(
     lastFailure = null;
     return res;
   }
-  await noteFailure(mode, res, wanted);
+  const last = await describe(mode, res, "");
+  lastFailure = first && !first.startsWith(last.split(":")[0]) ? `${first} | other models: ${last}` : (first ?? last);
+  console.error("[ai]", lastFailure);
   // the key is wrong, out of money, has no model it may use, or the service is down: the other OpenAI-compatible provider takes over
   if (openai && process.env.DEEPSEEK_API_KEY && process.env.AI_PROVIDER !== "openai" && [401, 403, 404, 429].concat(res.status >= 500 ? [res.status] : []).includes(res.status)) {
     console.error("[ai] openai failed, trying deepseek");
@@ -155,16 +159,20 @@ export async function chatCompletions(
 let lastFailure: string | null = null;
 export const aiFailure = () => lastFailure;
 
-async function noteFailure(mode: string, res: Response, model: string) {
+/** «openai 404 model_not_found (gpt-5-mini): The model … does not exist or you do not have access to it» — no keys, no ids */
+async function describe(mode: string, res: Response, model: string): Promise<string> {
   let code = "";
+  let message = "";
   try {
-    const e = ((await res.clone().json()) as { error?: { code?: string; type?: string } }).error;
-    code = e?.code || e?.type || "";
+    const e = ((await res.clone().json()) as { error?: { code?: string; type?: string; message?: string } }).error;
+    code = String(e?.code || e?.type || "").slice(0, 40);
+    message = String(e?.message ?? "")
+      .replace(/\b(org|proj|sk|user)-[\w-]+/g, "$1-…")
+      .slice(0, 220);
   } catch {
     /* not JSON */
   }
-  lastFailure = `${mode} ${res.status}${code ? ` ${String(code).slice(0, 40)}` : ""} (${model.slice(0, 40)})`;
-  console.error("[ai]", lastFailure, (await res.clone().text().catch(() => "")).slice(0, 300));
+  return `${mode} ${res.status}${code ? ` ${code}` : ""}${model ? ` (${model.slice(0, 40)})` : ""}${message ? `: ${message}` : ""}`;
 }
 
 /** Older chat models know neither reasoning_effort nor verbosity, and take max_tokens */
