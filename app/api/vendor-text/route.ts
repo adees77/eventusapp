@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { aiFailure } from "@/lib/ai/provider";
 import { writeVendorTagline } from "@/lib/ai/vendor-text";
 import { allow, tooMany } from "@/lib/server/rate-limit";
 
@@ -24,6 +25,11 @@ export async function POST(req: Request) {
     return Response.json({ text });
   } catch (err) {
     console.error("[vendor-text]", err);
-    return Response.json({ text: null, reason: err instanceof Error ? err.message.slice(0, 60) : "error" });
+    // status and code of each provider that refused («openai 404 model_not_found (gpt-5-mini) || deepseek 402 …»), no messages
+    const reason = aiFailure()
+      ?.split(" || ")
+      .map((r) => r.split(":")[0])
+      .join(" || ");
+    return Response.json({ text: null, reason: reason || (err instanceof Error ? err.message.slice(0, 60) : "error") });
   }
 }
