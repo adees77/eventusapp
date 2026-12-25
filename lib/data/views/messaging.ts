@@ -90,7 +90,7 @@ const BUSY_HORIZON_DAYS = 120;
  * Everything the vendor's AI assistant needs to answer the last client message
  * in this chat, or null when it should stay quiet (turned off, the vendor is
  * writing themselves, or the actor is not this chat's client).
- * Supabase: built on the server from the database (prices never reach the browser).
+ * For live chats the API builds a separate request from server data.
  */
 export function selectAssistantRequest(db: DB, actor: Actor, conversationId: string, locale: Locale, now = new Date()) {
   const cl = CONTENT_LOCALE[locale];
@@ -105,7 +105,7 @@ export function selectAssistantRequest(db: DB, actor: Actor, conversationId: str
     .filter((m) => m.conversationId === c.id && !m.system && m.text.trim())
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
     .slice(-30)
-    .map((m) => ({ from: m.senderId === c.clientId ? ("client" as const) : ("vendor" as const), text: m.text.slice(0, 4000) }));
+    .map((m) => ({ from: m.senderId === c.clientId ? ("client" as const) : ("vendor" as const), text: m.text.slice(0, 4000), ...(m.senderId !== c.clientId && { ai: !!m.ai }) }));
   if (!history.length || history[history.length - 1].from !== "client") return null;
   const today = format(now, "yyyy-MM-dd");
   const event = db.events.filter((e) => e.clientId === c.clientId && e.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];

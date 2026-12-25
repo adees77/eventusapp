@@ -33,6 +33,7 @@ export const vendorCardSchema = z.object({
         capacity: z.number().int().nonnegative().optional(),
         /** fully booked dates in the next months, YYYY-MM-DD */
         busyDates: z.array(z.string().max(10)).max(120),
+        availability: z.array(z.object({ date: z.string().max(10), free: z.number().int().nonnegative() })).max(4).optional(),
       }),
     )
     .max(20),
@@ -53,7 +54,7 @@ export const vendorChatRequestSchema = z
     event: z.object({ title: z.string().max(120), date: z.string().max(10).optional(), guests: z.number().int().nonnegative().max(10000).optional() }).optional(),
     vendor: vendorCardSchema,
     history: z
-      .array(z.object({ from: z.enum(["client", "vendor"]), text: z.string().max(4000) }))
+      .array(z.object({ from: z.enum(["client", "vendor"]), text: z.string().max(4000), ai: z.boolean().optional() }))
       .min(1)
       .max(40),
   })
@@ -89,5 +90,5 @@ export function parseBookingMarkers(raw: string, validIds: string[]): { text: st
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  return { text, offerIds: ids.slice(0, 3), questions: questions.slice(0, 3) };
+  return { text, offerIds: ids.slice(0, 2), questions: questions.slice(0, 3) };
 }

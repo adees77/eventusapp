@@ -10,6 +10,7 @@ export type ChatMessage = Anthropic.Beta.BetaMessageParam;
 export type ChatContentBlock = Anthropic.Beta.BetaContentBlockParam;
 
 export type ChatEvent =
+  | { type: "mode"; mode: "openai" | "deepseek" | "claude" | "mock" }
   | { type: "text"; text: string }
   | { type: "tool"; name: string }
   | { type: "done"; content: ChatContentBlock[]; stop_reason: string | null }

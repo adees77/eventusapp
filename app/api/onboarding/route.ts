@@ -40,6 +40,7 @@ export async function POST(req: Request) {
     } catch (err) {
       console.error("[onboarding] talk", err);
     }
+    return Response.json({ mode: "mock", fields: null });
   }
   try {
     const timeout = AbortSignal.timeout(8000);
@@ -47,7 +48,7 @@ export async function POST(req: Request) {
     return Response.json({ mode, fields });
   } catch (err) {
     console.error("[onboarding]", err);
-    // what went wrong with the model, without secrets («openai 429 insufficient_quota»): visible to whoever runs the site
-    return Response.json({ mode: "error", fields: null, reason: aiFailure() ?? (err instanceof Error ? err.message.slice(0, 60) : "error") });
+    console.warn("[onboarding] extraction unavailable", aiFailure()?.split(":")[0]);
+    return Response.json({ mode: "error", fields: null });
   }
 }

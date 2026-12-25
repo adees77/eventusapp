@@ -1,7 +1,7 @@
 import { allow, tooMany } from "@/lib/server/rate-limit";
 import { streamClaudeTurn } from "@/lib/ai/claude-agent";
 import { streamOpenAITurn } from "@/lib/ai/openai-agent";
-import { aiMode } from "@/lib/ai/provider";
+import { aiProviders } from "@/lib/ai/provider";
 import { streamMockTurn } from "@/lib/ai/mock-agent";
 import { streamVendorSelfMock } from "@/lib/ai/vendor-self-mock";
 import { chatRequestSchema, sse, type ChatEvent, type ChatRequest } from "@/lib/ai/protocol";
@@ -27,14 +27,8 @@ export async function POST(req: Request) {
     return Response.json({ error: "Invalid request", issues: parsed.error.issues.slice(0, 5) }, { status: 400 });
   }
   const { messages, context } = parsed.data as unknown as ChatRequest;
-  const mode = aiMode();
-  const scripted = () => (context.persona === "vendor" ? streamVendorSelfMock(messages, context) : streamMockTurn(messages, context));
-  const turn: AsyncGenerator<ChatEvent> =
-    mode === "openai" || mode === "deepseek"
-      ? withFallback(streamOpenAITurn(mode, messages, context), scripted)
-      : mode === "claude"
-        ? withFallback(streamClaudeTurn(messages, context), scripted)
-        : scripted();
+  const providers = aiProviders();
+  const turn = answer(messages, context, providers, req.signal);
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -58,30 +52,43 @@ export async function POST(req: Request) {
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",
       Connection: "keep-alive",
-      "X-Eventus-Mode": mode,
+      "X-Eventus-Mode": providers[0] ?? "mock",
     },
   });
 }
 
-/**
- * The model provider failed before saying anything (bad key, retired model, outage): the scripted
- * assistant answers from the catalog instead of a bare «try again». A failure mid-answer stays an error.
- */
-async function* withFallback(turn: AsyncGenerator<ChatEvent>, fallback: () => AsyncGenerator<ChatEvent>): AsyncGenerator<ChatEvent> {
-  let started = false;
-  try {
-    for await (const event of turn) {
-      if (!started && event.type === "error") {
-        console.error("[chat] provider failed, scripted fallback:", event.message);
-        yield* fallback();
-        return;
+/** Try the next provider only before the current turn has emitted content or tool calls. */
+async function* answer(
+  messages: ChatRequest["messages"],
+  context: ChatRequest["context"],
+  providers: ReturnType<typeof aiProviders>,
+  signal: AbortSignal,
+): AsyncGenerator<ChatEvent> {
+  for (const mode of providers) {
+    if (signal.aborted) return;
+    const timeout = AbortSignal.any([signal, AbortSignal.timeout(12000)]);
+    const turn = mode === "claude" ? streamClaudeTurn(messages, context, timeout) : streamOpenAITurn(mode, messages, context, timeout);
+    let started = false;
+    try {
+      for await (const event of turn) {
+        if (signal.aborted) return;
+        if (!started && (event.type === "error" || (event.type === "done" && !event.content.length))) {
+          console.warn("[chat] provider unavailable before reply", mode, event.type === "error" ? event.message : "empty");
+          break;
+        }
+        if (!started) {
+          started = true;
+          yield { type: "mode", mode };
+        }
+        yield event;
       }
-      started = true;
-      yield event;
+      if (started) return;
+    } catch (err) {
+      if (started) throw err;
+      console.warn("[chat] provider unavailable", mode, err instanceof Error ? err.name : "unknown");
     }
-  } catch (err) {
-    if (started) throw err;
-    console.error("[chat] provider threw, scripted fallback:", err);
-    yield* fallback();
   }
+  if (signal.aborted) return;
+  yield { type: "mode", mode: "mock" };
+  yield* context.persona === "vendor" ? streamVendorSelfMock(messages, context) : streamMockTurn(messages, context);
 }

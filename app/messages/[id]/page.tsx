@@ -112,20 +112,21 @@ function Thread() {
     setText("");
     if (params.get("draft")) window.history.replaceState(null, "", routes.chat(conv!.id));
     // the vendor's AI assistant answers in their name (marked as AI) until the vendor writes here themselves
-    const req = actor.role === "client" ? readAssistantRequest(actor, conv!.id, uiLocale) : null;
-    if (req) {
+    const live = actor.role === "client" && dealsOnServer(actor.id);
+    const req = actor.role === "client" && !live ? readAssistantRequest(actor, conv!.id, uiLocale) : null;
+    if (live || req) {
       setTyping(true);
       try {
-        if (dealsOnServer(actor.id)) {
+        if (live) {
           // live: the server checks the rules, writes the reply into the chat; we fetch it
           const token = await liveAccessToken();
           const res = await fetch("/api/vendor-chat", {
             method: "POST",
             headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) },
-            body: JSON.stringify({ ...req, conversationId: conv!.id }),
+            body: JSON.stringify({ locale: uiLocale, conversationId: conv!.id }),
           });
           if (res.ok) await pullDeals(actor.id);
-        } else {
+        } else if (req) {
           const res = await fetch("/api/vendor-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req) });
           if (res.ok) {
             const reply = (await res.json()) as VendorChatReply;

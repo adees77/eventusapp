@@ -117,7 +117,7 @@
     "toolSearch": "Checking availability",
     "toolVendor": "Opening profile",
     "error": "The assistant didn't respond. Please try again",
-    "mockNotice": "The assistant runs in demo mode without an AI key",
+    "mockNotice": "The assistant is in limited mode right now",
     "disclaimer": "The assistant only shows vendors, prices and dates from the catalog",
     "delete": "Delete chat",
     "profile": "Profile",

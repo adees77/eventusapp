@@ -61,9 +61,10 @@ export async function* streamOpenAITurn(
   mode: "openai" | "deepseek",
   messages: ChatMessage[],
   ctx: ChatContext,
+  signal?: AbortSignal,
 ): AsyncGenerator<ChatEvent> {
   const body = { messages: toOpenAI(messages, ctx), tools: ctx.persona === "vendor" ? OAI_VENDOR_TOOLS : OAI_TOOLS, tool_choice: "auto" };
-  let res = await chatCompletions(mode, "chat", { ...body, stream: true });
+  let res = await chatCompletions(mode, "chat", { ...body, stream: true }, signal, false);
   let streamed = true;
   if (res.status === 400) {
     const detail = await res.text();
@@ -73,7 +74,7 @@ export async function* streamOpenAITurn(
       yield { type: "error", message: "api_400" };
       return;
     }
-    res = await chatCompletions(mode, "chat", body);
+    res = await chatCompletions(mode, "chat", body, signal, false);
     streamed = false;
   }
 

@@ -19,26 +19,27 @@ const iso = (d: Date) => format(d, "yyyy-MM-dd");
 
 /** A greeting at the start of a message, in any of the four languages */
 const GREETING =
-  /^\s*(привет\p{L}*|приветик|здравствуй\p{L}*|здрасьте|хай|добр(ый|ое|ого)\s+(день|утро|вечер|времени)|салам\p{L}*|ассалам\p{L}*|ас-салам\p{L}*|саламатсыз\p{L}*|саламатчылык|кутман\s+\p{L}+|assalom\p{L}*|salom\p{L}*|hi|hello|hey|good\s+(morning|afternoon|evening))(\s+(алейкум|алейкүм|aleykum|alaykum|alejkum))?[\s,.!)]*/iu;
+  /^\s*(привет\p{L}*|приветик|здравствуй\p{L}*|здрасьте|хай|добр(ый|ое|ого)\s+(день|утро|вечер|времени)|салам\p{L}*|ассалам\p{L}*|ас-салам\p{L}*|саламатсыз\p{L}*|саламатчылык|кутман\s+\p{L}+|ассалому|салом|assalom\p{L}*|salom\p{L}*|hi|hello|hey|good\s+(morning|afternoon|evening))(?![\p{L}\p{N}])(\s+(алейкум|алейкүм|алайкум|aleykum|alaykum|alejkum))?[\s,.!?…🙂👋)]*/iu;
 
 export type SmallTalk = "hello" | "how" | "thanks" | "who" | "question";
 
 /** What a message is when it is not an answer: a greeting, «how are you», thanks, «who are you», a question */
 export function smallTalk(text: string): SmallTalk | null {
-  const t = lower(text);
+  const t = lower(withoutGreeting(text) || text);
   if (/(как (у тебя |у вас )?дела|как поживае|кандай(сыз|сың)|иштер кандай|qalaysiz|yaxshimisiz|how are you)/.test(t)) return "how";
   if (/(кто ты|кто вы|ты кто|вы кто|что (ты )?умеешь|что вы умеете|ты (бот|робот)|сен ким|сиз ким|эмне кыла аласы|sen kimsan|siz kimsiz|nima qila olasan|who are you|what can you do|are you a bot)/.test(t)) return "who";
-  if (/^(спасибо|благодар|рахмат|raxmat|rahmat|thank)/.test(t)) return "thanks";
+  if (/^(?:(?:большое|чоң|katta)\s+)?(?:спасибо|благодарю|рахмат|raxmat|rahmat|thanks?|thank you)(?:\s+(?:большое|вам|тебе|сизге|a lot|so much|very much))?[\s.!…🙂🙏]*$/u.test(t)) return "thanks";
   if (GREETING.test(text) && !text.replace(GREETING, "").trim()) return "hello";
   if (/\?\s*$/.test(t)) return "question";
   return null;
 }
 
 /** The message without a greeting in front: «Привет, я Айгерим» → «я Айгерим» */
+export const startsWithGreeting = (text: string) => GREETING.test(text);
 export const withoutGreeting = (text: string) => text.replace(GREETING, "").trim();
 
 export function parseName(text: string): string | null {
-  if (/\?/.test(text) || smallTalk(text) === "how" || smallTalk(text) === "who") return null;
+  if (smallTalk(text) || /\?/.test(text)) return null;
   const t = withoutGreeting(text)
     .trim()
     .replace(/^(меня зовут|зовут|я\s*[-—–]?|это|менин атым|атым|мен|mening ismim|ismim|men|my name is|i am|i'm|call me)\s+/i, "")

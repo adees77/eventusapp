@@ -7,13 +7,18 @@ import "server-only";
  */
 export type AiMode = "openai" | "deepseek" | "claude" | "mock";
 
-export function aiMode(): AiMode {
+export function aiProviders(): Exclude<AiMode, "mock">[] {
+  const candidates = [
+    ["openai", process.env.OPENAI_API_KEY],
+    ["deepseek", process.env.DEEPSEEK_API_KEY],
+    ["claude", process.env.ANTHROPIC_API_KEY],
+  ] as const;
   const forced = process.env.AI_PROVIDER;
-  if (forced === "mock") return "mock";
-  if ((forced === "openai" || !forced) && process.env.OPENAI_API_KEY) return "openai";
-  if ((forced === "deepseek" || !forced) && process.env.DEEPSEEK_API_KEY) return "deepseek";
-  if (process.env.ANTHROPIC_API_KEY) return "claude";
-  return "mock";
+  return candidates.filter(([mode, key]) => key && (!forced || forced === mode)).map(([mode]) => mode);
+}
+
+export function aiMode(): AiMode {
+  return aiProviders()[0] ?? "mock";
 }
 
 /**
@@ -31,7 +36,7 @@ export type AiTask = "chat" | "reply" | "extract" | "talk";
 const OPENAI_TASKS = {
   chat: { model: () => process.env.OPENAI_MODEL || "gpt-5", reasoning_effort: "low", verbosity: "low", max_completion_tokens: 6000 },
   reply: { model: () => process.env.OPENAI_MODEL || "gpt-5", reasoning_effort: "low", verbosity: "low", max_completion_tokens: 4000 },
-  extract: { model: () => process.env.OPENAI_MINI_MODEL || "gpt-5-mini", reasoning_effort: "minimal", verbosity: "low", max_completion_tokens: 1000 },
+  extract: { model: () => process.env.OPENAI_MINI_MODEL || "gpt-5-mini", reasoning_effort: "low", verbosity: "low", max_completion_tokens: 1000 },
   talk: { model: () => process.env.OPENAI_MINI_MODEL || "gpt-5-mini", reasoning_effort: "low", verbosity: "low", max_completion_tokens: 3000 },
 } as const;
 
@@ -78,12 +83,13 @@ const SAFE_MODELS = {
  * account's list and still refuse (organisation not verified, a project limited to some models), so
  * there are several to try, not one.
  */
-async function alternatives(base: string, key: string, wanted: string, mini: boolean): Promise<string[]> {
+async function alternatives(base: string, key: string, wanted: string, mini: boolean, signal?: AbortSignal): Promise<string[]> {
   let listed: string[] = [];
   try {
-    const res = await fetch(`${base}/models`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(5000) });
+    const timeout = AbortSignal.timeout(5000);
+    const res = await fetch(`${base}/models`, { headers: { Authorization: `Bearer ${key}` }, signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
     if (res.ok) listed = ((await res.json()) as { data?: { id: string }[] }).data?.map((m) => m.id) ?? [];
-    else console.error("[ai] GET /models", res.status, (await res.text()).slice(0, 300));
+    else console.warn("[ai] GET /models", res.status);
   } catch (err) {
     console.error("[ai] GET /models", err);
   }
@@ -98,6 +104,7 @@ export async function chatCompletions(
   task: AiTask,
   body: Record<string, unknown>,
   signal?: AbortSignal,
+  allowProviderFallback = true,
 ): Promise<Response> {
   const openai = mode === "openai";
   const base = (openai ? process.env.OPENAI_BASE_URL || "https://api.openai.com/v1" : process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/+$/, "");
@@ -118,20 +125,33 @@ export async function chatCompletions(
       body: JSON.stringify({ ...settings, ...extra, ...body, model }),
     });
 
+  const requestModel = async (model: string) => {
+    const legacy = openai && /^gpt-(?:3|4)(?:[.o-]|$)/.test(model);
+    const res = await post(model, legacy ? legacyParams(settings) : {});
+    if (!openai || res.status !== 400) return res;
+    const rejection = (await res.clone().json().catch(() => null)) as { error?: { param?: string; code?: string } } | null;
+    const param = rejection?.error?.param;
+    if (param === "verbosity" || param === "reasoning_effort") {
+      return post(model, { reasoning_effort: undefined, verbosity: undefined });
+    }
+    if (param === "max_completion_tokens" && rejection?.error?.code === "unsupported_parameter") return post(model, legacyParams(settings));
+    return res;
+  };
+
   const known = replacement.get(wanted);
-  let res = await post(known ?? wanted, known && !/^gpt-5/.test(known) ? legacyParams(settings) : {});
+  let res = await requestModel(known ?? wanted);
   // what the provider said about the model we asked for (the alternatives below may fail differently)
   const first = res.ok ? null : await describe(mode, res, known ?? wanted);
-  if (res.status === 404 && (exhausted.get(wanted) ?? 0) < Date.now()) {
-    console.error("[ai]", mode, known ?? wanted, "404", (await res.clone().text()).slice(0, 300));
+  if (openai && (res.status === 404 || (res.status === 403 && first?.includes("model_not_found"))) && (exhausted.get(wanted) ?? 0) < Date.now()) {
+    console.warn("[ai]", first);
     replacement.delete(wanted);
     // nothing worked: don't run the whole list again on every request for a while
     exhausted.set(wanted, Date.now() + 10 * 60_000);
     // try the next best models until one answers; the one that does is kept for this instance
-    for (const alt of await alternatives(base, key, wanted, task === "extract" || task === "talk")) {
+    for (const alt of await alternatives(base, key, wanted, task === "extract" || task === "talk", signal)) {
       if (alt === known) continue;
-      res = await post(alt, /^gpt-5/.test(alt) ? {} : legacyParams(settings));
-      if (res.status === 404) continue;
+      res = await requestModel(alt);
+      if (res.status === 404 || (res.status === 403 && (await describe(mode, res, alt)).includes("model_not_found"))) continue;
       if (res.ok) {
         console.error(`[ai] model «${wanted}» is not available for this key; using ${alt}`);
         replacement.set(wanted, alt);
@@ -148,7 +168,7 @@ export async function chatCompletions(
   lastFailure = first && !first.startsWith(last.split(":")[0]) ? `${first} | other models: ${last}` : (first ?? last);
   console.error("[ai]", lastFailure);
   // the key is wrong, out of money, has no model it may use, or the service is down: the other OpenAI-compatible provider takes over
-  if (openai && process.env.DEEPSEEK_API_KEY && process.env.AI_PROVIDER !== "openai" && [401, 403, 404, 429].concat(res.status >= 500 ? [res.status] : []).includes(res.status)) {
+  if (allowProviderFallback && openai && process.env.DEEPSEEK_API_KEY && process.env.AI_PROVIDER !== "openai" && ([401, 402, 403, 404, 429].includes(res.status) || res.status >= 500)) {
     console.error("[ai] openai failed, trying deepseek");
     return chatCompletions("deepseek", task, body, signal);
   }

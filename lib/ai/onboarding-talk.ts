@@ -2,7 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { brand } from "@/config/brand";
 import { DEFAULT_MODEL } from "./claude-agent";
-import { aiMode, chatCompletions } from "./provider";
+import { aiProviders, chatCompletions } from "./provider";
 
 /**
  * The client onboarding chat, spoken by a model instead of a script. One call per typed message:
@@ -122,21 +122,31 @@ function shape(raw: Record<string, unknown> | null): TalkOutput | null {
 
 /** null: no model configured (the chat then talks from its script) */
 export async function talkOnboarding(input: TalkInput, signal?: AbortSignal): Promise<TalkOutput | null> {
-  const mode = aiMode();
-  if (mode === "mock") return null;
   const content = prompt(input);
-
-  if (mode === "openai" || mode === "deepseek") {
-    const res = await chatCompletions(mode, "talk", { response_format: { type: "json_object" }, messages: [{ role: "user", content }] }, signal);
-    if (!res.ok) throw new Error(`${mode} ${res.status}`);
-    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    return shape(parseJson(data.choices?.[0]?.message?.content ?? ""));
+  for (const mode of aiProviders()) {
+    if (signal?.aborted) return null;
+    const timeout = AbortSignal.timeout(5500);
+    const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    try {
+      let raw: string;
+      if (mode === "claude") {
+        const client = new Anthropic();
+        const msg = await client.messages.create(
+          { model: process.env.ANTHROPIC_MODEL || DEFAULT_MODEL, max_tokens: 1000, messages: [{ role: "user", content }] },
+          { signal: requestSignal, maxRetries: 0 },
+        );
+        raw = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+      } else {
+        const res = await chatCompletions(mode, "talk", { response_format: { type: "json_object" }, messages: [{ role: "user", content }] }, requestSignal, false);
+        if (!res.ok) continue;
+        const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+        raw = data.choices?.[0]?.message?.content ?? "";
+      }
+      const out = shape(parseJson(raw));
+      if (out) return out;
+    } catch (err) {
+      console.warn("[onboarding] provider unavailable", mode, err instanceof Error ? err.name : "unknown");
+    }
   }
-
-  const client = new Anthropic();
-  const msg = await client.messages.create(
-    { model: process.env.ANTHROPIC_MODEL || DEFAULT_MODEL, max_tokens: 700, messages: [{ role: "user", content }] },
-    { signal },
-  );
-  return shape(parseJson(msg.content.map((b) => (b.type === "text" ? b.text : "")).join("")));
+  return null;
 }

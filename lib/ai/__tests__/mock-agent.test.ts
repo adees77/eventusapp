@@ -56,3 +56,33 @@ describe("mockTurn", () => {
     expect("vendors" in result && result.vendors.every((v) => v.offer && v.offer.free >= 5 && /G-Class/.test(v.offer.title))).toBe(true);
   });
 });
+
+describe("multilingual conversation fallback", () => {
+  it.each([
+    ["Hello!", /Hello/],
+    ["Саламатсызбы!", /Саламатсызбы/],
+    ["Assalomu alaykum!", /Assalomu alaykum/],
+  ])("responds to %s in the message language even with a Russian UI", (content, reply) => {
+    const turn = mockTurn([{ role: "user", content }], ctx);
+    expect(turn.text).toMatch(reply);
+    expect(turn.toolUse).toBeUndefined();
+  });
+
+  it("greets back and keeps the Kyrgyz request, date, city and guest count", () => {
+    const turn = mockTurn([{ role: "user", content: "Саламатсызбы, Ошто 14-июнда 100 конокко тойкана керек" }], ctx);
+    expect(turn.text).toMatch(/^Саламатсызбы!/);
+    expect(turn.toolUse?.input).toMatchObject({ category: "halls", date: "2027-06-14", city: "osh", guests: 100 });
+  });
+
+  it("keeps a Uzbek budget ceiling while answering in Uzbek", () => {
+    const turn = mockTurn([{ role: "user", content: "Salom! 14 iyun kuni 100 mehmon uchun toʻyxona kerak, budjet 50 ming" }], ctx);
+    expect(turn.text).toMatch(/^Assalomu alaykum!/);
+    expect(turn.toolUse?.input).toMatchObject({ category: "halls", guests: 100, budget_max: 50000 });
+  });
+
+  it("does not search or suggest borrowing when the user asks where to start", () => {
+    const turn = mockTurn([{ role: "user", content: "С чего начать планировать свадьбу?" }], ctx);
+    expect(turn.text).toContain("бюджета");
+    expect(turn.toolUse).toBeUndefined();
+  });
+});

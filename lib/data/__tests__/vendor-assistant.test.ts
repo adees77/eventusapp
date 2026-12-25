@@ -58,6 +58,38 @@ describe("vendor AI assistant", () => {
     expect(reply.text.length).toBeGreaterThan(10);
   });
 
+  it("answers Kyrgyz and Uzbek greetings without a sales pitch even if the interface is Russian", async () => {
+    const { id } = await chatWithFirstVendor();
+    await asActor(client, () => sendMessage(id, "Саламатсызбы!"));
+    const req = selectAssistantRequest(getDB(), client, id, "ru")!;
+    expect(mockVendorReply(req)).toMatchObject({ text: expect.stringMatching(/^Саламатсызбы!/), offerIds: [] });
+    const uz = mockVendorReply({ ...req, history: [{ from: "client", text: "Assalomu alaykum!" }] });
+    expect(uz.text).toMatch(/^Assalomu alaykum!/);
+    expect(uz.offerIds).toEqual([]);
+    expect(uz.questions).toBeUndefined();
+  });
+
+  it("does not invent availability or a deposit and hands an unanswered question to the team", async () => {
+    const { id } = await chatWithFirstVendor();
+    await asActor(client, () => sendMessage(id, "Можно ли взять с собой собаку?"));
+    const req = selectAssistantRequest(getDB(), client, id, "ru")!;
+    expect(mockVendorReply(req).questions).toEqual(["Можно ли взять с собой собаку?"]);
+    const date = "2029-06-14";
+    const reply = mockVendorReply({ ...req, history: [{ from: "client", text: `Свободны ${date}?` }] });
+    expect(reply.text).toContain("наличие пока не подтверждено");
+    expect(reply.text).not.toMatch(/предоплат|деньги|верн/);
+  });
+
+  it("does not pitch an over-budget option and makes no suggestion to borrow", async () => {
+    const { id } = await chatWithFirstVendor();
+    await asActor(client, () => sendMessage(id, "Мне нужно до 10 сом. Есть вариант подешевле?"));
+    const req = selectAssistantRequest(getDB(), client, id, "ru")!;
+    const reply = mockVendorReply(req);
+    expect(reply.text).toContain("не помещаются");
+    expect(reply.text).not.toMatch(/кредит|долг|заём/);
+    expect(reply.offerIds).toEqual([]);
+  });
+
   it("cuts booking markers out of the model text and keeps only real offers", () => {
     const r = parseBookingMarkers("Могу закрепить дату.\n[[book:o-1]]\n[[book:o-x]]", ["o-1"]);
     expect(r).toEqual({ text: "Могу закрепить дату.", offerIds: ["o-1"], questions: [] });

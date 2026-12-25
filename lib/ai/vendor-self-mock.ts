@@ -1,4 +1,5 @@
 import "server-only";
+import { conversationLanguage } from "./conversation-language";
 import { smallTalk } from "@/lib/onboarding/parse";
 import { isRealAnswer, isRequestToAssistant } from "./answer-check";
 import { draftDescription, draftTagline, type DraftFacts } from "./vendor-draft";
@@ -166,7 +167,8 @@ const lastText = (m?: ChatMessage) =>
   !m ? "" : typeof m.content === "string" ? m.content : (m.content as ChatContentBlock[]).map((b) => (b.type === "text" ? b.text : "")).join("");
 
 export async function* streamVendorSelfMock(messages: ChatMessage[], ctx: ChatContext): AsyncGenerator<ChatEvent> {
-  const lang: Lang = ctx.locale in QUESTIONS ? (ctx.locale as Lang) : "ru";
+  const userTurns = messages.filter((message) => message.role === "user" && !isToolMsg(message));
+  const lang = conversationLanguage(userTurns.map(lastText), ctx.locale);
   const qs = QUESTIONS[lang];
   const P = PHRASES[lang];
   const last = messages[messages.length - 1];
@@ -181,7 +183,6 @@ export async function* streamVendorSelfMock(messages: ChatMessage[], ctx: ChatCo
     const result = (last.content as ChatContentBlock[]).find((b) => b.type === "tool_result");
     const raw = result && result.type === "tool_result" && typeof result.content === "string" ? result.content : "{}";
     const data = JSON.parse(raw) as { pending?: string[]; posted?: number; added?: string; updated?: boolean; error?: string };
-    const greeted = messages.some((m) => m.role === "user" && !isToolMsg(m) && smallTalk(lastText(m)) === "hello");
     if (data.pending?.length) text = P.pending.replace("{q}", data.pending[0]);
     else if (data.posted) text = P.posted;
     else if (data.added) text = P.added.replace("{x}", data.added);
@@ -191,13 +192,13 @@ export async function* streamVendorSelfMock(messages: ChatMessage[], ctx: ChatCo
       const prev = messages[messages.length - 2];
       const used = Array.isArray(prev?.content) ? (prev.content as ChatContentBlock[]).find((b) => b.type === "tool_use") : undefined;
       const profileRead = used?.type === "tool_use" && used.name === "get_my_profile";
-      text = profileRead ? (greeted ? P.hello : "") : P.saved;
+      text = profileRead ? "" : P.saved;
     }
     if (!data.pending?.length && nextQ) text = `${text} ${nextQ}`.trim();
     else if (!data.pending?.length) text = `${text} ${P.covered}`.trim();
   } else if (!assistantTexts.length) {
     tool = { name: "get_my_profile", input: {} };
-    text = P.look;
+    text = [smallTalk(lastText(last)) === "hello" ? P.hello : "", P.look].filter(Boolean).join(" ");
   } else {
     const said = lastText(last);
     const kind = smallTalk(said);

@@ -5,6 +5,8 @@
  * assistant writes the text itself instead. Pure (used on the server and in the browser).
  */
 
+import { smallTalk } from "@/lib/onboarding/parse";
+
 const lower = (s: string) => s.toLowerCase().replace(/ё/g, "е").replace(/\s+/g, " ").trim();
 
 /** «напиши/напсать/запиши за меня», «сам придумай», «write it for me», «жазып бер», «yozib ber» */
@@ -24,7 +26,8 @@ export function isRequestToAssistant(text: string): boolean {
 export function isRealAnswer(text: string): boolean {
   const t = lower(text);
   if (t.length < 2) return false;
-  if (isRequestToAssistant(t) || NO_ANSWER.test(t)) return false;
+  const intent = smallTalk(t);
+  if (intent === "hello" || intent === "thanks" || isRequestToAssistant(t) || NO_ANSWER.test(t)) return false;
   // a question back to the assistant is not an answer
   if (/\?\s*$/.test(t) && t.split(" ").length <= 12) return false;
   return true;

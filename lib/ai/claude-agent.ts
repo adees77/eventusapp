@@ -20,7 +20,7 @@ function getClient() {
  * with the tool_result appended (manual tool loop), because the demo data
  * lives in the browser.
  */
-export async function* streamClaudeTurn(messages: ChatMessage[], ctx: ChatContext): AsyncGenerator<ChatEvent> {
+export async function* streamClaudeTurn(messages: ChatMessage[], ctx: ChatContext, signal?: AbortSignal): AsyncGenerator<ChatEvent> {
   const stream = getClient().beta.messages.stream({
     model: process.env.ANTHROPIC_MODEL || DEFAULT_MODEL,
     max_tokens: 8000,
@@ -35,7 +35,7 @@ export async function* streamClaudeTurn(messages: ChatMessage[], ctx: ChatContex
     ],
     tools: (ctx.persona === "vendor" ? VENDOR_SELF_TOOLS : TOOL_DEFINITIONS) as typeof TOOL_DEFINITIONS,
     messages,
-  });
+  }, { signal, maxRetries: 0 });
 
   try {
     for await (const event of stream) {

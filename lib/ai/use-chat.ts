@@ -89,7 +89,9 @@ export function useChat(
           if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
 
           const done = await readStream(res.body, (e) => {
-            if (e.type === "text") {
+            if (e.type === "mode") {
+              setMode(e.mode);
+            } else if (e.type === "text") {
               setStatus("streaming");
               setLive((s) => s + e.text);
             } else if (e.type === "tool") {

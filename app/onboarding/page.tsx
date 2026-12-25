@@ -13,13 +13,14 @@ import { VoiceHero } from "@/components/chat/voice-hero";
 import { MonthCalendar } from "@/components/month-calendar";
 import { SummaryCard } from "@/components/onboarding/summary-card";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { conversationLanguage } from "@/lib/ai/conversation-language";
 import { importOnboardingThread } from "@/lib/ai/onboarding-thread";
 import { completeClientOnboarding, signUpVendor } from "@/lib/data/actions";
 import { CITIES } from "@/lib/data/seed/catalog";
 import { useCategories } from "@/lib/data/views/catalog";
 import { useUser } from "@/lib/data/views/users";
 import type { CategoryId } from "@/lib/data/types";
-import { useI18n, type MessageKey } from "@/lib/i18n";
+import { translate, useI18n, type MessageKey } from "@/lib/i18n";
 import { type Draft, type LogEntry, useOnboardingDraft } from "@/lib/onboarding/draft";
 import { dateChip } from "@/lib/onboarding/parse";
 import {
@@ -93,10 +94,10 @@ export default function OnboardingPage() {
   const [dateOpen, setDateOpen] = useState(false);
 
   const cat = (id: string) => l(categories.find((c) => c.id === id)?.name);
-  const question = (s: StepId): string =>
-    s === "summary"
-      ? t(answers.role === "vendor" ? "onboarding.q.summaryVendor" : "onboarding.q.summaryClient")
-      : t(`onboarding.q.${s}` as MessageKey);
+  const question = (s: StepId, language = locale): string =>
+    translate(language, s === "summary"
+      ? (answers.role === "vendor" ? "onboarding.q.summaryVendor" : "onboarding.q.summaryClient")
+      : `onboarding.q.${s}` as MessageKey);
 
   /** What the assistant says right after a reply, before the next question */
   function ackLines(e: LogEntry, a: Answers): string[] {
@@ -136,12 +137,15 @@ export default function OnboardingPage() {
     let pendingAck: string[] = [];
     // the model's own wording of the next question, if it asked for the step that really comes next
     let pendingAsk: { step: StepId; text: string } | null = null;
-    const ask = (s: StepId) => (pendingAsk?.step === s && pendingAsk.text ? pendingAsk.text : question(s));
+    const userTexts: string[] = [];
+    const language = () => conversationLanguage(userTexts, locale);
+    const ask = (s: StepId) => (pendingAsk?.step === s && pendingAsk.text ? pendingAsk.text : question(s, language()));
     // answers as they were after each reply, to phrase acks
     let running: Answers = user?.name ? { name: user.name } : {};
     if (story) {
       out.push({ from: "bot", lines: [t(answers.role === "vendor" ? "onboarding.intro.bubbleVendor" : "onboarding.intro.bubble")], key: "hello" });
       out.push({ from: "user", text: story.text, key: "story" });
+      userTexts.push(story.text);
       running = replay(running, { step: "name", text: story.text, filled: story.filled }, answers);
       const lines: string[] = [];
       if (story.filled.includes("name") && running.name) lines.push(t("onboarding.ack.name", { name: running.name.split(" ")[0] }));
@@ -173,10 +177,11 @@ export default function OnboardingPage() {
       pendingAck = [];
       pendingAsk = null;
       out.push({ from: "user", text: e.text, key: `u${i}` });
+      userTexts.push(e.text);
       if (!e.filled.length) {
         // not an answer: the assistant reacts to what was said (greets back, answers) and asks again in other words
-        const again = e.ask?.step === e.step && e.ask.text ? e.ask.text : e.say ? question(e.step) : null;
-        const lines = e.say !== undefined ? [e.say, again ?? ""].filter(Boolean) : [t(RETRY_KEYS[e.step] ?? "onboarding.retry.default")];
+        const again = e.ask?.step === e.step && e.ask.text ? e.ask.text : e.say ? question(e.step, language()) : null;
+        const lines = e.say !== undefined ? [e.say, again ?? ""].filter(Boolean) : [translate(language(), RETRY_KEYS[e.step] ?? "onboarding.retry.default")];
         out.push({ from: "bot", lines, key: `r${i}` });
         return;
       }
@@ -274,8 +279,9 @@ export default function OnboardingPage() {
     const kind = smallTalk(text);
     if (!kind) return undefined;
     const first = (answers.name ?? user?.name ?? "").split(" ")[0];
-    if (kind === "hello") return first ? t("onboarding.small.helloName", { name: first }) : t("onboarding.small.hello");
-    return t(`onboarding.small.${kind}`);
+    const language = conversationLanguage([...(story ? [story.text] : []), ...log.map((entry) => entry.text), text], locale);
+    if (kind === "hello") return first ? translate(language, "onboarding.small.helloName", { name: first }) : translate(language, "onboarding.small.hello");
+    return translate(language, `onboarding.small.${kind}`);
   }
 
   async function submitStory(raw: string) {
@@ -312,7 +318,7 @@ export default function OnboardingPage() {
     const reply = await talk(step, text, answers);
     setThinking(null);
     const own = def.field;
-    const fields = { ...(reply?.fields ?? {}), ...(local ?? {}) };
+    const fields = smallTalk(text) === "hello" ? {} : { ...(reply?.fields ?? {}), ...(local ?? {}) };
     const patch = own && fields[own] !== undefined ? fields : null;
     const say = reply?.say ?? (patch ? undefined : localSay(text));
     commit({ step, text, ...(say !== undefined ? { say } : {}), ...(reply?.ask ? { ask: reply.ask } : {}) }, patch);
