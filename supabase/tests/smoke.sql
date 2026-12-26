@@ -57,6 +57,18 @@ begin
     "offer":{"title":"New service","price":500,"unit":{"ru":"услуга","en":"service"}}}');
   assert (res ->> 'vendorId')::uuid = vid, 'FAIL: offer signup did not reuse vendor';
   assert (res ->> 'offerId') is not null, 'FAIL: vendor could not add offer without description or photos';
+  assert not has_function_privilege('anon', 'public.set_cabinet_role(public.user_role)', 'execute'), 'FAIL: anonymous switch';
+  perform public.set_cabinet_role('client');
+  assert exists (select 1 from public.profiles where id = beginner and role = 'client'), 'FAIL: switch to client';
+  assert exists (select 1 from public.vendors where id = vid and owner_id = beginner), 'FAIL: switch removed vendor';
+  begin perform public.create_booking((res ->> 'offerId')::uuid, d1, 1); raise exception 'FAIL: vendor can book own offer';
+  exception when insufficient_privilege then null; end;
+  begin perform public.ensure_conversation(vid); raise exception 'FAIL: vendor can start chat with self';
+  exception when insufficient_privilege then null; end;
+  begin perform public.set_cabinet_role('admin'); raise exception 'FAIL: switch to admin permitted';
+  exception when insufficient_privilege then null; end;
+  perform public.set_cabinet_role('vendor');
+  assert exists (select 1 from public.profiles where id = beginner and role = 'vendor'), 'FAIL: switch to vendor';
   assert (res ->> 'postId') is null, 'FAIL: vendor signup published an empty post';
   perform set_config('role', 'none', true);
 

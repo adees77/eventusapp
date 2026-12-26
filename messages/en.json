@@ -1,5 +1,6 @@
 {
   "install": {
+    "shortTitle": "Install",
     "iosShareLabel": "Share",
     "iosWebAppLabel": "Open as Web App",
     "androidMenuLabel": "Install and create shortcut",
@@ -133,6 +134,8 @@
     "hint": "Access with the administrator password only"
   },
   "home": {
+    "greeting": "Hi! I’m the Eventus assistant",
+    "greetingHint": "I can help you find vendors and plan your event whenever you’re ready.",
     "titleEvent": "How can I help with the celebration?",
     "titleEmpty": "What are we celebrating?",
     "subtitle": "Tell me by voice or text — I'll build the plan, find who's free on your date and book it.",
@@ -909,6 +912,9 @@
     "bannerSaved": "Cover updated"
   },
   "cabinet": {
+    "becomeVendor": "Become a vendor",
+    "openClient": "Client dashboard",
+    "openVendor": "Vendor dashboard",
     "overview": "Overview",
     "events": "My events",
     "bookings": "Bookings",

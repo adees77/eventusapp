@@ -72,7 +72,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ? matches(pathname, [routes.onboarding])
           ? null
           : routes.onboarding
-        : matches(pathname, [routes.onboarding])
+        : matches(pathname, [routes.onboarding]) && !(pathname === routes.onboardingVendor && role === "client")
           ? HOME_BY_ROLE[user?.role ?? role]
           : appLaunch || isLanding || pathname === routes.welcome
             ? HOME_BY_ROLE[role]

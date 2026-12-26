@@ -60,7 +60,7 @@ function Assistant() {
   }, [actor.role, router]);
   const allThreads = useChatStore((s) => s.threads);
   const removeThread = useChatStore((s) => s.remove);
-  const threads = allThreads.filter((th) => th.userId === actor.id);
+  const threads = allThreads.filter((th) => th.userId === actor.id && !th.persona);
   // the open thread is remembered per user: coming back to the assistant shows the same conversation
   const threadId = useChatStore((s) => s.active[actor.id] ?? null);
   const setActive = useChatStore((s) => s.setActive);
@@ -157,7 +157,8 @@ function Assistant() {
             <div className="flex flex-1 overflow-y-auto">
               <div className="m-auto w-full max-w-2xl animate-rise px-4 py-6 md:px-8">
                 <VoiceHero
-                  title={event ? t("home.titleEvent") : t("home.titleEmpty")}
+                  title={event ? t("home.titleEvent") : t("home.greeting")}
+                  subtitle={!event ? t("home.greetingHint") : undefined}
                   examples={SUGGESTIONS.map((c) => t(`chat.suggestionPrompts.${c}` as never))}
                   onSend={submit}
                   disabled={busy}

@@ -6,18 +6,31 @@ import { useState } from "react";
 import { InstallControls, InstallScreen } from "@/components/landing/install-demo";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 
-export function InstallGuideDialog({ dark = false }: { dark?: boolean }) {
+export function InstallGuideDialog({ dark = false, compact = false }: { dark?: boolean; compact?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="outline" size="sm" className={dark ? "shrink-0 border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white" : "shrink-0"} />}>
-        <Smartphone className="size-4" />
-        {t("install.title")}
+      <DialogTrigger
+        aria-label={t("install.title")}
+        render={
+          <Button
+            variant="outline"
+            className={cn(
+              "h-9 shrink-0 gap-1.5 px-2.5 sm:px-3",
+              compact && "max-sm:w-9 max-sm:px-0",
+              dark && "border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white",
+            )}
+          />
+        }
+      >
+        <Smartphone aria-hidden className="size-4" />
+        <span className={cn(compact && "hidden sm:inline")}>{t("install.shortTitle")}</span>
       </DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[28px] sm:max-w-xl">
         <DialogHeader className="pr-8">

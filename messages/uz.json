@@ -1,5 +1,6 @@
 {
   "install": {
+    "shortTitle": "O‘rnatish",
     "iosShareLabel": "Ulashish",
     "iosWebAppLabel": "Veb-ilova sifatida ochish",
     "androidMenuLabel": "Oʻrnatish va yorliq yaratish",
@@ -125,6 +126,8 @@
     "createInvitation": "Roʻyxatdan oʻtish va yaratish"
   },
   "home": {
+    "greeting": "Salom! Men Eventus yordamchisiman",
+    "greetingHint": "Tayyor bo‘lganingizda, ijrochilarni topish va tadbirni rejalashda yordam beraman.",
     "titleEvent": "Bayramda nima yordam beray?",
     "titleEmpty": "Qanday bayram uyushtiramiz?",
     "subtitle": "Ovozli yoki matn bilan aytib bering — men reja tuzaman, sanangizga kim boʻshligini topaman va hammasini bron qilaman.",
@@ -858,6 +861,9 @@
     "bannerSaved": "Muqova yangilandi"
   },
   "cabinet": {
+    "becomeVendor": "Xizmat ko‘rsatuvchi bo‘lish",
+    "openClient": "Mijoz kabineti",
+    "openVendor": "Ijrochi kabineti",
     "overview": "Umumiy",
     "events": "Tadbirlarim",
     "bookings": "Bronlar",

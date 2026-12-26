@@ -45,7 +45,7 @@ export const GUEST_NAV: NavItem[] = NAV_BY_ROLE.client.map((item) => {
 });
 
 export const HOME_BY_ROLE: Record<Role, string> = {
-  client: routes.feed,
+  client: routes.assistant,
   vendor: routes.vendorHome,
   admin: routes.admin,
 };

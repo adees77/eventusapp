@@ -2,7 +2,7 @@
 
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import Link from "next/link";
-import { InstallGuideDialog } from "@/components/cabinet/install-guide-dialog";
+import { CabinetRoleButton } from "@/components/cabinet/cabinet-role-button";
 import { ClientEvents } from "@/components/cabinet/client-events";
 import { useRouter } from "next/navigation";
 import { ClientBookingList } from "@/components/booking/client-booking-list";
@@ -52,7 +52,7 @@ export default function ClientOverview() {
               </p>
             )}
           </div>
-          <InstallGuideDialog dark />
+          <CabinetRoleButton role="client" dark />
         </div>
       </header>
 

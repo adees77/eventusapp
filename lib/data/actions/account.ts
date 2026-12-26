@@ -3,13 +3,14 @@
 /** Sign-up, profile and onboarding. */
 import { assert, can, type Actor } from "../policies";
 import { getDB } from "../store";
+import { useSession } from "@/lib/session";
 import { latinSlug } from "@/lib/text/slug";
 import type { CategoryId, ChecklistItem, EventItem, LText, Offer, Post, Role, User, Vendor, VendorSpecs } from "../types";
 import { sanitizeSpecs } from "../specs";
 import { asActor, currentActor, now, uid, update } from "./_core";
 import { createEvent, setChecklist } from "./events";
 import { DEFAULT_PREPAY_PERCENT } from "../seed/moderation";
-import { pullAccount, pushClientOnboarding, pushClientSignup, pushVendorSignUp, remoteAccounts, type RemoteAccount, type VendorSignUpResult } from "../remote-account";
+import { pullAccount, pushCabinetRole, pushClientOnboarding, pushClientSignup, pushVendorSignUp, remoteAccounts, type RemoteAccount, type VendorSignUpResult } from "../remote-account";
 import { isServerId } from "../remote/invitations";
 import { updateProfileOnServer } from "../remote/social";
 
@@ -103,6 +104,18 @@ function finishOnboarding(userId: string, role: "client" | "vendor") {
     ...d,
     users: d.users.map((u) => (u.id === userId ? { ...u, role, needsOnboarding: false, onboardedAt: now() } : u)),
   }));
+}
+
+/** Switch between the two cabinets of an account that already has a vendor profile. */
+export async function switchCabinetRole(role: "client" | "vendor") {
+  const actor = currentActor();
+  const db = getDB();
+  const user = db.users.find((u) => u.id === actor.id);
+  assert(!!user && !user.needsOnboarding && user.role !== "admin" && db.vendors.some((v) => v.ownerId === actor.id), "setCabinetRole");
+  if (user.role === role) return;
+  if (isServerId(actor.id)) await pushCabinetRole(role);
+  update((d) => ({ ...d, users: d.users.map((u) => u.id === actor.id ? { ...u, role } : u) }));
+  useSession.getState().setRole(role, actor.id);
 }
 
 /** A client can explore without creating an event or starting a conversation. */

@@ -39,6 +39,7 @@ export async function createBooking(
   const offer = db.offers.find((o) => o.id === input.offerId);
   if (!offer || !offer.active) throw new Error("Offer not found");
   const vendor = db.vendors.find((v) => v.id === offer.vendorId)!;
+  assert(vendor.ownerId !== actor.id, "createBooking:ownVendor");
   const qty = Math.max(1, Math.floor(input.qty));
   const { free } = getAvailability(db, offer, input.date);
   if (free < qty) throw new AvailabilityError(free);

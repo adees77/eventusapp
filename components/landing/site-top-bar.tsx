@@ -9,6 +9,7 @@
 import { BriefcaseBusiness, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { InstallGuideDialog } from "@/components/cabinet/install-guide-dialog";
 import { Logo } from "@/components/brand/logo";
 import { LinkButton } from "@/components/ui/link-button";
 import { useAuth } from "@/lib/auth/store";
@@ -47,7 +48,7 @@ export function SiteTopBar({
   return (
     <header className={cn("container-app relative z-20 flex h-16 items-center gap-2 md:h-20 md:gap-3", className)}>
       <Link href={home} aria-label={brand.name} className={cn("shrink-0 whitespace-nowrap", dark && "[&_*]:!text-white")}>
-        <Logo />
+        <Logo className="max-sm:gap-2 max-sm:[&>svg]:h-3.5 max-[420px]:[&>span]:hidden" />
       </Link>
       <nav aria-label={t("landing.navLinks")} className="ml-4 hidden items-center gap-1 lg:flex">
         {links.map(({ href, label, active }) => (
@@ -98,6 +99,7 @@ export function SiteTopBar({
             </button>
           ))}
         </div>
+        <InstallGuideDialog dark={dark} compact />
         {!signedIn && (
           <Link href={routes.welcome} className="hidden h-9 items-center px-3 text-sm opacity-75 transition-opacity hover:opacity-100 md:flex">
             {t("landing.signIn")}

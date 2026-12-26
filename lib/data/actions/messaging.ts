@@ -16,6 +16,7 @@ import * as remote from "../remote/deals";
 export async function ensureConversation(vendorId: string, bookingId?: string): Promise<string> {
   const actor = currentActor();
   const db = getDB();
+  assert(!!bookingId || !db.vendors.some((v) => v.id === vendorId && v.ownerId === actor.id), "ensureConversation:ownVendor");
   const clientId = actor.role === "client" ? actor.id : db.bookings.find((b) => b.id === bookingId)?.clientId;
   if (!clientId) throw new Error("No client for conversation");
   if (remote.dealsOnServer(actor.id)) return remote.ensureConversationOnServer(actor.id, vendorId, bookingId);

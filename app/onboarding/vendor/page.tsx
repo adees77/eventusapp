@@ -58,7 +58,7 @@ export default function VendorSetupPage() {
   const [step, setStep] = useState<Step>("business");
   const [bizName, setBizName] = useState(prefill?.bizName ?? "");
   const [category, setCategory] = useState<CategoryId | null>(prefill?.category ?? null);
-  const [city, setCity] = useState(prefill?.city ?? "bishkek");
+  const [city, setCity] = useState(prefill?.city ?? user?.city ?? "bishkek");
   // null until typed: the account may load after the first render, so its phone is read on every render
   const [typedPhone, setPhone] = useState<string | null>(null);
   const phone = typedPhone ?? prefill?.phone ?? user?.phone ?? "";
@@ -74,8 +74,8 @@ export default function VendorSetupPage() {
 
   useEffect(() => {
     // an onboarded vendor has nothing to fill in here; an interrupted sign-up stays and finishes below
-    if (hasVendor && onboarded && !busy) router.replace(routes.vendorHome);
-  }, [hasVendor, onboarded, busy, router]);
+    if (hasVendor && onboarded && !busy) router.replace(actor.role === "vendor" ? routes.vendorHome : routes.dashboard);
+  }, [actor.role, hasVendor, onboarded, busy, router]);
 
   // only the vendor's own photos: no stock pictures stand in for their work
   const library = uploads;
@@ -190,7 +190,7 @@ export default function VendorSetupPage() {
             disabled={busy}
             onClick={() => {
               if (idx > 0) return setStep(STEPS[idx - 1]);
-              router.push(routes.onboarding);
+              router.push(onboarded ? routes.dashboard : routes.onboarding);
             }}
             aria-label={t("onboarding.back")}
             className="-ml-2 flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"

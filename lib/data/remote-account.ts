@@ -50,6 +50,12 @@ export async function pushClientSignup() {
   if (error) throw error;
 }
 
+export async function pushCabinetRole(role: "client" | "vendor") {
+  if (!remoteAccounts()) return;
+  const { error } = await supabase().rpc("set_cabinet_role", { p_role: role });
+  if (error) throw error;
+}
+
 /** Photos picked on the device are uploaded to Storage first, so the server copy has them too */
 export async function pushVendorSignUp(input: {
   ownerName: string;
@@ -130,7 +136,7 @@ export async function pullAccount(userId: string): Promise<RemoteAccount | "onbo
     posts: [],
   };
 
-  if (profile.role === "vendor") {
+  if (profile.role !== "admin") {
     const { data: v } = await db.from("vendors").select("*").eq("owner_id", userId).maybeSingle();
     if (v) {
       account.vendor = vendorFromRow(v);
