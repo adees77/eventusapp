@@ -1,5 +1,14 @@
 {
   "install": {
+    "iosShareLabel": "Бөлүшүү",
+    "iosWebAppLabel": "Веб-тиркеме катары ачуу",
+    "androidMenuLabel": "Орнотуу жана жарлык түзүү",
+    "androidChoose": "«Орнотуу» дегенди тандаңыз",
+    "androidCreateShortcut": "Жарлык түзүү",
+    "prevStep": "Мурунку кадам",
+    "nextStep": "Кийинки кадам",
+    "pause": "Көрсөтүүнү токтото туруу",
+    "play": "Көрсөтүүнү улантуу",
     "showSteps": "Орнотуунун бардык кадамдары",
     "title": "Eventus орнотуу",
     "iosMenu": "Safari’де барактын «…» менюсун ачыңыз",

@@ -1,5 +1,14 @@
 {
   "install": {
+    "iosShareLabel": "Ulashish",
+    "iosWebAppLabel": "Veb-ilova sifatida ochish",
+    "androidMenuLabel": "Oʻrnatish va yorliq yaratish",
+    "androidChoose": "«Oʻrnatish»ni tanlang",
+    "androidCreateShortcut": "Yorliq yaratish",
+    "prevStep": "Oldingi qadam",
+    "nextStep": "Keyingi qadam",
+    "pause": "Koʻrsatishni toʻxtatib turish",
+    "play": "Koʻrsatishni davom ettirish",
     "showSteps": "Oʻrnatishning barcha qadamlari",
     "title": "Eventusʼni oʻrnatish",
     "iosMenu": "Safari sahifasining «…» menyusini oching",

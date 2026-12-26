@@ -1,5 +1,14 @@
 {
   "install": {
+    "iosShareLabel": "Share",
+    "iosWebAppLabel": "Open as Web App",
+    "androidMenuLabel": "Install and create shortcut",
+    "androidChoose": "Choose Install",
+    "androidCreateShortcut": "Create shortcut",
+    "prevStep": "Previous step",
+    "nextStep": "Next step",
+    "pause": "Pause walkthrough",
+    "play": "Resume walkthrough",
     "showSteps": "View all installation steps",
     "title": "Install Eventus",
     "iosMenu": "Open Safari’s page menu «…»",

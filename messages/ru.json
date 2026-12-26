@@ -1,5 +1,14 @@
 {
   "install": {
+    "iosShareLabel": "Поделиться",
+    "iosWebAppLabel": "Открывать как веб‑приложение",
+    "androidMenuLabel": "Установить и создать ярлык",
+    "androidChoose": "Выберите «Установить»",
+    "androidCreateShortcut": "Создать ярлык",
+    "prevStep": "Предыдущий шаг",
+    "nextStep": "Следующий шаг",
+    "pause": "Приостановить показ",
+    "play": "Продолжить показ",
     "showSteps": "Все шаги установки",
     "title": "Установить Eventus",
     "iosMenu": "Откройте меню страницы «…» в Safari",
