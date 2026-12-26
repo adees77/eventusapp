@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GuestAccess } from "@/components/layout/guest-access";
 import { useAuth } from "@/lib/auth/store";
+import { AppUpdates } from "@/components/chat/app-updates";
 import { Composer } from "@/components/chat/composer";
 import { LogoWatermark } from "@/components/chat/logo-watermark";
 import { VoiceHero } from "@/components/chat/voice-hero";
@@ -129,6 +130,7 @@ function Assistant() {
 
       <section className="relative isolate flex min-w-0 flex-1 flex-col">
         <LogoWatermark />
+        <AppUpdates />
         <div className="flex h-12 shrink-0 items-center justify-between px-2 lg:hidden">
           <button
             type="button"

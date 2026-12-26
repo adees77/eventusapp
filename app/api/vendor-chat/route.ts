@@ -72,7 +72,7 @@ async function serverReply(req: Request, conversationId: string, locale: Locale)
   }
   const posted = await adminRpc<string | null>("assistant_post_reply", { p_conversation: conversationId, p_text: reply.text, p_offer_ids: reply.offerIds });
   if (posted.ok && posted.data) {
-    for (const q of reply.questions ?? []) await adminRpc("assistant_note_question", { p_conversation: conversationId, p_question: q });
+    for (const q of reply.questions ?? []) await adminRpc("assistant_note_question", { p_conversation: conversationId, p_question: q, p_locale: input.locale });
   }
 
   return Response.json({ posted: posted.ok && !!posted.data, mode: reply.mode });

@@ -14,17 +14,19 @@ import { GuestBar } from "./guest-bar";
 import { Header } from "./header";
 import { HOME_BY_ROLE } from "./nav-items";
 import { routes } from "@/lib/routes";
+import { isInstalledApp } from "@/lib/pwa";
+import { useCaptureInstallPrompt } from "@/components/landing/install-prompt";
 import { useCatalogSync } from "@/lib/data/views/catalog";
 import { useDealsSync } from "@/lib/data/views/messaging";
 import { useIsDemo } from "@/lib/demo/mode";
 
 /** Pages that render without the app chrome */
-const BARE = [routes.landing, routes.adminLogin, routes.welcome, routes.onboarding, routes.authCallback, routes.forVendors, routes.privacy, routes.terms, routes.blog];
+const BARE = [routes.install, routes.landing, routes.adminLogin, routes.welcome, routes.onboarding, routes.authCallback, routes.forVendors, routes.privacy, routes.terms, routes.blog];
 /** Pages open without an account (guest invitation links, the vendors' landing, the feed and vendor profiles) */
 const PUBLIC = [routes.landing, routes.feed, routes.welcome, routes.publicInvitationPrefix, routes.authCallback, routes.forVendors, routes.privacy, routes.terms, routes.blog];
 
 /** Guests can preview these sections without opening private detail pages. */
-const PUBLIC_EXACT: string[] = [routes.assistant, routes.inbox, routes.invitations, routes.me, routes.adminLogin];
+const PUBLIC_EXACT: string[] = [routes.install, routes.assistant, routes.inbox, routes.invitations, routes.me, routes.adminLogin];
 
 const matches = (pathname: string, list: string[]) =>
   list.some((p) => pathname === p || pathname.startsWith(p.endsWith("/") ? p : `${p}/`));
@@ -38,6 +40,7 @@ const matches = (pathname: string, list: string[]) =>
 export function AppShell({ children }: { children: React.ReactNode }) {
   // the home-screen app reloads itself when a newer version is live
   useUpdateWatcher();
+  useCaptureInstallPrompt();
   const hydrated = useDataStore((s) => s.hydrated);
   // false on the server and during hydration, true afterwards → no SSR mismatch
   const mounted = useSyncExternalStore(
@@ -56,14 +59,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // a new tab has an empty sessionStorage: wait until it is attached to the account
   const ready = hydrated && mounted && (!userId || bound);
   const isLanding = pathname === "/";
+  const appLaunch = pathname === routes.appStart || (isLanding && mounted && isInstalledApp());
   const isPublic = isLanding || matches(pathname, PUBLIC) || PUBLIC_EXACT.includes(pathname);
   const needsOnboarding = !!userId && !!user?.needsOnboarding;
   const target = !ready
     ? null
     : !userId
-      ? isPublic
-        ? null
-        : routes.welcome
+      ? appLaunch || !isPublic
+        ? routes.welcome
+        : null
       : needsOnboarding
         ? matches(pathname, [routes.onboarding])
           ? null
@@ -73,7 +77,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             user?.role === "vendor"
             ? routes.vendorAssistant
             : HOME_BY_ROLE[role]
-          : isLanding || pathname === routes.welcome
+          : appLaunch || isLanding || pathname === routes.welcome
             ? HOME_BY_ROLE[role]
             : null;
 

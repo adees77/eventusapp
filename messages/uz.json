@@ -1,4 +1,28 @@
 {
+  "install": {
+    "title": "Eventusʼni oʻrnatish",
+    "iosMenu": "Safari sahifasining «…» menyusini oching",
+    "iosShare": "«Ulashish» tugmasini bosing",
+    "iosHome": "«Bosh ekranga qoʻshish»ni tanlang",
+    "iosWebApp": "«Veb-ilova sifatida ochish»ni yoqing",
+    "iosAdd": "«Qoʻshish» tugmasini bosing",
+    "open": "Eventusʼni ochish",
+    "androidMenu": "Chromeʼning «⋮» menyusini oching",
+    "androidShortcut": "«Oʻrnatish va yorliq yaratish»ni tanlang",
+    "androidInstall": "«Oʻrnatish»ni tanlang va tasdiqlang",
+    "iosGuide": "Saytni Safariʼda oching. Varaqlar joylashuviga qarab «Ulashish» tugmasi panelning oʻzida boʻlishi mumkin.",
+    "androidGuide": "Saytni Chromeʼda oching. Menyuda «Bosh ekranga qoʻshish» boʻlsa, keyingi oynada «Oʻrnatish»ni tanlang.",
+    "account": "Ilova kirishni soʻrasa, oʻsha elektron pochta orqali akkauntingizga kiring.",
+    "installed": "Eventus bosh ekranga qoʻshildi."
+  },
+  "appUpdate": {
+    "title": "Eventus yangilanishlari",
+    "read": "Oʻqildi",
+    "chatLocked": "Bu bron uchun oldindan toʻlovdan keyin yozishingiz mumkin. Ungacha sunʼiy intellekt yordamchisiga maʼlumot bering.",
+    "questions": "Sunʼiy intellekt uchun mijoz savollari",
+    "answer": "Yordamchi uchun javob",
+    "answerHint": "Havola, aloqa maʼlumoti yoki pul oʻtkazish yoʻriqnomasisiz aniq javob yozing."
+  },
   "common": {
     "citySearch": "Shahar yoki qishloqni qidirish",
     "cityMore": "Yana {n}",

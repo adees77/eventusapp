@@ -14,6 +14,8 @@ const q = (params: Record<string, string | number | undefined | null>) => {
 
 export const routes = {
   home: "/",
+  appStart: "/open",
+  install: "/install",
   welcome: "/welcome",
   /** The client landing for everyone, signed in or not («/» sends signed-in users to their home) */
   landing: "/landing",

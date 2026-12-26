@@ -124,12 +124,33 @@ export const vendorPatchRow = (v: Vendor) => ({
   banner: v.banner ?? "",
   socials: (v.socials ?? {}) as Json,
   extra_categories: (v.extraCategories ?? []).filter((c) => c !== v.category).slice(0, 10),
-  ai_knowledge: (v.aiKnowledge ?? []).slice(-80).map((k) => ({ ...k, q: k.q.slice(0, 300), a: k.a.slice(0, 1000) })) as unknown as Json,
   custom_directions: (v.customDirections ?? []).map((d) => d.trim().slice(0, 40)).filter(Boolean).slice(0, 20),
   years_on_market: Math.max(0, Math.round(v.yearsOnMarket || 0)),
   response_minutes: Math.max(0, Math.round(v.responseMinutes || 0)),
   specs: (v.specs ?? {}) as Json,
 });
+
+function setRemoteKnowledge(vendorId: string, data: Json) {
+  if (!Array.isArray(data)) throw new Error("vendor knowledge sync failed");
+  useDataStore.getState().update((db) => ({
+    ...db,
+    vendors: db.vendors.map((vendor) => vendor.id === vendorId ? { ...vendor, aiKnowledge: data as unknown as Vendor["aiKnowledge"] } : vendor),
+  }));
+}
+
+export async function pullOwnVendorKnowledge(vendorId: string) {
+  if (!catalogOnServer() || !isServerId(vendorId)) return;
+  const { data, error } = await supabase().from("vendors").select("ai_knowledge").eq("id", vendorId).maybeSingle();
+  if (!error && data) setRemoteKnowledge(vendorId, data.ai_knowledge);
+}
+
+export async function editVendorKnowledgeOnServer(vendorId: string, question: string | null, answer: string | null, remove: string | null) {
+  const { data, error } = await supabase().rpc("vendor_edit_assistant_knowledge", {
+    p_vendor: vendorId, p_question: question, p_answer: answer, p_remove: remove,
+  });
+  if (error) throw new Error(error.code === "22023" ? "invalid assistant answer" : "vendor knowledge save failed");
+  setRemoteKnowledge(vendorId, data);
+}
 
 export const offerRow = (o: Offer) => ({
   id: o.id,
@@ -206,7 +227,10 @@ async function doPull() {
   useDataStore.getState().update((d) => {
     // the vendor's own copy still being saved wins over the server's
     const keep = (id: string) => pendingVendors.has(id);
-    const serverVendors = sv.map((v) => (keep(v.id) ? (d.vendors.find((x) => x.id === v.id) ?? v) : v));
+    const serverVendors = sv.map((v) => {
+      const local = keep(v.id) && d.vendors.find((x) => x.id === v.id);
+      return local ? { ...local, aiKnowledge: v.aiKnowledge } : v;
+    });
     // local leftovers of a vendor the server knows (made before the catalog moved): dropped
     const localOnly = d.vendors.filter((v) => !isServerId(v.id) && !owners.has(v.ownerId));
     const vendorIds = new Set([...serverVendors, ...localOnly].map((v) => v.id));

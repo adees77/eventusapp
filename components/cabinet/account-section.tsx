@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Info, LogOut, RotateCcw, Shield, Store, User } from "lucide-react";
+import { Check, Info, LogOut, RotateCcw, Shield, Smartphone, Store, User } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -62,6 +63,10 @@ export function AccountSection() {
   return (
     <Section title={t("account.title")}>
       <div className="flex flex-col gap-6">
+        <Link href={routes.install} className="flex w-fit items-center gap-2 text-sm font-medium text-primary hover:underline">
+          <Smartphone className="size-4" />
+          {t("install.title")}
+        </Link>
         {!isDemo && (
           <div className="flex flex-col gap-2">
             {editing ? (

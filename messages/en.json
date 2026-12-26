@@ -1,4 +1,28 @@
 {
+  "install": {
+    "title": "Install Eventus",
+    "iosMenu": "Open Safari’s page menu «…»",
+    "iosShare": "Tap Share",
+    "iosHome": "Choose Add to Home Screen",
+    "iosWebApp": "Turn on Open as Web App",
+    "iosAdd": "Tap Add",
+    "open": "Open Eventus",
+    "androidMenu": "Open Chrome’s menu «⋮»",
+    "androidShortcut": "Choose Install and create shortcut",
+    "androidInstall": "Choose Install and confirm",
+    "iosGuide": "Open the site in Safari. Depending on your tab layout, Share may already be on the toolbar.",
+    "androidGuide": "Open the site in Chrome. If the menu says Add to Home screen, choose Install on the next screen.",
+    "account": "If the app asks you to sign in, use the same email to access your account.",
+    "installed": "Eventus was added to your Home Screen."
+  },
+  "appUpdate": {
+    "title": "Eventus updates",
+    "read": "Mark as read",
+    "chatLocked": "You can write after the deposit for this booking is paid. Until then, give your AI assistant the details.",
+    "questions": "Client questions for the AI",
+    "answer": "Answer for the AI",
+    "answerHint": "Provide a factual answer without links, contact details or transfer instructions."
+  },
   "common": {
     "citySearch": "Find a city or village",
     "cityMore": "{n} more",
@@ -404,6 +428,28 @@
     "addDirection": "Add direction"
   },
   "admin": {
+    "appUpdates": {
+      "adminTitle": "Send a release announcement",
+      "adminHint": "The announcement appears in the central assistant chat. Each account receives one message per release.",
+      "audience": "Recipients",
+      "all": "Everyone",
+      "clients": "Clients",
+      "vendors": "Vendors",
+      "activity": "Activity",
+      "days7": "Last 7 days",
+      "days30": "Last 30 days",
+      "anyActivity": "Any activity",
+      "reinstall": "Include reinstall instructions",
+      "preview": "Preview recipients",
+      "send": "Send ({n})",
+      "none": "No new recipients.",
+      "sent": "Delivered to {n} accounts",
+      "unavailable": "The action could not be completed. Please try again.",
+      "gateTitle": "Vendor messaging",
+      "gateLabel": "Allow vendors to reply manually after payment",
+      "gateHint": "Clients can send messages and the AI can reply before payment.",
+      "paymentNotReady": "This rule can be enabled once online payments and a deposit are configured."
+    },
     "title": "Vendors",
     "search": "Search",
     "add": "Add vendor",

@@ -12,6 +12,8 @@ declare
   vo uuid := gen_random_uuid();  -- becomes a vendor
   ad uuid := gen_random_uuid();  -- admin
   res jsonb; vid uuid; oid uuid; pid uuid; b1 uuid; b2 uuid; conv uuid; st text; n int; ok boolean; pay uuid; pay2 uuid;
+  panel_secret text := repeat('smoke', 8);
+  unpaid_conv uuid;
   d1 date := current_date + 30;
   d2 date := current_date + 31;
 begin
@@ -160,6 +162,50 @@ begin
   begin perform public.confirm_deal(b1); raise exception 'FAIL: outsider confirmed deal' using errcode = 'T0001';
   exception when insufficient_privilege then null; end;
   perform set_config('role', 'none', true);
+
+  -- ── release announcements: audience, recent activity and idempotency ──
+  insert into admin_panel.secrets(name,sha256)
+  values ('panel',encode(extensions.digest(panel_secret,'sha256'),'hex'))
+  on conflict (name) do update set sha256 = excluded.sha256;
+  update public.profiles set last_active_at = now() where id in (c1,vo);
+  assert public.admin_release_notice(repeat('x',40),'smoke-release','all',30,true,true) is null, 'FAIL: release without admin secret';
+  assert public.admin_release_notice(panel_secret,'smoke-release','client',7,false,true) = 1, 'FAIL: active client preview';
+  assert public.admin_release_notice(panel_secret,'smoke-release','client',7,true,true) = 1, 'FAIL: client release sent';
+  assert public.admin_release_notice(panel_secret,'smoke-release','all',7,true,false) = 1, 'FAIL: release duplicates or vendor missed';
+  assert public.admin_release_notice(panel_secret,'smoke-release','all',7,true,false) = 0, 'FAIL: release retry duplicate';
+  assert exists (select 1 from public.notifications where user_id=vo and href='/vendor/assistant?release=smoke-release'), 'FAIL: release to vendor assistant';
+  assert not exists (select 1 from public.notifications where user_id=c2 and href like '%release=smoke-release'), 'FAIL: release reached inactive client';
+
+  -- ── prepayment gate and an unanswered question ──
+  assert not (select vendor_chat_requires_payment from public.platform_settings), 'FAIL: gate on before payments ready';
+  assert (public.admin_vendor_chat_gate(panel_secret,true)->>'enabled')::boolean, 'FAIL: admin could not turn on gate';
+  perform set_config('request.jwt.claims', json_build_object('sub', c3, 'role', 'authenticated')::text,true);
+  perform set_config('role','authenticated',true);
+  unpaid_conv := public.ensure_conversation(vid,null);
+  insert into public.messages(conversation_id,sender_id,text) values (unpaid_conv,c3,'Есть детские кресла?');
+  perform set_config('role','none',true);
+  assert admin_panel.safe_assistant_answer('2027-10-10 доступны два кресла'), 'FAIL: an event date mistaken for contact details';
+  assert not admin_panel.safe_assistant_answer('Звоните +996 555 123 456'), 'FAIL: contact details passed the filter';
+  assert public.assistant_note_question(panel_secret,unpaid_conv,'Есть детские кресла?','ru'), 'FAIL: handoff not recorded';
+  assert not public.assistant_note_question(panel_secret,unpaid_conv,'Есть детские кресла?','ru'), 'FAIL: handoff sent twice';
+  assert exists (select 1 from public.notifications where user_id=vo and href='/vendor/assistant'), 'FAIL: handoff did not notify vendor';
+  perform set_config('request.jwt.claims', json_build_object('sub', vo, 'role', 'authenticated')::text,true);
+  perform set_config('role','authenticated',true);
+  begin
+    insert into public.messages(conversation_id,sender_id,text) values (unpaid_conv,vo,'Неоплачено');
+    raise exception 'FAIL: vendor wrote before payment' using errcode='T0001';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.vendor_edit_assistant_knowledge(vid,'Есть детские кресла?','Напишите в Telegram @example',null);
+    raise exception 'FAIL: unsafe handoff' using errcode='T0001';
+  exception when sqlstate '22023' then null; end;
+  perform public.vendor_edit_assistant_knowledge(vid,'Есть детские кресла?','Да, два детских кресла входят в цену.',null);
+  perform public.vendor_edit_assistant_knowledge(vid,'Есть детские кресла?','Да, два детских кресла входят в цену.',null);
+  insert into public.messages(conversation_id,sender_id,text) values (conv,vo,'Оплата подтверждена');
+  perform set_config('role','none',true);
+  assert (select count(*) from public.messages where conversation_id=unpaid_conv and ai
+    and text='Уточнили у команды: Да, два детских кресла входят в цену.') = 1, 'FAIL: handoff answer missing or repeated';
+  assert not (public.admin_vendor_chat_gate(panel_secret,false)->>'enabled')::boolean, 'FAIL: gate did not turn off';
 
   -- ── both confirm → release minus 5% fee; payout once ──
   perform set_config('request.jwt.claims', json_build_object('sub', vo, 'role', 'authenticated')::text, true);

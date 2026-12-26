@@ -400,6 +400,7 @@ export interface PlatformSettings {
   supportEmail: string;
   /** prices stay in the data but clients do not see them before booking: «Узнать цену» opens the chat */
   hidePrices: boolean;
+  vendorChatRequiresPayment?: boolean;
 }
 
 export interface Favorite {

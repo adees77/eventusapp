@@ -33,6 +33,7 @@ export const settingsFromRow = (s: Row | null | undefined): PlatformSettings =>
         supportPhone: str(s.support_phone),
         supportEmail: str(s.support_email),
         hidePrices: s.hide_prices !== false,
+        vendorChatRequiresPayment: s.vendor_chat_requires_payment === true,
         feeMode: s.fee_mode === "percent" ? "percent" : "fixed",
         categoryFees: s.category_fees && typeof s.category_fees === "object" ? (s.category_fees as Record<string, number>) : {},
       };

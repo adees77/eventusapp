@@ -9,14 +9,15 @@ import { usableKnowledge, usableText } from "@/lib/ai/answer-check";
 import { getAvailability } from "../availability";
 import { ordersDone } from "../feed";
 import type { Actor } from "../policies";
-import { assistantActive, can } from "../policies";
+import { assistantActive, can, vendorChatLocked } from "../policies";
 import { conversationsFor, isUnread, lastMessage, unreadCount } from "../queries";
 import { CATEGORIES, CITIES } from "../seed/catalog";
 import { specFacts } from "../specs";
 import { getDB, useDB } from "../store";
-import type { Conversation, DB } from "../types";
+import type { AppNotification, Conversation, DB } from "../types";
 import { nameOf, vendorNameOf } from "./_shared";
 import { useEffect } from "react";
+import { routes } from "@/lib/routes";
 import { dealsOnServer, pullDeals } from "../remote/deals";
 
 /**
@@ -59,7 +60,7 @@ export const useUnreadCount = (actor: Actor) => useDB((db) => unreadCount(db, ac
 export function selectThread(db: DB, actor: Actor, id: string) {
   const found = db.conversations.find((c) => c.id === id);
   const conversation = found && can.viewConversation(actor, db, found) ? found : undefined;
-  if (!conversation) return { conversation: undefined, messages: [], suggested: {}, assistant: false, name: "", canSend: false };
+  if (!conversation) return { conversation: undefined, messages: [], suggested: {}, assistant: false, name: "", canSend: false, paymentLocked: false };
   const booking = conversation.bookingId ? db.bookings.find((b) => b.id === conversation.bookingId) : undefined;
   const messages = db.messages.filter((m) => m.conversationId === id).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const suggestedIds = new Set(messages.flatMap((m) => m.offerIds ?? []));
@@ -76,12 +77,25 @@ export function selectThread(db: DB, actor: Actor, id: string) {
     name: counterpart(db, actor, conversation),
     /** admins may read a chat but not write into it */
     canSend: can.sendMessage(actor, db, conversation),
+    paymentLocked: actor.role === "vendor" && vendorChatLocked(db, conversation),
   };
 }
 export const useThread = (actor: Actor, id: string) => useDB((db) => selectThread(db, actor, id));
 
 export const useMyNotifications = (userId: string, limit = 12) =>
   useDB((db) => db.notifications.filter((n) => n.userId === userId).slice(0, limit));
+
+const isAppUpdate = (n: AppNotification) => n.kind === "system" &&
+  (n.href?.startsWith(`${routes.assistant}?release=`) || n.href?.startsWith(`${routes.vendorAssistant}?release=`));
+
+export const useAppUpdates = (userId: string) =>
+  useDB((db) => db.notifications.filter((n) => n.userId === userId && isAppUpdate(n)).slice(0, 8));
+
+export const useAssistantQuestionNotifications = (userId: string) =>
+  useDB((db) => db.notifications.filter((n) => n.userId === userId && !n.read && n.href === routes.vendorAssistant));
+
+export const useAssistantUnread = (userId: string) =>
+  useDB((db) => db.notifications.some((n) => n.userId === userId && !n.read && (isAppUpdate(n) || n.href === routes.vendorAssistant)));
 
 /** How far ahead the assistant knows busy dates */
 const BUSY_HORIZON_DAYS = 120;

@@ -1,6 +1,8 @@
 "use client";
 
 /** Client ↔ vendor conversations and messages. */
+import { routes } from "@/lib/routes";
+import { notify } from "./notifications";
 import { demoFeature } from "@/lib/demo/mode";
 import { assert, can } from "../policies";
 import { getDB } from "../store";
@@ -90,6 +92,7 @@ export async function postAssistantReply(conversationId: string, text: string, o
     .map((q) => q.trim().slice(0, 300))
     .filter((q) => q.length >= 3 && !(v.aiKnowledge ?? []).some((k) => k.q.toLowerCase() === q.toLowerCase()));
   if (fresh.length) {
+    notify(v.ownerId, "message", { ru: "ИИ нужна подсказка, чтобы ответить клиенту", en: "Your AI needs a detail to answer a client" }, routes.vendorAssistant);
     update((d) => ({
       ...d,
       vendors: d.vendors.map((x) =>

@@ -1,4 +1,6 @@
 import type { MetadataRoute } from "next";
+import { appIcon } from "@/lib/pwa";
+import { routes } from "@/lib/routes";
 import { brand } from "@/config/brand";
 
 /** Web app manifest: lets the site be added to the home screen and open full screen, like a native app */
@@ -9,7 +11,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: brand.shortName,
     description: brand.tagline.ru,
     lang: "ru",
-    start_url: "/",
+    start_url: routes.appStart,
     scope: "/",
     display: "standalone",
     orientation: "portrait",
@@ -17,9 +19,9 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: brand.colors.background,
     categories: ["lifestyle", "shopping"],
     icons: [
-      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: appIcon("icon-192.png"), sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: appIcon("icon-512.png"), sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: appIcon("maskable-512.png"), sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

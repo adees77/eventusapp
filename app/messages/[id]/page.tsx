@@ -39,7 +39,7 @@ function Thread() {
   const { id } = useParams<{ id: string }>();
   const { t, l, list, money, locale: uiLocale, date: fmt } = useI18n();
   const actor = useActor();
-  const { conversation: conv, messages, booking, offer, vendor, name, canSend, suggested, assistant } = useThread(actor, id);
+  const { conversation: conv, messages, booking, offer, vendor, name, canSend, suggested, assistant, paymentLocked } = useThread(actor, id);
   const params = useSearchParams();
   // «Узнать цену» opens the chat with the question typed in (?draft=…); the client sends it themselves
   const [text, setText] = useState(() => params.get("draft")?.slice(0, 500) ?? "");
@@ -201,7 +201,7 @@ function Thread() {
                 <Sparkles className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.75} />
                 <span>
                   {t("messages.aiVendorBanner")}{" "}
-                  <Link href={routes.vendorProfile} className="underline underline-offset-2">
+                  <Link href={routes.vendorAssistant} className="underline underline-offset-2">
                     {t("messages.aiSettings")}
                   </Link>
                 </span>
@@ -291,6 +291,11 @@ function Thread() {
             <div ref={endRef} />
           </div>
 
+          {paymentLocked && (
+            <p className="border-t border-border px-4 py-3 text-sm text-text-secondary">
+              {t("appUpdate.chatLocked")} <Link href={routes.vendorAssistant} className="text-primary underline">{t("nav.assistant")}</Link>
+            </p>
+          )}
           {canSend && (
             <form
               className="flex items-end gap-2 p-3 lg:px-5"

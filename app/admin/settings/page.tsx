@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { AdminAppUpdates } from "@/components/admin/app-updates";
 import { CategoriesSection } from "@/components/admin/categories-section";
 import { AccountSection } from "@/components/cabinet/account-section";
 import { Field, PageHeader, Section, inputClass } from "@/components/panel";
@@ -35,6 +36,7 @@ export default function AdminSettings() {
     <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader title={t("acab.settings")} />
       <CategoriesSection />
+      <AdminAppUpdates />
 
       <Section title={t("acab.money")}>
         <form className="grid gap-4 sm:grid-cols-3" onSubmit={save}>

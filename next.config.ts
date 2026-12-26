@@ -32,6 +32,9 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async rewrites() {
+    return [{ source: "/apple-touch-icon.png", destination: "/icons/apple-touch-icon.png" }];
+  },
   async headers() {
     // the home-screen app must never start from a stale manifest or icon set
     return [{ source: "/manifest.webmanifest", headers: [{ key: "Cache-Control", value: "no-cache, must-revalidate" }] }];

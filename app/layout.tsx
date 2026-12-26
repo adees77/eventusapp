@@ -3,6 +3,7 @@ import { Cormorant_Garamond, Golos_Text, Marck_Script } from "next/font/google";
 import { cookies } from "next/headers";
 import { AnalyticsProvider } from "@/components/analytics/analytics-provider";
 import { ConsentBanner } from "@/components/analytics/consent-banner";
+import { appIcon } from "@/lib/pwa";
 import { AppShell } from "@/components/layout/app-shell";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -26,7 +27,10 @@ export const metadata: Metadata = {
   title: { default: brand.name, template: `%s · ${brand.name}` },
   description: brand.tagline.ru,
   applicationName: brand.name,
-  icons: { icon: brand.logo.mark, apple: "/icons/apple-touch-icon.png" },
+  icons: {
+    icon: [{ url: appIcon("icon-192.png"), sizes: "192x192", type: "image/png" }, { url: brand.logo.mark, type: "image/svg+xml" }],
+    apple: { url: appIcon("apple-touch-icon.png"), sizes: "180x180", type: "image/png" },
+  },
   // home-screen launch on iPhone: full screen, no Safari bars
   appleWebApp: { capable: true, title: brand.shortName, statusBarStyle: "default" },
   formatDetection: { telephone: false },

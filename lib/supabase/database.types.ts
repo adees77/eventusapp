@@ -911,6 +911,7 @@ export type Database = {
           notify_on_complaint: boolean
           required_docs: Database["public"]["Enums"]["doc_kind"][]
           support_email: string
+          vendor_chat_requires_payment: boolean
           support_phone: string
         }
         ComputedFields: never
@@ -928,6 +929,7 @@ export type Database = {
           notify_on_complaint?: boolean
           required_docs?: Database["public"]["Enums"]["doc_kind"][]
           support_email?: string
+          vendor_chat_requires_payment?: boolean
           support_phone?: string
         }
         Update: {
@@ -944,6 +946,7 @@ export type Database = {
           notify_on_complaint?: boolean
           required_docs?: Database["public"]["Enums"]["doc_kind"][]
           support_email?: string
+          vendor_chat_requires_payment?: boolean
           support_phone?: string
         }
         Relationships: []
@@ -1856,6 +1859,10 @@ export type Database = {
       }
       track_view: { Args: { p_vendor: string }; Returns: undefined }
       unconfirm_deal: { Args: { p_booking: string }; Returns: undefined }
+      vendor_edit_assistant_knowledge: {
+        Args: { p_vendor: string; p_question: string | null; p_answer: string | null; p_remove: string | null }
+        Returns: Json
+      }
       vendor_visible: { Args: { p_vendor: string }; Returns: boolean }
     }
     Enums: {

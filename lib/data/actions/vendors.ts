@@ -6,7 +6,7 @@ import { getDB } from "../store";
 import type { CategoryId, LText, Offer, Vendor } from "../types";
 import { currentActor, now, uid, update } from "./_core";
 import { DEFAULT_PREPAY_PERCENT } from "../seed/moderation";
-import { catalogOnServer, deleteOfferOnServer, pushBlock, pushOffer, scheduleVendorPush, trackViewOnServer } from "../remote/catalog";
+import { catalogOnServer, deleteOfferOnServer, editVendorKnowledgeOnServer, pushBlock, pushOffer, scheduleVendorPush, trackViewOnServer } from "../remote/catalog";
 import { isServerId } from "../remote/invitations";
 import { adminAct, adminOnServer } from "../remote/admin";
 import * as social from "../remote/social";
@@ -225,6 +225,7 @@ export async function saveVendorKnowledge(vendorId: string, question: string, an
   const q = question.replace(/\s+/g, " ").trim().slice(0, 300);
   const a = answer.trim().slice(0, 1000);
   if (q.length < 3 || !a) return;
+  if (catalogOnServer() && isServerId(actor.id) && isServerId(vendorId)) return editVendorKnowledgeOnServer(vendorId, q, a, null);
   const list = [...(v.aiKnowledge ?? [])];
   const i = list.findIndex((k) => k.q.toLowerCase() === q.toLowerCase());
   if (i >= 0) list[i] = { ...list[i], a, at: now() };
@@ -237,6 +238,7 @@ export async function removeVendorKnowledge(vendorId: string, id: string) {
   const actor = currentActor();
   const v = getDB().vendors.find((x) => x.id === vendorId);
   assert(!!v && can.editVendor(actor, v), "editVendor");
+  if (catalogOnServer() && isServerId(actor.id) && isServerId(vendorId)) return editVendorKnowledgeOnServer(vendorId, null, null, id);
   await updateVendor(vendorId, { aiKnowledge: (v.aiKnowledge ?? []).filter((k) => k.id !== id) });
 }
 

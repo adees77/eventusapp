@@ -59,6 +59,13 @@ export function assistantActive(
   return now - last > ASSISTANT_PAUSE_MS;
 }
 
+export function vendorChatLocked(db: Pick<DB, "settings" | "bookings">, c: Conversation): boolean {
+  if (!db.settings.vendorChatRequiresPayment) return false;
+  const booking = db.bookings.find((b) => b.id === c.bookingId && b.clientId === c.clientId && b.vendorId === c.vendorId);
+  return !(booking?.paymentRef && booking.status !== "pending" && booking.status !== "cancelled" &&
+    booking.escrow && booking.escrow.amount > 0 && ["held", "released", "disputed"].includes(booking.escrow.state));
+}
+
 export const can = {
   /** Clients design invitations for their own events; admin can moderate */
   manageInvitation: (a: Actor, ownerId: string) => isAdmin(a) || (a.role === "client" && a.id === ownerId),
@@ -106,7 +113,7 @@ export const can = {
   answerSupport: (a: Actor) => isAdmin(a),
 
   sendMessage: (a: Actor, db: DB, c: Conversation) =>
-    c.clientId === a.id || ownsVendor(a, db.vendors.find((v) => v.id === c.vendorId)),
+    c.clientId === a.id || (!vendorChatLocked(db, c) && ownsVendor(a, db.vendors.find((v) => v.id === c.vendorId))),
 
   /**
    * The vendor's AI assistant posts its answer into the chat on the vendor's behalf.

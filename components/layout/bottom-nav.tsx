@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogoMark } from "@/components/brand/logo";
 import { useI18n } from "@/lib/i18n";
-import { useUnreadCount } from "@/lib/data/views/messaging";
+import { useAssistantUnread, useUnreadCount } from "@/lib/data/views/messaging";
 import { useOwnVendor } from "@/lib/data/views/vendor";
 import { useActor, useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,7 @@ export function BottomNav({ guest = false }: { guest?: boolean }) {
   const items = guest ? GUEST_NAV : NAV_BY_ROLE[role];
   const actor = useActor();
   const unread = useUnreadCount(actor);
+  const assistantUnread = useAssistantUnread(actor.id);
   // «Профиль» is the vendor's public page, so it is active there too
   const ownVendor = useOwnVendor();
   const mySlug = role === "vendor" ? ownVendor?.slug : undefined;
@@ -34,7 +35,7 @@ export function BottomNav({ guest = false }: { guest?: boolean }) {
     <nav className="bottom-tabbar pointer-events-none fixed inset-x-0 z-40 px-3 lg:hidden print:hidden">
       <ul className="pointer-events-auto mx-auto flex h-[64px] max-w-sm items-center justify-around rounded-full bg-card/90 px-1.5 shadow-[0_10px_32px_rgb(13_26_47/0.16),0_1px_2px_rgb(13_26_47/0.06),inset_0_0_0_0.5px_rgb(255_255_255/0.6)] backdrop-blur-xl backdrop-saturate-150">
         {items.map(({ href, label, icon: Icon, create, orb }) => {
-          if (orb) return <OrbTab key={href} href={href} label={t(label)} active={on(href)} />;
+          if (orb) return <OrbTab key={href} href={href} label={t(label)} active={on(href)} unread={!guest && assistantUnread} />;
           if (create)
             return (
               <li key={href} className="flex flex-1 items-center justify-center">
@@ -76,7 +77,7 @@ export function BottomNav({ guest = false }: { guest?: boolean }) {
  * The assistant as a glowing EVENTUS orb, lifted above the capsule: the bar
  * swells into a round cradle under it, so the orb looks set into the bar.
  */
-function OrbTab({ href, label, active }: { href: string; label: string; active: boolean }) {
+function OrbTab({ href, label, active, unread }: { href: string; label: string; active: boolean; unread: boolean }) {
   return (
     <li className="relative flex flex-1 justify-center self-stretch">
       {/* the cradle: the bar's top edge swells into a soft round bump under the orb */}
@@ -99,6 +100,7 @@ function OrbTab({ href, label, active }: { href: string; label: string; active: 
         )}
       >
         <LogoMark title="" className="h-auto w-[38px] text-white" />
+        {unread && <span className="absolute top-1 right-1 size-3 rounded-full bg-sun ring-2 ring-ink" />}
       </Link>
     </li>
   );

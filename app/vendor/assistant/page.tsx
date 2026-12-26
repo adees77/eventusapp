@@ -4,6 +4,8 @@ import { ImagePlus, SquarePen, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
+import { AppUpdates } from "@/components/chat/app-updates";
+import { AssistantQuestions } from "@/components/vendor-panel/assistant-questions";
 import { Composer } from "@/components/chat/composer";
 import { MessageList } from "@/components/chat/message-list";
 import { Switch } from "@/components/ui/switch";
@@ -133,6 +135,8 @@ export default function VendorAssistantPage() {
         </p>
       )}
 
+      <AppUpdates />
+      <AssistantQuestions vendor={vendor} />
       <div ref={scrollRef} className="mt-4 min-h-0 flex-1 overflow-y-auto">
         {empty ? (
           <div className="flex flex-wrap gap-2 pt-2">
