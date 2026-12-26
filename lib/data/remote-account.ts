@@ -7,8 +7,8 @@
  * phone or after cleared site data, the account is read back from there — so a
  * returning user is never sent through onboarding again.
  *
- * Every call is best effort: the local store stays the source of truth for
- * the UI, a network failure only means the account is not mirrored yet.
+ * The first-time role choice is saved before entering the app. Legacy account
+ * mirroring can be retried on the next sign-in.
  */
 import { getMode } from "@/lib/demo/mode";
 import type { Json } from "@/lib/supabase/database.types";
@@ -23,7 +23,7 @@ export const remoteAccounts = () => getMode() === "live" && isSupabaseConfigured
 export interface VendorSignUpResult {
   vendorId: string;
   slug: string;
-  offerId: string;
+  offerId?: string;
   postId?: string;
   /** the photos as uploaded to Storage, in the order given */
   photos: Record<string, string>;
@@ -44,24 +44,22 @@ export async function pushClientOnboarding(input: {
   }
 }
 
+export async function pushClientSignup() {
+  if (!remoteAccounts()) return;
+  const { error } = await supabase().rpc("complete_client_onboarding", { p: { skipEvent: true } });
+  if (error) throw error;
+}
+
 /** Photos picked on the device are uploaded to Storage first, so the server copy has them too */
 export async function pushVendorSignUp(input: {
   ownerName: string;
   vendor: Vendor;
-  offer: { title: string; price: number; unit: LText };
+  offer?: { title: string; price: number; unit: LText };
 }): Promise<VendorSignUpResult | null> {
   if (!remoteAccounts()) return null;
   const v = input.vendor;
-  let portfolio: string[];
-  let cover: string;
-  try {
-    portfolio = await uploadPhotos(v.portfolio, v.ownerId);
-    cover = v.cover ? await uploadPhoto(v.cover, v.ownerId) : "";
-  } catch (e) {
-    console.warn("[remote] vendor photos", e);
-    portfolio = v.portfolio.filter((p) => /^https?:\/\//.test(p));
-    cover = /^https?:\/\//.test(v.cover) ? v.cover : "";
-  }
+  const portfolio = await uploadPhotos(v.portfolio, v.ownerId);
+  const cover = v.cover === v.portfolio[0] ? portfolio[0] : v.cover ? await uploadPhoto(v.cover, v.ownerId) : "";
   const photos: Record<string, string> = {};
   v.portfolio.forEach((p, i) => portfolio[i] && (photos[p] = portfolio[i]));
   if (cover) photos[v.cover] = cover;
@@ -78,19 +76,11 @@ export async function pushVendorSignUp(input: {
     cover: cover || portfolio[0] || "",
     offer: input.offer,
   };
-  try {
-    const { data, error } = await supabase().rpc("sign_up_vendor", { p: p as unknown as Json });
-    if (error) {
-      console.warn("[remote] vendor sign-up", error.message);
-      return null;
-    }
-    const r = (data ?? {}) as { vendor_id?: string; slug?: string; offer_id?: string; post_id?: string | null };
-    if (!r.vendor_id || !r.offer_id || !r.slug) return null;
-    return { vendorId: r.vendor_id, slug: r.slug, offerId: r.offer_id, postId: r.post_id ?? undefined, photos };
-  } catch (e) {
-    console.warn("[remote] vendor sign-up", e);
-    return null;
-  }
+  const { data, error } = await supabase().rpc("sign_up_vendor", { p: p as unknown as Json });
+  if (error) throw error;
+  const r = (data ?? {}) as { vendorId?: string; slug?: string; offerId?: string | null; postId?: string | null };
+  if (!r.vendorId || !r.slug) throw new Error("Vendor sign-up did not return a vendor");
+  return { vendorId: r.vendorId, slug: r.slug, offerId: r.offerId ?? undefined, postId: r.postId ?? undefined, photos };
 }
 
 /** What the server knows about an account, in local shapes */

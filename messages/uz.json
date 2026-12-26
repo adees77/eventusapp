@@ -707,7 +707,7 @@
       "outro": "Ishlarni koʻrish va narxni bilish uchun kartani oching. Yana tanlab berishim mumkin — bezak, kortej, tort — yoki variantlarni solishtiraman. Keyin nimani koʻramiz?",
       "none": "Tayyor, tadbir saqlandi. Bu sanaga hozircha boʻsh ijrochi topmadim — eng muhimini yozing, qoʻshni sanalarni ham qoʻshib variantlar tanlab beraman."
     },
-    "vendorHandoff": "Profil yaratildi va lentada turibdi. Endi mijozlarga sizning nomingizdan javob berishni oʻrganaylik: mijozlar eng koʻp beradigan 5–7 savolni beraman. Istalgan vaqtda toʻxtab, keyin davom ettirishingiz mumkin. Boshlaymiz: necha yildan beri ishlaysiz va oyiga nechta tadbir olasiz?",
+    "vendorHandoff": "Kabinetingiz tayyor. Profilni to‘ldirishga va mijozlar savollariga javob tayyorlashga yordam bera olaman. Nimadan boshlaymiz?",
     "vendorThread": "Tanishuv",
     "small": {
       "hello": "Assalomu alaykum! Sizni ko'rganimdan xursandman.",
@@ -1559,6 +1559,37 @@
     "titleCount": "Bildirishnomalar: {n} ta yangi",
     "readAll": "Hammasini oʻqish",
     "empty": "Hozircha jimjit. Bu yerda bitimlar, mehmonlar javoblari va xabarlar paydo boʻladi."
+  },
+  "signup": {
+    "language": "Ilova tili",
+    "title": "Eventus’dan qanday foydalanmoqchisiz?",
+    "subtitle": "Ilovada nima qilmoqchi ekaningizni tanlang.",
+    "client": "Men mijozman",
+    "clientHint": "Tadbir uchun g‘oyalar va xizmat ko‘rsatuvchilarni topish.",
+    "vendor": "Men xizmat ko‘rsatuvchiman",
+    "vendorHint": "Xizmatlarni taklif qilish va buyurtmalar olish.",
+    "categoryHint": "Mos yo‘nalish topilmadimi? «{category}» bo‘limini tanlang va kabinetingizdan yordam xizmatiga yozing. Xizmatingiz haqida ayting, yangi toifa qo‘shishni muhokama qilamiz.",
+    "pickCategory": "«{category}» bo‘limini tanlash",
+    "optionalDescription": "O‘zingiz haqingizda qisqacha (ixtiyoriy)",
+    "offerHint": "Tayyor bo‘lsa, tavsif va birinchi xizmatingizni qo‘shing. Ularni keyinroq kabinetingizda ham to‘ldirishingiz mumkin.",
+    "offerIncomplete": "Xizmatni saqlash uchun nomi va narxini kiriting. Uni keyinroq ham qo‘shishingiz mumkin.",
+    "skipOffer": "Xizmatni o‘tkazib yuborish",
+    "skipPhotos": "Suratsiz davom etish",
+    "photosHint": "Suratlarni keyin kabinetingizdan qo‘shishingiz mumkin.",
+    "categories": {
+      "cars": "Kortejlar",
+      "halls": "Banket zallari",
+      "hosts": "Boshlovchilar",
+      "photo": "Foto va video",
+      "decor": "Bezak va gullar",
+      "music": "Musiqa va ijrochilar",
+      "furniture": "Mebel va stollar",
+      "cakes": "Tortlar",
+      "beauty": "Makiyaj va soch turmagi",
+      "attire": "Ko‘ylak va kostyumlar",
+      "traditional": "To‘y anjomlari",
+      "shows": "Shou va mushakbozlik"
+    }
   },
   "vsetup": {
     "kicker": "Ijrochi kabineti",

@@ -758,7 +758,7 @@
       "outro": "Open a card to see their work and ask the price. I can find more — decor, cars, a cake — or compare options. What should we look at next?",
       "none": "Done, your event is saved. I could not find free vendors on that date yet — tell me what matters most and I will find options, nearby dates included."
     },
-    "vendorHandoff": "Your profile is live in the feed. Now let's teach me to answer clients for you: I'll ask 5–7 questions clients ask most often. You can stop any time and come back later. First: how many years have you been working, and how many events a month do you usually take?",
+    "vendorHandoff": "Your dashboard is ready. I can help you fill in your profile and prepare answers for clients. Where would you like to start?",
     "vendorThread": "Getting to know you",
     "small": {
       "hello": "Hello! Nice to see you.",
@@ -1706,6 +1706,37 @@
     "titleCount": "Notifications: {n} new",
     "readAll": "Mark all read",
     "empty": "All quiet. Deals, RSVPs and messages will show up here."
+  },
+  "signup": {
+    "language": "App language",
+    "title": "How would you like to use Eventus?",
+    "subtitle": "Choose what you’d like to do in the app.",
+    "client": "I’m a client",
+    "clientHint": "Find ideas and vendors for your event.",
+    "vendor": "I’m a vendor",
+    "vendorHint": "List your services and receive inquiries.",
+    "categoryHint": "Can’t find your line of work? Choose “{category}” and contact support from your dashboard. Tell us what you offer so we can discuss adding a category.",
+    "pickCategory": "Choose “{category}”",
+    "optionalDescription": "About you (optional)",
+    "offerHint": "Add a description and your first service if they’re ready. You can finish them later in your dashboard.",
+    "offerIncomplete": "Enter a name and price to save this service. You can also add it later.",
+    "skipOffer": "Skip service",
+    "skipPhotos": "Continue without photos",
+    "photosHint": "You can add photos later from your dashboard.",
+    "categories": {
+      "cars": "Motorcades",
+      "halls": "Banquet halls",
+      "hosts": "Hosts",
+      "photo": "Photo & video",
+      "decor": "Decor & florals",
+      "music": "Music & artists",
+      "furniture": "Furniture & tables",
+      "cakes": "Cakes",
+      "beauty": "Makeup & hair",
+      "attire": "Dresses & suits",
+      "traditional": "Traditional items",
+      "shows": "Shows & fireworks"
+    }
   },
   "vsetup": {
     "kicker": "Vendor account",

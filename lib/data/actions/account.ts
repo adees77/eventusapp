@@ -9,7 +9,7 @@ import { sanitizeSpecs } from "../specs";
 import { asActor, currentActor, now, uid, update } from "./_core";
 import { createEvent, setChecklist } from "./events";
 import { DEFAULT_PREPAY_PERCENT } from "../seed/moderation";
-import { pullAccount, pushClientOnboarding, pushVendorSignUp, remoteAccounts, type RemoteAccount, type VendorSignUpResult } from "../remote-account";
+import { pullAccount, pushClientOnboarding, pushClientSignup, pushVendorSignUp, remoteAccounts, type RemoteAccount, type VendorSignUpResult } from "../remote-account";
 import { isServerId } from "../remote/invitations";
 import { updateProfileOnServer } from "../remote/social";
 
@@ -105,6 +105,14 @@ function finishOnboarding(userId: string, role: "client" | "vendor") {
   }));
 }
 
+/** A client can explore without creating an event or starting a conversation. */
+export async function completeClientSignup() {
+  const actor = currentActor();
+  assert(actor.role === "client", "completeClientSignup");
+  await pushClientSignup();
+  finishOnboarding(actor.id, "client");
+}
+
 /** Client branch: creates the first event with a checklist ordered by what matters most */
 export async function completeClientOnboarding(
   input: {
@@ -133,7 +141,7 @@ export async function completeClientOnboarding(
 
 /**
  * The whole vendor sign-up in ONE store update: profile, vendor with details and
- * photos, first service and first post, onboarding done. A single write leaves
+ * optional photos, service and post, onboarding done. A single write leaves
  * nothing half-saved (another tab, a failed storage write, a closed tab) and also
  * finishes an earlier interrupted attempt by reusing the vendor it created.
  */
@@ -147,14 +155,15 @@ export async function signUpVendor(
     tagline: string;
     specs: VendorSpecs;
     photos: string[];
-    offer: { title: string; price: number; unit: LText };
+    offer?: { title: string; price: number; unit: LText };
   },
-): Promise<{ vendor: Vendor; offerId: string; postId: string }> {
+): Promise<{ vendor: Vendor; offerId?: string; postId?: string }> {
   const actor = currentActor();
   assert(actor.role !== "admin", "signUpVendor");
   const db = getDB();
   const existing = db.vendors.find((v) => v.ownerId === actor.id);
-  const retry = !!existing && db.offers.some((o) => o.vendorId === existing.id);
+  const existingOffer = db.offers.find((o) => o.vendorId === existing?.id);
+  const existingPost = db.posts.find((p) => p.vendorId === existing?.id);
   const name = input.name.trim().slice(0, 80);
   const tagline = input.tagline.trim().slice(0, 160);
   const photos = input.photos.slice(0, 10);
@@ -192,10 +201,10 @@ export async function signUpVendor(
     tagline: { ru: tagline, en: tagline },
     phone: input.phone?.trim().slice(0, 30) ?? base.phone,
     specs: sanitizeSpecs(input.category, input.specs),
-    portfolio,
-    cover: photos[0] ?? "",
+    portfolio: portfolio.length ? portfolio : base.portfolio,
+    cover: photos[0] ?? base.cover,
   };
-  const offer: Offer = {
+  const offer: Offer | undefined = input.offer && !existingOffer ? {
     id: uid("o"),
     vendorId: vendor.id,
     title: { ru: input.offer.title.trim().slice(0, 100), en: input.offer.title.trim().slice(0, 100) },
@@ -205,18 +214,19 @@ export async function signUpVendor(
     totalUnits: 1,
     photos: photos.slice(0, 2),
     active: true,
-  };
-  const post: Post = {
+  } : undefined;
+  const post: Post | undefined = photos.length && !existingPost ? {
     id: uid("p"),
     vendorId: vendor.id,
-    photos: photos.length ? photos : portfolio.slice(0, 3),
+    photos,
     caption: { ru: tagline, en: tagline },
     category: input.category,
-    offerId: offer.id,
+    offerId: existingOffer?.id ?? offer?.id,
     baseLikes: 0,
     ratio: 1.25,
     createdAt: now(),
-  };
+  } : undefined;
+  const server = isServerId(actor.id) ? await pushVendorSignUp({ ownerName: input.ownerName.trim() || vendor.name, vendor, offer: input.offer }) : null;
   update((d) => ({
     ...d,
     users: d.users.map((u) =>
@@ -234,24 +244,15 @@ export async function signUpVendor(
     ),
     vendors: existing ? d.vendors.map((v) => (v.id === vendor.id ? vendor : v)) : [...d.vendors, vendor],
     stats: existing ? d.stats : [...d.stats, { vendorId: vendor.id, views: 0 }],
-    // an interrupted sign-up that is finished again keeps its first offer and post
-    offers: retry ? d.offers : [...d.offers, offer],
-    posts: retry ? d.posts : [post, ...d.posts],
+    offers: offer ? [...d.offers, offer] : d.offers,
+    posts: post ? [post, ...d.posts] : d.posts,
   }));
-  const server = await pushVendorSignUp({ ownerName: input.ownerName.trim() || vendor.name, vendor, offer: input.offer });
-  if (server) {
-    // the server made the vendor, its first offer and post: the local copies take their ids and uploaded photos
-    const firstOffer = retry ? getDB().offers.find((o) => o.vendorId === vendor.id)?.id : offer.id;
-    const firstPost = retry ? getDB().posts.find((p) => p.vendorId === vendor.id)?.id : post.id;
-    adoptServerVendor(vendor.id, server, firstOffer, firstPost);
-    const v = getDB().vendors.find((x) => x.id === server.vendorId)!;
-    return { vendor: v, offerId: server.offerId, postId: server.postId ?? firstPost ?? post.id };
-  }
-  if (retry) {
-    const first = getDB().offers.find((o) => o.vendorId === vendor.id)!;
-    return { vendor, offerId: first.id, postId: getDB().posts.find((p) => p.vendorId === vendor.id)?.id ?? post.id };
-  }
-  return { vendor, offerId: offer.id, postId: post.id };
+  const offerId = existingOffer?.id ?? offer?.id;
+  const postId = existingPost?.id ?? post?.id;
+  if (!server) return { vendor, offerId, postId };
+  adoptServerVendor(vendor.id, server, offerId, postId);
+  const saved = getDB().vendors.find((x) => x.id === server.vendorId)!;
+  return { vendor: saved, offerId: server.offerId, postId: server.postId };
 }
 
 function adoptServerVendor(localId: string, server: VendorSignUpResult, offerId?: string, postId?: string) {
@@ -291,7 +292,7 @@ export async function syncAccountWithServer(userId: string): Promise<void> {
   const user = getDB().users.find((u) => u.id === userId);
   if (!user) return;
   if (remote === "onboarding") {
-    if (!user.needsOnboarding) await mirrorLocalAccount(userId);
+    if (!user.needsOnboarding) await mirrorLocalAccount(userId).catch((e) => console.warn("[account] retry onboarding", e));
     return;
   }
   restoreAccount(userId, remote);
@@ -337,7 +338,15 @@ async function mirrorLocalAccount(userId: string) {
   if (user.role === "vendor") {
     const vendor = db.vendors.find((v) => v.ownerId === userId);
     const offer = vendor && db.offers.find((o) => o.vendorId === vendor.id);
-    if (vendor && offer) await pushVendorSignUp({ ownerName: user.name || vendor.name, vendor, offer: { title: offer.title.ru, price: offer.price, unit: offer.unit } });
+    if (vendor) {
+      const server = await pushVendorSignUp({
+        ownerName: user.name || vendor.name,
+        vendor,
+        offer: offer ? { title: offer.title.ru, price: offer.price, unit: offer.unit } : undefined,
+      });
+      const post = db.posts.find((p) => p.vendorId === vendor.id);
+      if (server) adoptServerVendor(vendor.id, server, offer?.id, post?.id);
+    }
     return;
   }
   if (user.role !== "client") return;
@@ -349,4 +358,5 @@ async function mirrorLocalAccount(userId: string) {
       event: { title: event.title, date: event.date, guests: event.guests, budget: event.budget },
       checklist: event.checklist,
     });
+  else await pushClientSignup();
 }

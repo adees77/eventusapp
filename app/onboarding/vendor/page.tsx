@@ -32,7 +32,7 @@ import { readPhoto } from "@/lib/photos";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
 
-// three short steps; the details clients compare (fleet, capacity, menu…) the vendor's assistant asks about right after
+// The business details are required; services and photos can be added from the cabinet later.
 const STEPS = ["business", "offer", "photos"] as const;
 type Step = (typeof STEPS)[number];
 const MAX_PHOTOS = 6;
@@ -68,6 +68,7 @@ export default function VendorSetupPage() {
   const [uploads, setUploads] = useState<string[]>([]);
   const [picked, setPicked] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const finishing = useRef(false);
   const [specs] = useState<VendorSpecs>({});
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -84,12 +85,16 @@ export default function VendorSetupPage() {
   // what the price is for: the category's usual period until the vendor picks another
   // a price at sign-up is always for the whole event; other terms are agreed in the chat
   const unitOf: UnitValue = { per: "event", qty: 1, text: "" };
-  const valid: Record<Step, boolean> = {
-    business: bizName.trim().length >= 2 && !!category && !!city,
-    // «напиши за меня» in the field is a request, not a pitch: the button below writes it
-    offer: tagline.trim().length >= 10 && !isRequestToAssistant(tagline) && offerTitle.trim().length >= 2 && priceNum > 0,
-    photos: photos.length > 0,
+  const businessReady = bizName.trim().length >= 2 && !!category && !!city;
+  const hasOffer = offerTitle.trim().length >= 2 && Number.isInteger(priceNum) && priceNum > 0 && priceNum <= 2_147_483_647;
+  const offerStarted = !!(offerTitle.trim() || price.trim());
+  const categoryLabel = (id: CategoryId) => {
+    const name = categories.find((c) => c.id === id)?.name;
+    const key = `signup.categories.${id}` as MessageKey;
+    const translated = t(key);
+    return name?.[locale] || (translated === key ? l(name) : translated);
   };
+  const traditional = categories.find((c) => c.id === "traditional");
   const idx = STEPS.indexOf(step);
 
   function togglePhoto(src: string) {
@@ -111,13 +116,14 @@ export default function VendorSetupPage() {
   }
 
   function next() {
-    if (!valid[step]) return;
+    if (!businessReady || (step === "offer" && offerStarted && !hasOffer)) return;
     if (idx < STEPS.length - 1) return setStep(STEPS[idx + 1]);
     void finish();
   }
 
-  async function finish() {
-    if (busy || !category) return;
+  async function finish(selectedPhotos = photos) {
+    if (finishing.current || !businessReady || !category) return;
+    finishing.current = true;
     setBusy(true);
     try {
       // one atomic write; it also finishes an earlier interrupted attempt by reusing its vendor
@@ -127,25 +133,26 @@ export default function VendorSetupPage() {
         category,
         city,
         phone: phone.trim() || undefined,
-        tagline,
+        tagline: isRequestToAssistant(tagline) ? "" : tagline,
         specs,
-        photos,
-        offer: { title: offerTitle, price: priceNum, unit: unitText(unitOf) },
+        photos: selectedPhotos,
+        offer: hasOffer ? { title: offerTitle, price: priceNum, unit: unitText(unitOf) } : undefined,
       });
       useSession.getState().setRole("vendor", actor.id);
       clearDraft(actor.id);
-      // the vendor's own assistant takes over: a few questions clients usually ask, so it can answer them for the vendor
+      // Keep an introduction ready for when the vendor opens the assistant.
       useChatStore.getState().importThread(actor.id, t("onboarding.vendorThread"), [{ role: "assistant", content: t("onboarding.vendorHandoff") }], "vendor");
       toast.success(t("onboarding.doneVendor"));
-      router.replace(routes.vendorAssistant);
+      router.replace(routes.vendorHome);
     } catch (err) {
       console.error("[vendor-setup] finish failed", err);
       toast.error(t("common.error"));
+      finishing.current = false;
       setBusy(false);
     }
   }
 
-  const catName = category ? l(categories.find((c) => c.id === category)?.name) : t("vsetup.previewCategory");
+  const catName = category ? categoryLabel(category) : t("vsetup.previewCategory");
 
   /** «Написать за меня»: the model writes the line from the form's facts (or polishes the vendor's own words); a template without it */
   const [writing, setWriting] = useState(false);
@@ -154,7 +161,7 @@ export default function VendorSetupPage() {
     setWriting(true);
     const facts = {
       name: bizName.trim(),
-      category: category ? l(categories.find((c) => c.id === category)?.name) : undefined,
+      category: category ? categoryLabel(category) : undefined,
       city: l(CITIES[city]) || undefined,
       offerTitle: offerTitle.trim() || undefined,
     };
@@ -180,10 +187,9 @@ export default function VendorSetupPage() {
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 px-4">
           <button
             type="button"
+            disabled={busy}
             onClick={() => {
               if (idx > 0) return setStep(STEPS[idx - 1]);
-              // forget the «vendor» answer, or the start screen would send us straight back here
-              clearDraft(actor.id);
               router.push(routes.onboarding);
             }}
             aria-label={t("onboarding.back")}
@@ -205,14 +211,14 @@ export default function VendorSetupPage() {
         <main className="flex max-w-xl flex-col">
           <p className="text-sm text-muted-foreground">{t("vsetup.kicker")}</p>
           <h1 className="mt-2 font-heading tracking-[-0.025em] text-[32px] leading-tight md:text-5xl">{t(`vsetup.${step}.title` as MessageKey)}</h1>
-          <p className="mt-3 text-md leading-relaxed text-text-secondary">{t(`vsetup.${step}.hint` as MessageKey)}</p>
+          <p className="mt-3 text-md leading-relaxed text-text-secondary">{step === "offer" ? t("signup.offerHint") : t(`vsetup.${step}.hint` as MessageKey)}</p>
 
           <ol className="mt-6 flex gap-4 text-sm" aria-label={t("vsetup.kicker")}>
             {STEPS.map((s, k) => (
               <li key={s}>
                 <button
                   type="button"
-                  disabled={k > idx && !STEPS.slice(0, k).every((x) => valid[x])}
+                  disabled={busy || (k > idx && (!businessReady || (k === 2 && offerStarted && !hasOffer)))}
                   onClick={() => setStep(s)}
                   className={cn(
                     "flex items-center gap-2 transition-colors disabled:cursor-default",
@@ -277,15 +283,25 @@ export default function VendorSetupPage() {
                           setPicked(null);
                         }}
                         className={cn(
-                          "flex h-11 items-center gap-2.5 rounded-full px-3.5 text-left text-sm transition-colors",
+                          "flex min-h-11 items-center gap-2 rounded-2xl px-3 py-2 text-left text-sm transition-colors",
                           category === c.id ? "bg-ink text-white" : "bg-foreground/[0.045] hover:bg-foreground/[0.08]",
                         )}
                       >
                         <CategoryIcon id={c.id} className={cn("size-4 shrink-0", category === c.id ? "text-sun" : "text-primary")} />
-                        <span className="truncate">{l(c.name)}</span>
+                        <span className="leading-tight">{categoryLabel(c.id)}</span>
                       </button>
                     ))}
                   </div>
+                  {traditional && (
+                    <div className="mt-2 rounded-xl bg-cream px-3 py-2.5 text-sm text-text-secondary">
+                      <p>{t("signup.categoryHint", { category: categoryLabel(traditional.id) })}</p>
+                      {category !== traditional.id && (
+                        <button type="button" onClick={() => setCategory(traditional.id)} className="mt-1 min-h-8 text-start font-medium text-foreground underline underline-offset-4">
+                          {t("signup.pickCategory", { category: categoryLabel(traditional.id) })}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </fieldset>
                 <div className="grid gap-6">
                   <fieldset className="flex flex-col gap-1.5">
@@ -309,11 +325,10 @@ export default function VendorSetupPage() {
             {step === "offer" && (
               <>
                 <Field
-                  label={t("vsetup.tagline")}
+                  label={t("signup.optionalDescription")}
                   hint={isRequestToAssistant(tagline) ? t("vsetup.taglineIsRequest") : t("vsetup.taglineHint", { n: 160 - tagline.length })}
                 >
                   <textarea
-                    autoFocus
                     value={tagline}
                     onChange={(e) => setTagline(e.target.value)}
                     rows={3}
@@ -410,15 +425,31 @@ export default function VendorSetupPage() {
                     e.target.value = "";
                   }}
                 />
-                <p className="text-xs text-muted-foreground">{t("vsetup.photosHint")}</p>
+                <p className="text-xs text-muted-foreground">{t("signup.photosHint")}</p>
               </div>
             )}
 
-            <div className="flex items-center gap-3 pt-2">
-              <Button type="submit" variant="sun" className="h-11 px-6" disabled={!valid[step] || busy} pending={busy}>
-                {idx < STEPS.length - 1 ? t("vsetup.next") : t("vsetup.finish")}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-2">
+              <Button type="submit" variant="sun" className="h-11 px-6" disabled={!businessReady || (step === "offer" && offerStarted && !hasOffer) || busy} pending={busy}>
+                {step === "offer" && !offerStarted ? t("signup.skipOffer") : t(idx < STEPS.length - 1 ? "vsetup.next" : "vsetup.finish")}
               </Button>
-              <span className="text-xs text-muted-foreground">{t(`vsetup.${step}.after` as MessageKey)}</span>
+              {step === "offer" && offerStarted && (
+                <Button type="button" variant="ghost" disabled={busy} onClick={() => {
+                  setOfferTitle("");
+                  setPrice("");
+                  setStep("photos");
+                }}>
+                  {t("signup.skipOffer")}
+                </Button>
+              )}
+              {step === "photos" && photos.length > 0 && (
+                <Button type="button" variant="ghost" disabled={busy} onClick={() => void finish([])}>
+                  {t("signup.skipPhotos")}
+                </Button>
+              )}
+              {step === "offer" && offerStarted && !hasOffer && (
+                <p className="w-full text-xs text-muted-foreground">{t("signup.offerIncomplete")}</p>
+              )}
             </div>
           </form>
         </main>

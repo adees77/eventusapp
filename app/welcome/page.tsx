@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Logo } from "@/components/brand/logo";
+import { LanguagePicker } from "@/components/auth/language-picker";
 import { EmailSignIn } from "@/components/auth/email-sign-in";
 import { GoogleButton } from "@/components/auth/google-button";
 import { homeAfterSignIn } from "@/components/auth/after-sign-in";
@@ -18,7 +19,7 @@ import { VendorDemoButton } from "@/components/demo/vendor-demo-button";
 import { demoConfig } from "@/config/demo";
 import { TEST_ACCOUNTS } from "@/lib/data/seed";
 import { PHOTOS, unsplash } from "@/lib/data/seed/photos";
-import { LOCALES, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
 
@@ -31,9 +32,8 @@ export default function WelcomePage() {
 }
 
 function Welcome() {
-  const { t, locale, setLocale } = useI18n();
+  const { t } = useI18n();
   const router = useRouter();
-  // «Я исполнитель» on the landing: after sign-in the vendor goes to their own form, not the assistant
   const asVendor = useSearchParams().get("as") === "vendor";
   const signInWithGoogle = useAuth((s) => s.signInWithGoogle);
   const signInDemo = useAuth((s) => s.signInDemo);
@@ -52,36 +52,20 @@ function Welcome() {
   }, []);
 
   function afterSignIn() {
-    router.replace(homeAfterSignIn(useAuth.getState().userId, asVendor));
+    router.replace(homeAfterSignIn(useAuth.getState().userId));
   }
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="flex flex-col px-4 pt-6 pb-8 sm:px-8 lg:px-16 lg:pt-10">
-        <div className="flex items-center justify-between">
-          {/* back to the landing the visitor came from */}
-          <Link href={asVendor ? routes.forVendors : routes.home} aria-label={t("landing.backToLanding")}>
-            <Logo />
-          </Link>
-          <div className="flex gap-1">
-            {LOCALES.map((l) => (
-              <button
-                key={l}
-                type="button"
-                onClick={() => setLocale(l)}
-                aria-pressed={l === locale}
-                className={cn(
-                  "h-8 rounded-full px-3 text-xs uppercase transition-colors",
-                  l === locale ? "bg-secondary font-medium text-secondary-foreground" : "text-muted-foreground hover:bg-muted",
-                )}
-              >
-                {l}
-              </button>
-            ))}
-          </div>
-        </div>
+        <Link href={asVendor ? routes.forVendors : routes.home} aria-label={t("landing.backToLanding")} className="self-start">
+          <Logo />
+        </Link>
 
-        <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12">
+        <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-8 sm:py-12">
+          <div className="mb-7">
+            <LanguagePicker />
+          </div>
           {!pending && (
             <div className="animate-rise">
               <h1 className="font-heading tracking-[-0.025em] text-[34px] leading-[1.05] [text-wrap:balance] md:text-5xl">

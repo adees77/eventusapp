@@ -40,13 +40,13 @@ function Callback() {
       const user = await currentLiveUser();
       if (!user) throw new Error("no session after OAuth redirect");
       await useAuth.getState().completeLiveSignIn(user);
-      router.replace(homeAfterSignIn(user.id, asVendor));
+      router.replace(homeAfterSignIn(user.id));
     })().catch((e) => {
       if (e instanceof LiveAuthError && e.reason === "blocked") return setFailed("blocked");
       console.error("[auth] callback", e);
       setFailed("other");
     });
-  }, [providerError, asVendor, router]);
+  }, [providerError, router]);
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-4 text-center">

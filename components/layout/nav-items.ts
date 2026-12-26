@@ -19,7 +19,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   client: [
     { href: routes.feed, label: "nav.feed", icon: LayoutGrid },
     { href: routes.invitations, label: "nav.invitations", icon: Mail },
-    { href: routes.assistant, label: "nav.chat", icon: MessageSquareText, orb: true },
+    { href: routes.assistant, label: "nav.assistant", icon: MessageSquareText, orb: true },
     { href: routes.inbox, label: "nav.messages", icon: MessageCircle },
     { href: routes.dashboard, label: "nav.cabinet", icon: CalendarHeart },
   ],
@@ -41,12 +41,11 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
 
 export const GUEST_NAV: NavItem[] = NAV_BY_ROLE.client.map((item) => {
   if (item.href === routes.dashboard) return { href: routes.me, label: "nav.profile", icon: CircleUserRound };
-  if (item.href === routes.assistant) return { ...item, label: "nav.assistant" };
   return item;
 });
 
 export const HOME_BY_ROLE: Record<Role, string> = {
-  client: routes.assistant,
+  client: routes.feed,
   vendor: routes.vendorHome,
   admin: routes.admin,
 };

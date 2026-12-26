@@ -10,6 +10,8 @@ declare
   c2 uuid := gen_random_uuid();  -- client
   c3 uuid := gen_random_uuid();  -- client
   vo uuid := gen_random_uuid();  -- becomes a vendor
+  beginner uuid := gen_random_uuid();
+  explorer uuid := gen_random_uuid();
   ad uuid := gen_random_uuid();  -- admin
   res jsonb; vid uuid; oid uuid; pid uuid; b1 uuid; b2 uuid; conv uuid; st text; n int; ok boolean; pay uuid; pay2 uuid;
   panel_secret text := repeat('smoke', 8);
@@ -29,11 +31,34 @@ begin
     (c1, 'c1@test.kg', '{"full_name":"Айгерим"}', '{"provider":"email"}'),
     (c2, 'c2@test.kg', '{}', '{"provider":"google"}'),
     (c3, 'c3@test.kg', '{}', '{"provider":"email"}'),
+    (beginner, 'beginner@signup-test.kg', '{}', '{"provider":"email"}'),
+    (explorer, 'explorer@signup-test.kg', '{}', '{"provider":"email"}'),
     (vo, 'vo@test.kg', '{"name":"Бакыт"}', '{"provider":"email"}'),
     (ad, 'ad@test.kg', '{}', '{"provider":"email"}');
   update public.profiles set role = 'admin' where id = ad;
   assert (select name from public.profiles where id = c1) = 'Айгерим', 'FAIL: profile trigger name';
   assert (select auth_provider from public.profiles where id = c2) = 'google', 'FAIL: profile trigger provider';
+
+  perform set_config('request.jwt.claims', json_build_object('sub', explorer, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  perform public.complete_client_onboarding('{"skipEvent":true}');
+  perform public.complete_client_onboarding('{"skipEvent":true}');
+  assert exists (select 1 from public.profiles where id = explorer and role = 'client' and not needs_onboarding), 'FAIL: client signup did not finish';
+  assert not exists (select 1 from public.events where client_id = explorer), 'FAIL: client signup created an event';
+
+  perform set_config('request.jwt.claims', json_build_object('sub', beginner, 'role', 'authenticated')::text, true);
+  res := public.sign_up_vendor('{"name":"New business","category":"traditional","city":"bishkek"}');
+  vid := (res ->> 'vendorId')::uuid;
+  assert exists (select 1 from public.profiles where id = beginner and role = 'vendor' and not needs_onboarding), 'FAIL: minimal vendor signup did not finish';
+  assert exists (select 1 from public.vendors where id = vid and category = 'traditional'), 'FAIL: missing minimal vendor';
+  assert not exists (select 1 from public.offers where vendor_id = vid), 'FAIL: minimal signup created an offer';
+  assert not exists (select 1 from public.posts where vendor_id = vid), 'FAIL: minimal signup created a post';
+  res := public.sign_up_vendor('{"name":"New business","category":"traditional","city":"bishkek",
+    "offer":{"title":"New service","price":500,"unit":{"ru":"услуга","en":"service"}}}');
+  assert (res ->> 'vendorId')::uuid = vid, 'FAIL: offer signup did not reuse vendor';
+  assert (res ->> 'offerId') is not null, 'FAIL: vendor could not add offer without description or photos';
+  assert (res ->> 'postId') is null, 'FAIL: vendor signup published an empty post';
+  perform set_config('role', 'none', true);
 
   -- ── vendor sign-up, one transaction ──
   perform set_config('request.jwt.claims', json_build_object('sub', vo, 'role', 'authenticated')::text, true);

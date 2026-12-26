@@ -71,12 +71,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       : needsOnboarding
         ? matches(pathname, [routes.onboarding])
           ? null
-          : onboardingStart(pathname)
+          : routes.onboarding
         : matches(pathname, [routes.onboarding])
-          ? // just signed up: a vendor goes on talking to their own assistant (the account's role, as the tab's may lag a moment)
-            user?.role === "vendor"
-            ? routes.vendorAssistant
-            : HOME_BY_ROLE[role]
+          ? HOME_BY_ROLE[user?.role ?? role]
           : appLaunch || isLanding || pathname === routes.welcome
             ? HOME_BY_ROLE[role]
             : null;
@@ -140,16 +137,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 const noopSubscribe = () => () => {};
-
-/**
- * Where a signed-in user who still needs onboarding goes. «Я исполнитель» on the
- * landing leads to /welcome?as=vendor — that intent must survive this redirect
- * (welcome's own router.replace would otherwise lose the race to this one).
- */
-function onboardingStart(pathname: string) {
-  const asVendor = pathname === routes.welcome && new URLSearchParams(window.location.search).get("as") === "vendor";
-  return asVendor ? routes.onboardingVendor : routes.onboarding;
-}
 
 function Splash() {
   const t = useT();

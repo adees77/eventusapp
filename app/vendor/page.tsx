@@ -16,7 +16,7 @@ import { INTL_LOCALE, useI18n } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 
 export default function VendorOverview() {
-  const { t, num, money, date, locale } = useI18n();
+  const { t, l, num, money, date, locale } = useI18n();
   const vendor = useMyVendor();
   const { bookings: rows, balance: bal, views, postsCount, likes, ordersDone, activeOffers: offersCount, hasBlocks } =
     useVendorOverview(vendor.id);
@@ -54,7 +54,7 @@ export default function VendorOverview() {
     },
     { done: offersCount > 0, text: t("vcab.setupOffer"), href: routes.createService },
     { done: postsCount >= 3, text: t("vcab.setupPosts", { n: postsCount }), href: routes.createPost },
-    { done: !!vendor.description.ru || !!vendor.description.en, text: t("vcab.setupAbout"), href: routes.vendorProfile },
+    { done: !!(l(vendor.tagline).trim() || l(vendor.description).trim()), text: t("vcab.setupAbout"), href: routes.vendorProfile },
     {
       done: hasBlocks,
       text: t("vcab.setupCalendar"),
