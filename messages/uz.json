@@ -1,5 +1,6 @@
 {
   "install": {
+    "showSteps": "Oʻrnatishning barcha qadamlari",
     "title": "Eventusʼni oʻrnatish",
     "iosMenu": "Safari sahifasining «…» menyusini oching",
     "iosShare": "«Ulashish» tugmasini bosing",

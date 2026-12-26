@@ -3,6 +3,7 @@
 import { eachWeekOfInterval, endOfWeek, format, subWeeks } from "date-fns";
 import { Check } from "lucide-react";
 import Link from "next/link";
+import { InstallGuideDialog } from "@/components/cabinet/install-guide-dialog";
 import { BarChart, LineChart } from "@/components/charts/charts";
 import { Kpi } from "@/components/layout/cabinet-shell";
 import { PageHeader, Section } from "@/components/panel";
@@ -65,7 +66,7 @@ export default function VendorOverview() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("cabinet.overview")} subtitle={vendor.name} />
+      <PageHeader title={t("cabinet.overview")} subtitle={vendor.name} action={<InstallGuideDialog />} />
       {setupLeft > 0 && live.length === 0 && (
         <Section title={t("vcab.setupTitle", { done: setup.length - setupLeft, total: setup.length })}>
           <div className="mb-4 h-1 overflow-hidden rounded-full bg-muted">

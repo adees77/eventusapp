@@ -1,5 +1,6 @@
 {
   "install": {
+    "showSteps": "Все шаги установки",
     "title": "Установить Eventus",
     "iosMenu": "Откройте меню страницы «…» в Safari",
     "iosShare": "Нажмите «Поделиться»",

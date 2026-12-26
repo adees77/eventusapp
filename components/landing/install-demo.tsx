@@ -1,7 +1,7 @@
 "use client";
 
 import { Download, Ellipsis, EllipsisVertical, Share, Smartphone, SquarePlus, ToggleRight } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import Image from "next/image";
@@ -11,7 +11,7 @@ import { useI18n, type MessageKey } from "@/lib/i18n";
 import { appIcon, isInstalledApp } from "@/lib/pwa";
 import { cn } from "@/lib/utils";
 import { requestInstall, useInstallPrompt } from "./install-prompt";
-import { EASE, Float, useDur, useReduce, type Side } from "./story-kit";
+import { EASE, Float, useReduce, type Side } from "./story-kit";
 
 type Platform = "ios" | "android";
 const usePlatform = create<{ platform: Platform | null }>(() => ({ platform: null }));
@@ -40,15 +40,17 @@ function AppIcon({ size }: { size: number }) {
   return <Image src={appIcon("icon-192.png")} alt="" width={size} height={size} unoptimized className="rounded-[22%] shadow-lift" />;
 }
 
-export function InstallScreen() {
+export function InstallScreen({ embedded = false }: { embedded?: boolean }) {
   const platform = useCurrentPlatform();
-  return <InstallLoop key={platform} platform={platform} />;
+  return <InstallLoop key={platform} platform={platform} embedded={embedded} />;
 }
 
-function InstallLoop({ platform }: { platform: Platform }) {
+function InstallLoop({ platform, embedded }: { platform: Platform; embedded: boolean }) {
   const { t } = useI18n();
-  const reduce = useReduce();
-  const dur = useDur();
+  const storyReducedMotion = useReduce();
+  const systemReducedMotion = useReducedMotion();
+  const reduce = storyReducedMotion || !!systemReducedMotion;
+  const dur = (seconds: number) => reduce ? 0 : seconds;
   const steps = STEPS[platform];
   const [index, setIndex] = useState(0);
   useEffect(() => {
@@ -62,12 +64,18 @@ function InstallLoop({ platform }: { platform: Platform }) {
   const { icon: Icon, label } = steps[i];
 
   return (
-    <div className="relative -mx-4 -mt-[52px] -mb-4 flex flex-1 flex-col items-center justify-center overflow-hidden bg-ink px-6 text-center text-white">
+    <div className={cn(
+      "relative flex flex-1 flex-col items-center justify-center overflow-hidden bg-ink px-6 text-center text-white",
+      embedded ? "rounded-2xl py-4" : "-mx-4 -mt-[52px] -mb-4",
+    )}>
       <span className="text-xs font-medium text-white/65">{platform === "ios" ? "Safari · iPhone" : "Chrome · Android"}</span>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={label} initial={{ opacity: 0, y: dur(8) }} animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }} transition={{ duration: dur(0.22), ease: EASE }}
-          className="my-7 flex min-h-36 w-full flex-col items-center justify-center gap-4 rounded-[28px] bg-white/10 px-4 py-5"
+          className={cn(
+            "flex min-h-36 w-full flex-col items-center justify-center gap-4 rounded-[28px] bg-white/10 px-4 py-5",
+            embedded ? "my-4" : "my-7",
+          )}
         >
           {i === steps.length - 1 ? <AppIcon size={68} /> : <Icon className="size-9 text-sun" strokeWidth={1.7} />}
           <span className="font-medium leading-snug">{t(label)}</span>
