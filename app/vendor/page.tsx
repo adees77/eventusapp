@@ -79,7 +79,7 @@ export default function VendorOverview() {
                   <span
                     className={
                       x.done
-                        ? "flex size-5 items-center justify-center rounded-full bg-success text-white"
+                        ? "flex size-5 items-center justify-center rounded-full bg-success text-white dark:text-background"
                         : "size-5 rounded-full border border-border"
                     }
                   >

@@ -2,6 +2,7 @@
 
 import { ArrowRight, BriefcaseBusiness, CalendarHeart } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Logo } from "@/components/brand/logo";
 import { LanguagePicker } from "@/components/auth/language-picker";
 import { completeClientSignup } from "@/lib/data/actions";
@@ -16,7 +17,10 @@ export default function OnboardingPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-5 py-6 sm:px-8 sm:py-10">
-      <Logo />
+      <header className="flex items-center justify-between gap-3">
+        <Logo />
+        <ThemeToggle />
+      </header>
       <div className="flex flex-1 flex-col justify-center gap-8 py-10 sm:py-16">
         <LanguagePicker />
         <div>

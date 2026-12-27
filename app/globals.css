@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Colour tokens are injected from config/brand.ts (see app/layout.tsx).
    Only non-brand tokens live here. */
 
@@ -30,6 +32,7 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-brand-blue: var(--brand-blue);
   --color-primary-hover: var(--primary-hover);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
@@ -60,6 +63,10 @@
   --radius: 0.875rem;
   /* invitation paper — used only by the event card */
   --paper: #fdfcf8;
+}
+
+.light-preview {
+  color-scheme: light;
 }
 
 @keyframes rise {
@@ -203,7 +210,7 @@
   color: #fff;
   background-color: var(--ink);
   background-image:
-    radial-gradient(60% 55% at 50% 0%, color-mix(in srgb, var(--primary) 55%, transparent) 0%, transparent 70%),
+    radial-gradient(60% 55% at 50% 0%, color-mix(in srgb, var(--brand-blue) 55%, transparent) 0%, transparent 70%),
     linear-gradient(180deg, var(--ink-soft) 0%, var(--ink) 60%);
 }
 

@@ -1,4 +1,8 @@
 {
+  "appearance": {
+    "dark": "Включить тёмную тему",
+    "light": "Включить светлую тему"
+  },
   "install": {
     "shortTitle": "Установить",
     "iosShareLabel": "Поделиться",

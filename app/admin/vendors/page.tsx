@@ -103,7 +103,7 @@ export default function AdminVendors() {
                         {v.name}
                       </Link>
                       {v.verified && <VerifiedSeal />}
-                      {v.promoted && <span className="rounded-full bg-sun/30 px-2 py-0.5 text-[10px] font-medium text-ink">{t("acab.promoted")}</span>}
+                      {v.promoted && <span className="rounded-full bg-sun/30 px-2 py-0.5 text-[10px] font-medium text-ink dark:text-sun">{t("acab.promoted")}</span>}
                     </div>
                     {(v.customDirections?.length ?? 0) > 0 && (
                       <div className="mt-0.5 truncate text-xs text-primary">{v.customDirections!.join(" · ")}</div>

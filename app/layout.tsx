@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { AnalyticsProvider } from "@/components/analytics/analytics-provider";
 import { ConsentBanner } from "@/components/analytics/consent-banner";
 import { appIcon } from "@/lib/pwa";
+import { ThemeProvider } from "@/components/layout/theme-provider";
 import { AppShell } from "@/components/layout/app-shell";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -37,7 +38,6 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: brand.colors.background,
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -48,20 +48,22 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = cookieLocale && LOCALES.includes(cookieLocale) ? cookieLocale : DEFAULT_LOCALE;
 
   return (
-    <html lang={locale} className={`${golos.variable} ${cormorant.variable} ${script.variable} h-full antialiased`}>
+    <html lang={locale} suppressHydrationWarning className={`${golos.variable} ${cormorant.variable} ${script.variable} h-full antialiased`}>
       <head>
         <style dangerouslySetInnerHTML={{ __html: brandCssVariables() }} />
       </head>
       <body className="min-h-full">
         <I18nProvider initialLocale={locale}>
-          <TooltipProvider>
-            <AppShell>
-              <AnalyticsProvider />
-              {children}
-            </AppShell>
-            <ConsentBanner />
-            <Toaster position="top-center" />
-          </TooltipProvider>
+          <ThemeProvider>
+            <TooltipProvider>
+              <AppShell>
+                <AnalyticsProvider />
+                {children}
+              </AppShell>
+              <ConsentBanner />
+              <Toaster position="top-center" />
+            </TooltipProvider>
+          </ThemeProvider>
         </I18nProvider>
       </body>
     </html>

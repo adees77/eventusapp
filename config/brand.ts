@@ -60,10 +60,33 @@ export const brand = {
 
 export type Brand = typeof brand;
 
-export function brandCssVariables(): string {
-  const c = brand.colors;
-  return `:root{
---background:${c.background};
+export const darkColors = {
+  ...brand.colors,
+  background: "#10151F",
+  surface: "#1B2433",
+  cream: "#202A39",
+  foreground: "#F2F5FA",
+  secondaryText: "#C3CDDC",
+  muted: "#263243",
+  mutedForeground: "#A8B5C8",
+  secondary: "#263B57",
+  secondaryForeground: "#DFEBFF",
+  primary: "#8DBBFA",
+  primaryHover: "#B4D2FC",
+  primaryForeground: "#111E33",
+  border: "#354257",
+  input: "#53627A",
+  ink: "#1C2B43",
+  inkSoft: "#223550",
+  gold: "#D7B777",
+  goldSoft: "#3A3024",
+  goldForeground: "#F1D49B",
+  success: "#69CF8D",
+  destructive: "#FF8989",
+};
+
+function paletteVariables(c: Record<keyof typeof brand.colors, string> & { input?: string }) {
+  return `--background:${c.background};
 --foreground:${c.foreground};
 --card:${c.surface};
 --card-foreground:${c.foreground};
@@ -82,7 +105,7 @@ export function brandCssVariables(): string {
 --destructive:${c.destructive};
 --success:${c.success};
 --border:${c.border};
---input:${c.border};
+--input:${c.input ?? c.border};
 --ring:${c.primary};
 --cream:${c.cream};
 --ink:${c.ink};
@@ -91,6 +114,10 @@ export function brandCssVariables(): string {
 --sun-foreground:${c.sunForeground};
 --gold:${c.gold};
 --gold-soft:${c.goldSoft};
---gold-foreground:${c.goldForeground};
-}`;
+--gold-foreground:${c.goldForeground};`;
+}
+
+export function brandCssVariables(): string {
+  return `:root,.light-preview{--brand-blue:${brand.colors.primary};${paletteVariables(brand.colors)}}
+:root.dark{${paletteVariables(darkColors)}}`;
 }

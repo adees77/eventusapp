@@ -191,7 +191,7 @@ export function StoryStage<T extends number>({
                 {!mobile && <Rings scene={scene} />}
                 <motion.div className="absolute inset-0" style={sway ? { rotate: swayZ, y: swayY } : undefined}>
                   <div className="absolute inset-0 rounded-[46px] bg-black p-[11px] shadow-[0_18px_36px_-18px_rgba(5,4,30,0.45)] lg:shadow-[0_60px_100px_-30px_rgba(5,4,30,0.65)]">
-                    <div className="relative h-full overflow-hidden rounded-[36px] bg-white text-foreground">
+                    <div className="light-preview relative h-full overflow-hidden rounded-[36px] bg-white text-foreground">
                       <span className="absolute top-3 left-1/2 z-10 h-[22px] w-[84px] -translate-x-1/2 rounded-full bg-black" aria-hidden />
                       <AnimatePresence initial={false}>
                         <motion.div

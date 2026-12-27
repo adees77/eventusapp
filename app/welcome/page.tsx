@@ -5,6 +5,7 @@ import { Eye } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Logo } from "@/components/brand/logo";
 import { LanguagePicker } from "@/components/auth/language-picker";
 import { EmailSignIn } from "@/components/auth/email-sign-in";
@@ -58,9 +59,12 @@ function Welcome() {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="flex flex-col px-4 pt-6 pb-8 sm:px-8 lg:px-16 lg:pt-10">
-        <Link href={asVendor ? routes.forVendors : routes.home} aria-label={t("landing.backToLanding")} className="self-start">
-          <Logo />
-        </Link>
+        <div className="flex items-center justify-between gap-3">
+          <Link href={asVendor ? routes.forVendors : routes.home} aria-label={t("landing.backToLanding")} className="self-start">
+            <Logo />
+          </Link>
+          <ThemeToggle />
+        </div>
 
         <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-8 sm:py-12">
           <div className="mb-7">
@@ -169,8 +173,8 @@ function Welcome() {
             {t("landing.titleA")} <span className="text-white/55">{t("landing.titleB")}</span>
           </p>
           <div className="relative flex max-w-md flex-col gap-3">
-            <p className="ml-auto max-w-[85%] rounded-3xl rounded-br-lg bg-primary px-4 py-3 text-sm leading-relaxed">{t("landing.chatUser")}</p>
-            <p className="max-w-[90%] rounded-3xl rounded-bl-lg bg-white px-4 py-3 text-sm leading-relaxed text-foreground">{t("landing.chatBot2")}</p>
+            <p className="ml-auto max-w-[85%] rounded-3xl rounded-br-lg bg-primary px-4 py-3 text-sm leading-relaxed text-primary-foreground">{t("landing.chatUser")}</p>
+            <p className="max-w-[90%] rounded-3xl rounded-bl-lg bg-card px-4 py-3 text-sm leading-relaxed text-card-foreground">{t("landing.chatBot2")}</p>
           </div>
         </div>
       </div>

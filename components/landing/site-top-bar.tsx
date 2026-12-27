@@ -10,6 +10,7 @@ import { BriefcaseBusiness, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { InstallGuideDialog } from "@/components/cabinet/install-guide-dialog";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Logo } from "@/components/brand/logo";
 import { LinkButton } from "@/components/ui/link-button";
 import { useAuth } from "@/lib/auth/store";
@@ -68,7 +69,7 @@ export function SiteTopBar({
           aria-label={t("landing.navLabel")}
           className={cn(
             "absolute top-full left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full p-1 text-sm lg:backdrop-blur-md md:-mt-1 md:text-[15px]",
-            dark ? "bg-ink/75" : "bg-white/75",
+            dark ? "bg-ink/75" : "bg-card/75",
           )}
         >
           {audiences.map(({ href, label, icon: Icon, active }) => (
@@ -99,6 +100,7 @@ export function SiteTopBar({
             </button>
           ))}
         </div>
+        <ThemeToggle onInk={dark} />
         <InstallGuideDialog dark={dark} compact />
         {!signedIn && (
           <Link href={routes.welcome} className="hidden h-9 items-center px-3 text-sm opacity-75 transition-opacity hover:opacity-100 md:flex">

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { InstallGuideDialog } from "@/components/cabinet/install-guide-dialog";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Logo } from "@/components/brand/logo";
 import { useI18n } from "@/lib/i18n";
 import { useUnreadCount } from "@/lib/data/views/messaging";
@@ -55,9 +56,10 @@ export function Header() {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-3 xl:gap-4">
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-3 xl:gap-4">
           {items.some((i) => i.create) && <CreateMenu variant="header" />}
           {role !== "admin" && <InstallGuideDialog />}
+          <ThemeToggle />
           <DemoBadge />
           <NotificationsBell />
         </div>

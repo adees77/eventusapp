@@ -84,7 +84,7 @@ function InstallLoop({ platform, embedded }: { platform: Platform; embedded: boo
         "relative isolate flex min-h-0 flex-1 flex-col overflow-hidden bg-ink",
         embedded && "rounded-[30px] border-[5px] border-ink shadow-soft",
       )}>
-        <div className={cn("relative min-h-0 flex-1 overflow-hidden bg-background", embedded && "h-[256px] flex-none")}>
+        <div className={cn("light-preview relative min-h-0 flex-1 overflow-hidden bg-background text-foreground", embedded && "h-[256px] flex-none")}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={step.frame} className="absolute inset-0"
               initial={{ opacity: 0, y: reduce ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}

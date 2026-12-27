@@ -71,7 +71,7 @@ export function PaymentReturn({ paymentId, failedHint, onRetry }: { paymentId: s
 
   return (
     <div className="flex animate-rise flex-col items-center py-16 text-center" aria-live="polite">
-      <span className={view === "paid" ? "flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground" : "flex size-14 items-center justify-center rounded-full bg-cream text-ink"}>
+      <span className={view === "paid" ? "flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground" : "flex size-14 items-center justify-center rounded-full bg-cream text-foreground"}>
         {icon}
       </span>
       <h1 className="mt-6 font-heading text-[32px] leading-tight font-normal tracking-[-0.025em] md:text-4xl">

@@ -1,4 +1,8 @@
 {
+  "appearance": {
+    "dark": "Qorong‘i mavzuni yoqish",
+    "light": "Yorug‘ mavzuni yoqish"
+  },
   "install": {
     "shortTitle": "O‘rnatish",
     "iosShareLabel": "Ulashish",

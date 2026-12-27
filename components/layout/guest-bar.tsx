@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { InstallGuideDialog } from "@/components/cabinet/install-guide-dialog";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Logo } from "@/components/brand/logo";
 import { LinkButton } from "@/components/ui/link-button";
 import { brand } from "@/config/brand";
@@ -34,11 +35,12 @@ export function GuestBar() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
+          <ThemeToggle />
           <InstallGuideDialog compact />
           <Link href={routes.welcome} className="hidden h-9 items-center whitespace-nowrap px-3 text-sm text-text-secondary transition-colors hover:text-foreground sm:flex">
             {t("landing.signIn")}
           </Link>
-          <LinkButton href={routes.welcome} variant="sun" aria-label={t("demo.signUp")} className="h-9 whitespace-nowrap px-3 text-xs sm:px-4 sm:text-sm">
+          <LinkButton href={routes.welcome} variant="sun" aria-label={t("demo.signUp")} className="h-9 whitespace-nowrap px-2.5 text-xs sm:px-4 sm:text-sm">
             {t("demo.signUp")}
           </LinkButton>
         </div>

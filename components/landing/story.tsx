@@ -20,10 +20,10 @@ const SCENES: SceneDef<ClientN>[] = [
   { n: 2, bg: "bg-cream", dark: false, side: -1, pose: { ry: 18, rz: -6, rx: 4 } },
   { n: 3, bg: "bg-ink", dark: true, side: 1, pose: { ry: -10, rz: -3, rx: 2, y: -10 } },
   { n: 4, bg: "bg-cream", dark: false, side: -1, pose: { ry: 14, rz: 3, rx: 8 } },
-  { n: 5, bg: "bg-primary", dark: true, side: 1, pose: { ry: -20, rz: -4, s: 1.03 } },
+  { n: 5, bg: "bg-brand-blue", dark: true, side: 1, pose: { ry: -20, rz: -4, s: 1.03 } },
   { n: 6, bg: "bg-ink", dark: true, side: -1, pose: { ry: 10, rz: 5, rx: 3 } },
   { n: 7, bg: "bg-cream", dark: false, side: 1, pose: { ry: -12, rz: 2, rx: 10, y: 10 } },
-  { n: 8, bg: "bg-primary", dark: true, side: -1, pose: { ry: 16, rz: -3 } },
+  { n: 8, bg: "bg-brand-blue", dark: true, side: -1, pose: { ry: 16, rz: -3 } },
   { n: 9, bg: "bg-ink", dark: true, side: 1, pose: { ry: -5, rz: 0 } },
 ];
 

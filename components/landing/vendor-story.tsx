@@ -20,9 +20,9 @@ import { VendorFloats, VendorHud, VendorScreen, type VendorN } from "./vendor-st
 const SCENES: SceneDef<VendorN>[] = [
   { n: 1, bg: "bg-ink", dark: true, side: 1, pose: { ry: -14, rz: 3, rx: 5 } },
   { n: 2, bg: "bg-cream", dark: false, side: -1, pose: { ry: 16, rz: -4, rx: 6 } },
-  { n: 3, bg: "bg-primary", dark: true, side: 1, pose: { ry: -18, rz: -3, s: 1.03 } },
+  { n: 3, bg: "bg-brand-blue", dark: true, side: 1, pose: { ry: -18, rz: -3, s: 1.03 } },
   { n: 4, bg: "bg-cream", dark: false, side: -1, pose: { ry: 12, rz: 4, rx: 6 } },
-  { n: 5, bg: "bg-primary", dark: true, side: 1, pose: { ry: -12, rz: -3, rx: 8 } },
+  { n: 5, bg: "bg-brand-blue", dark: true, side: 1, pose: { ry: -12, rz: -3, rx: 8 } },
   { n: 6, bg: "bg-ink", dark: true, side: -1, pose: { ry: 6, rz: -2 } },
   { n: 7, bg: "bg-cream", dark: false, side: 1, pose: { ry: -8, rz: 2, rx: 4 } },
 ];

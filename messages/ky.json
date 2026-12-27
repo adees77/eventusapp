@@ -1,4 +1,8 @@
 {
+  "appearance": {
+    "dark": "Караңгы теманы күйгүзүү",
+    "light": "Жарык теманы күйгүзүү"
+  },
   "install": {
     "shortTitle": "Орнотуу",
     "iosShareLabel": "Бөлүшүү",
