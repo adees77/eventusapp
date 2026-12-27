@@ -41,14 +41,15 @@ export function Header() {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={on(item.href) ? "page" : undefined}
               className={cn(
-                "flex h-9 items-center whitespace-nowrap rounded-full px-4 text-sm text-text-secondary transition-colors hover:bg-foreground/[0.05] hover:text-foreground",
-                on(item.href) && "bg-ink text-white hover:bg-ink hover:text-white",
+                "tab-highlight flex h-9 items-center whitespace-nowrap rounded-full px-4 text-sm text-text-secondary transition-colors hover:bg-foreground/[0.05] hover:text-foreground",
+                on(item.href) && "bg-foreground/[0.07] text-foreground",
               )}
             >
               {t(item.label)}
               {item.href === routes.inbox && unread > 0 && (
-                <span className={cn("ml-2 text-xs tabular-nums", on(item.href) ? "text-sun" : "text-primary")}>
+                <span className="ml-2 text-xs text-current tabular-nums">
                   {unread}
                 </span>
               )}

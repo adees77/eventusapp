@@ -28,7 +28,7 @@ export function GuestBar() {
               key={href}
               href={href}
               aria-current={isActive(pathname, href) ? "page" : undefined}
-              className={cn("whitespace-nowrap rounded-full px-2.5 py-2 xl:px-4 transition-colors", isActive(pathname, href) ? "bg-ink text-white" : "text-text-secondary hover:text-foreground")}
+              className={cn("tab-highlight whitespace-nowrap rounded-full px-2.5 py-2 xl:px-4 transition-colors", isActive(pathname, href) ? "bg-foreground/[0.07] text-foreground" : "text-text-secondary hover:text-foreground")}
             >
               {t(label)}
             </Link>

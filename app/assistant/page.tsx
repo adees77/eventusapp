@@ -192,9 +192,7 @@ function Assistant() {
                 busy={busy}
                 placeholder={t("chat.placeholderShort")}
               />
-              <p className="mt-2 text-center text-xs text-muted-foreground">
-                {mode === "mock" ? t("chat.mockNotice") : t("chat.disclaimer")}
-              </p>
+              {mode === "mock" && <p className="mt-2 text-center text-xs text-muted-foreground">{t("chat.mockNotice")}</p>}
             </div>
           </>
         )}

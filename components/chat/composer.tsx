@@ -112,8 +112,8 @@ export function Composer({
     <div
       className={cn(
         // phone: one slim row (mic · text · send); desktop: a box with controls under the text
-        "flex items-end gap-1 rounded-[26px] border bg-card p-1.5 shadow-soft transition-colors md:block md:rounded-2xl md:p-2 md:shadow-lift",
-        listening ? "border-primary/50" : "border-border focus-within:border-primary/40",
+        "flex items-end gap-1 glass-panel rounded-[26px] p-1.5 transition-colors md:block md:rounded-2xl md:p-2",
+        listening ? "border-primary/50" : "focus-within:border-primary/40",
       )}
     >
       {micButton("md:hidden")}
