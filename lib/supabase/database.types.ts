@@ -1667,6 +1667,20 @@ export type Database = {
       }
       cancel_deal: { Args: { p_booking: string }; Returns: undefined }
       set_cabinet_role: { Args: { p_role: Database["public"]["Enums"]["user_role"] }; Returns: undefined }
+      assistant_publish_turn: {
+        Args: {
+          p_secret: string
+          p_conversation: string
+          p_client_message: string
+          p_text: string
+          p_offer_ids: string[]
+          p_questions: string[]
+          p_locale: string
+          p_confirmed_text: string
+          p_unconfirmed_text: string
+        }
+        Returns: string
+      }
       complete_client_onboarding: { Args: { p: Json }; Returns: string }
       confirm_booking_payment: {
         Args: { p_booking: string; p_payment_ref: string }

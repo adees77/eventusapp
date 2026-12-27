@@ -15,7 +15,7 @@ declare
   ad uuid := gen_random_uuid();  -- admin
   res jsonb; vid uuid; oid uuid; pid uuid; b1 uuid; b2 uuid; conv uuid; st text; n int; ok boolean; pay uuid; pay2 uuid;
   panel_secret text := repeat('smoke', 8);
-  unpaid_conv uuid;
+  unpaid_conv uuid; handoff_message uuid; handoff_reply uuid;
   d1 date := current_date + 30;
   d2 date := current_date + 31;
 begin
@@ -219,13 +219,23 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', c3, 'role', 'authenticated')::text,true);
   perform set_config('role','authenticated',true);
   unpaid_conv := public.ensure_conversation(vid,null);
-  insert into public.messages(conversation_id,sender_id,text) values (unpaid_conv,c3,'Есть детские кресла?');
+  insert into public.messages(conversation_id,sender_id,text,created_at) values (unpaid_conv,c3,'Есть детские кресла?',clock_timestamp()) returning id into handoff_message;
   perform set_config('role','none',true);
   assert admin_panel.safe_assistant_answer('2027-10-10 доступны два кресла'), 'FAIL: an event date mistaken for contact details';
   assert not admin_panel.safe_assistant_answer('Звоните +996 555 123 456'), 'FAIL: contact details passed the filter';
-  assert public.assistant_note_question(panel_secret,unpaid_conv,'Есть детские кресла?','ru'), 'FAIL: handoff not recorded';
+  assert public.assistant_publish_turn(repeat('x',40),unpaid_conv,handoff_message,'Уточню', '{}',
+    array['Есть детские кресла?'],'ru','Передал вопрос','Не удалось передать') is null, 'FAIL: unauthenticated handoff';
+  handoff_reply := public.assistant_publish_turn(panel_secret,unpaid_conv,handoff_message,'Уточню', '{}',
+    array['Есть детские кресла?'],'ru','Передал вопрос','Не удалось передать');
+  assert (select text from public.messages where id=handoff_reply) = 'Передал вопрос', 'FAIL: confirmed handoff not posted';
+  assert public.assistant_publish_turn(panel_secret,unpaid_conv,handoff_message,'Уточню', '{}',
+    array['Есть детские кресла?'],'ru','Передал вопрос','Не удалось передать') is null, 'FAIL: stale turn posted again';
   assert not public.assistant_note_question(panel_secret,unpaid_conv,'Есть детские кресла?','ru'), 'FAIL: handoff sent twice';
   assert exists (select 1 from public.notifications where user_id=vo and href='/vendor/assistant'), 'FAIL: handoff did not notify vendor';
+  insert into public.messages(conversation_id,sender_id,text,created_at) values (unpaid_conv,c3,'Вопрос про контакт',clock_timestamp()) returning id into handoff_message;
+  handoff_reply := public.assistant_publish_turn(panel_secret,unpaid_conv,handoff_message,'Уточню', '{}',
+    array['Звоните +996 555 123 456'],'ru','Передал вопрос','Не удалось передать');
+  assert (select text from public.messages where id=handoff_reply) = 'Не удалось передать', 'FAIL: unqueued handoff was confirmed';
   perform set_config('request.jwt.claims', json_build_object('sub', vo, 'role', 'authenticated')::text,true);
   perform set_config('role','authenticated',true);
   begin

@@ -2,6 +2,7 @@ import { allow, tooMany } from "@/lib/server/rate-limit";
 import { vendorReply } from "@/lib/ai/vendor-agent";
 import { mockVendorReply } from "@/lib/ai/vendor-mock";
 import { vendorChatRequestSchema, type VendorChatReply } from "@/lib/ai/vendor-protocol";
+import { prepareVendorHandoff } from "@/lib/ai/vendor-handoff";
 import { readLiveVendorRequest } from "@/lib/ai/vendor-chat-context";
 import { bearer, userClient } from "@/lib/supabase/server";
 import type { Locale } from "@/lib/data/types";
@@ -64,18 +65,22 @@ async function serverReply(req: Request, conversationId: string, locale: Locale)
   const reply = await vendorReply(input);
   if (!reply.text) return Response.json({ posted: false });
 
-  // A new customer message or the vendor taking over makes this generated turn stale.
-  const current = await adminRpc<AssistantContext | null>("assistant_context", { p_conversation: conversationId });
-  if (!current.ok || !current.data || !current.data.ai_assistant || current.data.client_blocked ||
-      current.data.last_owner_message_at !== c.last_owner_message_at || JSON.stringify(current.data.history) !== JSON.stringify(c.history)) {
-    return Response.json({ posted: false });
+  const handoff = prepareVendorHandoff(reply, history.filter(({ from }) => from === "client").map(({ text }) => text), input.locale);
+  const posted = await adminRpc<string | null>("assistant_publish_turn", {
+    p_conversation: conversationId,
+    p_client_message: latest.id,
+    p_text: handoff.text,
+    p_offer_ids: reply.offerIds,
+    p_questions: handoff.questions,
+    p_locale: input.locale,
+    p_confirmed_text: handoff.confirmedText,
+    p_unconfirmed_text: handoff.unconfirmedText,
+  });
+  if (!posted.ok) {
+    console.warn("[vendor-chat] could not publish turn", posted.status);
+    return Response.json({ error: "Unavailable" }, { status: posted.status });
   }
-  const posted = await adminRpc<string | null>("assistant_post_reply", { p_conversation: conversationId, p_text: reply.text, p_offer_ids: reply.offerIds });
-  if (posted.ok && posted.data) {
-    for (const q of reply.questions ?? []) await adminRpc("assistant_note_question", { p_conversation: conversationId, p_question: q, p_locale: input.locale });
-  }
-
-  return Response.json({ posted: posted.ok && !!posted.data, mode: reply.mode });
+  return Response.json({ posted: !!posted.data, mode: reply.mode });
 }
 
 const liveSchema = z.object({ conversationId: z.string().regex(UUID), locale: z.enum(["ru", "en", "ky", "uz"]) });
