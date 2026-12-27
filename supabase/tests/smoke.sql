@@ -225,6 +225,12 @@ begin
   assert not admin_panel.safe_assistant_answer('Звоните +996 555 123 456'), 'FAIL: contact details passed the filter';
   assert public.assistant_publish_turn(repeat('x',40),unpaid_conv,handoff_message,'Уточню', '{}',
     array['Есть детские кресла?'],'ru','Передал вопрос','Не удалось передать') is null, 'FAIL: unauthenticated handoff';
+  assert public.eventus_push_preference(panel_secret,vo,'enable','https://fcm.googleapis.com/fcm/send/smoke-vendor',
+    'vendor-test-key','vendor-test-auth','ky'), 'FAIL: vendor push opt-in';
+  assert public.eventus_push_preference(panel_secret,c3,'enable','https://fcm.googleapis.com/fcm/send/smoke-client',
+    'client-test-key','client-test-auth','ru'), 'FAIL: client push opt-in';
+  assert not public.eventus_push_preference(panel_secret,c3,'enable','https://fcm.googleapis.com/fcm/send/smoke-vendor',
+    'different-key','different-auth','ru'), 'FAIL: push endpoint reassigned without its keys';
   handoff_reply := public.assistant_publish_turn(panel_secret,unpaid_conv,handoff_message,'Уточню', '{}',
     array['Есть детские кресла?'],'ru','Передал вопрос','Не удалось передать');
   assert (select text from public.messages where id=handoff_reply) = 'Передал вопрос', 'FAIL: confirmed handoff not posted';
@@ -232,6 +238,8 @@ begin
     array['Есть детские кресла?'],'ru','Передал вопрос','Не удалось передать') is null, 'FAIL: stale turn posted again';
   assert not public.assistant_note_question(panel_secret,unpaid_conv,'Есть детские кресла?','ru'), 'FAIL: handoff sent twice';
   assert exists (select 1 from public.notifications where user_id=vo and href='/vendor/assistant'), 'FAIL: handoff did not notify vendor';
+  assert exists (select 1 from admin_panel.push_deliveries where user_id=vo and kind='question' and href='/vendor/assistant'),
+    'FAIL: handoff did not queue vendor push';
   insert into public.messages(conversation_id,sender_id,text,created_at) values (unpaid_conv,c3,'Вопрос про контакт',clock_timestamp()) returning id into handoff_message;
   handoff_reply := public.assistant_publish_turn(panel_secret,unpaid_conv,handoff_message,'Уточню', '{}',
     array['Звоните +996 555 123 456'],'ru','Передал вопрос','Не удалось передать');
@@ -252,6 +260,8 @@ begin
   perform set_config('role','none',true);
   assert (select count(*) from public.messages where conversation_id=unpaid_conv and ai
     and text='Уточнили у команды: Да, два детских кресла входят в цену.') = 1, 'FAIL: handoff answer missing or repeated';
+  assert (select count(*) from admin_panel.push_deliveries where user_id=c3 and kind='answer' and href='/messages/' || unpaid_conv) = 1,
+    'FAIL: client push missing or repeated';
   assert not (public.admin_vendor_chat_gate(panel_secret,false)->>'enabled')::boolean, 'FAIL: gate did not turn off';
 
   -- ── both confirm → release minus 5% fee; payout once ──

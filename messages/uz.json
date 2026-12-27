@@ -4,6 +4,22 @@
     "light": "Yorug‘ mavzuni yoqish"
   },
   "install": {
+    "pushTitle": "Bildirishnomalar",
+    "pushAbout": "Assistentga yordam kerak bo‘lsa yoki ijrochi javob bersa, Eventus sizga xabar beradi.",
+    "pushEnable": "Bildirishnomalarni yoqish",
+    "pushAllow": "Ruxsat berish",
+    "pushRequest": "Eventus bildirishnoma yuborishiga ruxsat berasizmi?",
+    "pushDisable": "Bildirishnomalarni o‘chirish",
+    "pushActive": "Bu qurilmada bildirishnomalar yoqilgan.",
+    "pushSignIn": "Bildirishnomalarni yoqish uchun kiring",
+    "pushLoading": "Bildirishnomalar tayyorlanmoqda…",
+    "pushRetry": "Qayta urinish",
+    "pushError": {
+      "install": "Eventus’ni bosh ekrandagi belgidan oching va shu tugmaga qayting.",
+      "unavailable": "Bu qurilmada bildirishnomalar mavjud emas.",
+      "denied": "Bildirishnomalar bloklangan. Qurilma yoki brauzer sozlamalaridan ruxsat bering.",
+      "failed": "Bildirishnomalarni sozlab bo‘lmadi. Qayta urinib ko‘ring."
+    },
     "shortTitle": "O‘rnatish",
     "iosShareLabel": "Ulashish",
     "iosWebAppLabel": "Veb-ilova sifatida ochish",

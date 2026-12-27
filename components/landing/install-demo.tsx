@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, ChevronLeft, ChevronRight, Copy, Download, Ellipsis, EllipsisVertical, History, Pause, Play, Plus, Share, Smartphone, SquarePlus, ToggleRight } from "lucide-react";
+import { Bell, BookOpen, ChevronLeft, ChevronRight, Copy, Download, Ellipsis, EllipsisVertical, History, Pause, Play, Plus, Share, Smartphone, SquarePlus, ToggleRight } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { create } from "zustand";
@@ -14,7 +14,7 @@ import { requestInstall, useInstallPrompt } from "./install-prompt";
 import { EASE, Float, useReduce, type Side } from "./story-kit";
 
 type Platform = "ios" | "android";
-type Frame = "browser" | "ios-menu" | "share" | "ios-confirm" | "android-menu" | "android-choice" | "android-confirm" | "home";
+type Frame = "browser" | "ios-menu" | "share" | "ios-confirm" | "android-menu" | "android-choice" | "android-confirm" | "home" | "push-setup" | "push-permission";
 type InstallStep = { label: MessageKey; icon: typeof Smartphone; frame: Frame };
 
 const usePlatform = create<{ platform: Platform | null }>(() => ({ platform: null }));
@@ -26,6 +26,8 @@ const STEPS = {
     { label: "install.iosWebApp", icon: ToggleRight, frame: "ios-confirm" },
     { label: "install.iosAdd", icon: Download, frame: "ios-confirm" },
     { label: "install.open", icon: Smartphone, frame: "home" },
+    { label: "install.pushEnable", icon: Bell, frame: "push-setup" },
+    { label: "install.pushAllow", icon: Bell, frame: "push-permission" },
   ],
   android: [
     { label: "install.androidMenu", icon: EllipsisVertical, frame: "browser" },
@@ -33,6 +35,8 @@ const STEPS = {
     { label: "install.androidChoose", icon: Download, frame: "android-choice" },
     { label: "install.androidInstall", icon: Download, frame: "android-confirm" },
     { label: "install.open", icon: Smartphone, frame: "home" },
+    { label: "install.pushEnable", icon: Bell, frame: "push-setup" },
+    { label: "install.pushAllow", icon: Bell, frame: "push-permission" },
   ],
 } as const satisfies Record<Platform, readonly InstallStep[]>;
 
@@ -151,6 +155,32 @@ function SiteIdentity() {
 
 function PhonePreview({ platform, step, reduce }: { platform: Platform; step: InstallStep; reduce: boolean }) {
   const { t } = useI18n();
+  if (step.frame === "push-setup" || step.frame === "push-permission") {
+    return (
+      <div className="relative flex h-full flex-col justify-center bg-background px-3">
+        <div className="rounded-2xl bg-card p-3 shadow-soft">
+          <SiteIdentity />
+          <p className="mt-3 text-xs font-medium">{t("install.pushTitle")}</p>
+          <p className="mt-1 text-[10px] leading-relaxed text-text-secondary">{t("install.pushAbout")}</p>
+          {step.frame === "push-setup" && (
+            <TapTarget reduce={reduce} className="mt-3 text-[10px]">
+              <Bell className="size-3 shrink-0" />{t("install.pushEnable")}
+            </TapTarget>
+          )}
+        </div>
+        {step.frame === "push-permission" && (
+          <div className="absolute inset-0 grid place-items-center bg-ink/30 p-3">
+            <div className="w-full rounded-2xl bg-card p-3 text-center shadow-lift">
+              <Bell className="mx-auto mb-2 size-5 text-primary" />
+              <p className="text-xs font-semibold">{t("install.pushRequest")}</p>
+              <TapTarget reduce={reduce} className="mt-3 text-[11px]">{t("install.pushAllow")}</TapTarget>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   if (step.frame === "home") {
     return (
       <div className="surface-ink flex h-full flex-col items-center justify-center px-5">

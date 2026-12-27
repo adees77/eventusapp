@@ -3,6 +3,7 @@
 import { Smartphone } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { NotificationSetup } from "@/components/landing/notification-setup";
 import { InstallControls, InstallScreen } from "@/components/landing/install-demo";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -41,6 +42,7 @@ export function InstallGuideDialog({ dark = false, compact = false }: { dark?: b
           <div className="flex">{open && <InstallScreen embedded />}</div>
           <div className="flex flex-col gap-3">
             <InstallControls />
+            {open && <NotificationSetup />}
             <Link href={routes.install} className="w-fit text-sm font-medium text-primary hover:underline">
               {t("install.showSteps")}
             </Link>
