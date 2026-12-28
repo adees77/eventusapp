@@ -3,7 +3,7 @@
 import { ArrowLeft, ArrowUp, ImagePlus, Plus, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { BroadcastAudience } from "@/components/admin/broadcast-audience";
 import { PageHeader } from "@/components/panel";
@@ -15,10 +15,13 @@ import { useT } from "@/lib/i18n";
 import { readPhoto } from "@/lib/photos";
 import { routes } from "@/lib/routes";
 
+const FIELD_ROW = "flex min-h-12 items-center rounded-2xl border border-border";
+
 export default function NewBroadcastPage() {
   const t = useT();
   const router = useRouter();
   const file = useRef<HTMLInputElement>(null);
+  const message = useRef<HTMLTextAreaElement>(null);
   const requestId = useRef<string | null>(null);
   const [people, setPeople] = useState<string[]>([]);
   const [text, setText] = useState("");
@@ -29,6 +32,13 @@ export default function NewBroadcastPage() {
   const [sending, setSending] = useState(false);
   const [adding, setAdding] = useState(false);
   const ready = !!text.trim() && people.length > 0 && !adding;
+
+  useEffect(() => {
+    const field = message.current;
+    if (!field) return;
+    field.style.height = "auto";
+    field.style.height = `${Math.min(field.scrollHeight, 144)}px`;
+  }, [text]);
 
   async function addPhotos(files: FileList | null) {
     if (!files?.length || adding) return;
@@ -73,7 +83,7 @@ export default function NewBroadcastPage() {
         <ArrowLeft className="size-4" />{t("acab.messages")}
       </Link>
       <PageHeader title={t("broadcast.new")} />
-      <div className="flex min-h-12 items-center gap-3 rounded-2xl border border-border px-3">
+      <div className={`${FIELD_ROW} gap-3 px-3`}>
         <Users className="size-4 shrink-0 text-primary" />
         <button type="button" onClick={() => setAudience(true)} className="flex-1 py-2.5 text-left text-sm font-medium hover:text-primary">
           {people.length ? t("broadcast.selected", { n: people.length }) : t("broadcast.choose")}
@@ -105,9 +115,9 @@ export default function NewBroadcastPage() {
         e.target.value = "";
       }} />
       <form onSubmit={(e) => { e.preventDefault(); if (ready) setConfirm(true); }}
-        className="glass-panel flex items-end gap-2 rounded-3xl p-2">
+        className={`${FIELD_ROW} gap-1 px-1 focus-within:border-primary/50`}>
         <Popover open={menu} onOpenChange={setMenu}>
-          <PopoverTrigger render={<Button type="button" size="icon" variant="ghost" className="size-10 shrink-0" aria-label={t("broadcast.actions")} />}>
+          <PopoverTrigger render={<Button type="button" size="icon" variant="ghost" className="size-10 shrink-0 text-primary" aria-label={t("broadcast.actions")} />}>
             <Plus className="size-5" />
           </PopoverTrigger>
           <PopoverContent align="start" side="top" className="grid w-64 gap-1 p-2">
@@ -126,9 +136,9 @@ export default function NewBroadcastPage() {
             }}>{t("broadcast.reinstallTemplate")}</Button>
           </PopoverContent>
         </Popover>
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={4000}
+        <textarea ref={message} value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={4000}
           aria-label={t("broadcast.write")} placeholder={t("broadcast.write")}
-          className="min-h-11 min-w-0 flex-1 resize-y bg-transparent px-1 py-2 text-[16px] outline-none placeholder:text-muted-foreground" />
+          className="block min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-base leading-6 outline-none placeholder:text-sm placeholder:text-muted-foreground" />
         <Button type="submit" size="icon" disabled={!ready} className="size-10 shrink-0" aria-label={t("chat.send")}><ArrowUp /></Button>
       </form>
 
