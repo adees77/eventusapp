@@ -107,6 +107,9 @@ export const routes = {
   adminUsers: "/admin/users",
   /** support chats with clients and vendors */
   adminMessages: "/admin/messages",
+  adminBroadcasts: "/admin/messages/broadcasts",
+  adminBroadcastNew: "/admin/messages/broadcasts/new",
+  adminBroadcast: (id: string) => `/admin/messages/broadcasts/${encodeURIComponent(id)}`,
   adminSupportThread: (userId: string) => `/admin/messages/${encodeURIComponent(userId)}`,
   /** a client↔vendor chat as the panel reads it (disputes, bookings) */
   adminChat: (conversationId: string) => `/admin/messages/chat/${encodeURIComponent(conversationId)}`,

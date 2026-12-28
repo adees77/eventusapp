@@ -3,6 +3,7 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { use, useEffect } from "react";
+import { BroadcastPhotos } from "@/components/support/broadcast-photos";
 import { ThreadView } from "@/components/support/thread-view";
 import { Monogram } from "@/components/vendor/badges";
 import { markSupportRead, replySupport } from "@/lib/data/actions";
@@ -39,7 +40,12 @@ export default function AdminSupportThread({ params }: { params: Promise<{ userI
         </div>
       </div>
       <ThreadView
-        items={thread.map((m) => ({ id: m.id, text: m.text, createdAt: m.createdAt, mine: m.fromSupport }))}
+        items={thread.map((m) => ({
+          id: m.id, text: m.text, createdAt: m.createdAt, mine: m.fromSupport,
+          author: m.broadcastId ? t("broadcast.title") : undefined,
+          replyLabel: m.replyTo ? t("broadcast.replyTo") : undefined,
+          photos: m.broadcastId && m.photoCount ? <BroadcastPhotos key={m.broadcastId} admin id={m.broadcastId} /> : undefined,
+        }))}
         pending={pending}
         placeholder={t("acab.replyPlaceholder")}
         onSend={(text) => run(() => replySupport(userId, text))}

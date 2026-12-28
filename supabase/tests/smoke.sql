@@ -16,6 +16,8 @@ declare
   res jsonb; vid uuid; oid uuid; pid uuid; b1 uuid; b2 uuid; conv uuid; st text; n int; ok boolean; pay uuid; pay2 uuid;
   panel_secret text := repeat('smoke', 8);
   unpaid_conv uuid; handoff_message uuid; handoff_reply uuid;
+  broadcast uuid := gen_random_uuid();
+  letter uuid; second_letter uuid; report jsonb;
   d1 date := current_date + 30;
   d2 date := current_date + 31;
 begin
@@ -213,6 +215,47 @@ begin
   assert exists (select 1 from public.notifications where user_id=vo and href='/vendor/assistant?release=smoke-release'), 'FAIL: release to vendor assistant';
   assert not exists (select 1 from public.notifications where user_id=c2 and href like '%release=smoke-release'), 'FAIL: release reached inactive client';
 
+  -- Admin chat broadcasts use the selected recipients, and replies refer to one exact copy.
+  update public.profiles set last_active_at=now() - interval '45 days' where id=beginner;
+  assert public.admin_support_broadcast_audience(repeat('x',40),'all','all',30,null,null) is null;
+  res := public.admin_support_broadcast_audience(panel_secret,'vendor','inactive',30,0,0);
+  assert exists(select 1 from jsonb_array_elements(res) x where x->>'id'=beginner::text), 'FAIL: inactive vendor with no posts omitted';
+  assert not exists(select 1 from jsonb_array_elements(res) x where x->>'id'=vo::text), 'FAIL: active vendor matched inactive filter';
+  assert public.eventus_push_preference(panel_secret,c1,'enable','https://fcm.googleapis.com/fcm/send/smoke-broadcast',
+    'client-test-key','client-test-auth','ru');
+  assert public.admin_support_broadcast_send(panel_secret,broadcast,array[c1,c2,ad,c2],'Test broadcast',
+    array['data:image/jpeg;base64,/9j/2Q==']) = 2, 'FAIL: wrong broadcast recipients';
+  assert public.admin_support_broadcast_send(panel_secret,broadcast,array[c1,c2],'Retried broadcast','{}') = 2, 'FAIL: broadcast retry';
+  select id into strict letter from public.support_messages where user_id=c1 and broadcast_id=broadcast;
+  select id into strict second_letter from public.support_messages where user_id=c2 and broadcast_id=broadcast;
+  assert exists(select 1 from admin_panel.push_deliveries where user_id=c1 and kind='broadcast' and href='/support/chat?reply=' || letter),
+    'FAIL: opted-in recipient push missing';
+  assert not exists(select 1 from public.support_messages where user_id in (c3,ad) and broadcast_id=broadcast), 'FAIL: unselected recipient';
+  perform set_config('request.jwt.claims',json_build_object('sub',c1,'role','authenticated')::text,true);
+  perform set_config('role','authenticated',true);
+  assert jsonb_array_length(public.support_broadcast_photos(letter)) = 1, 'FAIL: own broadcast photo';
+  assert jsonb_array_length(public.support_broadcast_photos(second_letter)) = 0, 'FAIL: another recipient photo exposed';
+  begin
+    insert into public.support_messages(user_id,text,reply_to) values(c1,'Cross-thread reply',second_letter);
+    raise exception 'FAIL: reply to another recipient allowed' using errcode='T0001';
+  exception when insufficient_privilege then null; end;
+  insert into public.support_messages(user_id,text) values(c1,'Ordinary support message');
+  perform set_config('role','none',true);
+  report := public.admin_support_broadcast_detail(panel_secret,broadcast);
+  assert not exists(select 1 from jsonb_array_elements(report->'recipients') x where x->>'repliedAt' is not null),
+    'FAIL: unrelated support message counted';
+  perform set_config('role','authenticated',true);
+  insert into public.support_messages(user_id,text,reply_to) values(c1,'Broadcast reply',letter);
+  perform public.mark_support_read();
+  perform set_config('role','none',true);
+  report := public.admin_support_broadcast_detail(panel_secret,broadcast);
+  assert exists(select 1 from jsonb_array_elements(report->'recipients') x where x->>'id'=c1::text and x->>'repliedAt' is not null and x->>'readAt' is not null),
+    'FAIL: broadcast response not counted';
+  assert exists(select 1 from jsonb_array_elements(report->'recipients') x where x->>'id'=c2::text and x->>'repliedAt' is null),
+    'FAIL: pending recipient disappeared';
+  assert exists(select 1 from jsonb_array_elements(public.admin_support_broadcast_list(panel_secret)) x where x->>'id'=broadcast::text and x->>'sent'='2' and x->>'replied'='1'),
+    'FAIL: broadcast summary is inconsistent';
+
   -- ── prepayment gate and an unanswered question ──
   assert not (select vendor_chat_requires_payment from public.platform_settings), 'FAIL: gate on before payments ready';
   assert (public.admin_vendor_chat_gate(panel_secret,true)->>'enabled')::boolean, 'FAIL: admin could not turn on gate';
@@ -349,7 +392,7 @@ begin
     raise exception 'FAIL: wrote into another thread' using errcode = 'T0001';
   exception when insufficient_privilege then null; end;
   perform set_config('request.jwt.claims', json_build_object('sub', c2, 'role', 'authenticated')::text, true);
-  assert (select count(*) from public.support_messages) = 0, 'FAIL: reads another thread';
+  assert not exists (select 1 from public.support_messages where user_id <> c2), 'FAIL: reads another thread';
   perform set_config('role', 'anon', true);
   assert public.admin_panel_support(repeat('x', 40)) is null, 'FAIL: support thread without the panel secret';
   perform set_config('role', 'none', true);

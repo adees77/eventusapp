@@ -295,6 +295,9 @@ export interface SupportMessage {
   userId: string;
   /** written by the support team, not by the user */
   fromSupport: boolean;
+  broadcastId?: string;
+  replyTo?: string;
+  photoCount?: number;
   text: string;
   createdAt: string;
   /** when the other side read it */

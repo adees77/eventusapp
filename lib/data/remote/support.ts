@@ -24,6 +24,9 @@ export const supportFromRow = (r: Row): SupportMessage => ({
   fromSupport: r.from_support === true,
   text: String(r.text ?? ""),
   createdAt: String(r.created_at),
+  ...(typeof r.broadcast_id === "string" && { broadcastId: r.broadcast_id }),
+  ...(typeof r.reply_to === "string" && { replyTo: r.reply_to }),
+  ...(typeof r.photo_count === "number" && r.photo_count > 0 && { photoCount: r.photo_count }),
   ...(typeof r.read_at === "string" && r.read_at ? { readAt: r.read_at } : {}),
 });
 
@@ -42,16 +45,25 @@ const table = () => (supabase() as unknown as { from: (t: string) => ReturnType<
 
 export async function pullSupport(me: string): Promise<void> {
   if (!supportOnServer(me)) return;
-  const { data, error } = await table().select("*").eq("user_id", me).order("created_at").limit(500);
+  const { data, error } = await table().select("*").eq("user_id", me).order("created_at", { ascending: false }).limit(500);
   if (error) throw new Error(`support pull: ${error.message}`);
   put(((data ?? []) as Row[]).map(supportFromRow), [me]);
 }
 
-export async function sendSupportOnServer(me: string, text: string): Promise<void> {
-  const { data, error } = await table().insert({ user_id: me, text }).select().single();
+export async function sendSupportOnServer(me: string, text: string, replyTo?: string): Promise<void> {
+  const { data, error } = await table().insert({ user_id: me, text, ...(replyTo && { reply_to: replyTo }) }).select().single();
   if (error) throw new Error(`support send: ${error.message}`);
   const m = supportFromRow(data as Row);
   useDataStore.getState().update((d) => ({ ...d, supportMessages: [...(d.supportMessages ?? []).filter((x) => x.id !== m.id), m] }));
+}
+
+export async function readSupportPhotos(messageId: string) {
+  const db = supabase() as unknown as {
+    rpc: (name: string, args: { p_message: string }) => Promise<{ data: string[] | null; error: unknown }>;
+  };
+  const { data, error } = await db.rpc("support_broadcast_photos", { p_message: messageId });
+  if (error) throw error;
+  return data ?? [];
 }
 
 export async function markSupportReadOnServer(): Promise<void> {

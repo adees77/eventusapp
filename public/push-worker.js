@@ -1,6 +1,7 @@
 /* global self, clients */
 function notificationHref(href) {
   if (href === "/vendor/assistant" || /^\/messages\/[0-9a-f-]{36}$/i.test(href)) return href;
+  if (/^\/support\/chat\?reply=[0-9a-f-]{36}$/.test(href)) return href;
   return "/open";
 }
 

@@ -31,15 +31,15 @@ export async function getWebPushKeys(create = false): Promise<Keys | null> {
   return saved.ok ? saved.data : null;
 }
 
-const COPY: Record<Locale, Record<"question" | "answer", string>> = {
-  ru: { question: "ИИ нужна подсказка, чтобы ответить клиенту", answer: "Исполнитель уточнил ответ на ваш вопрос" },
-  ky: { question: "Кардарга жооп берүү үчүн ЖИге жардамыңыз керек", answer: "Аткаруучу сурооңузга жооп берди" },
-  uz: { question: "Mijozga javob berish uchun AI yordamingizga muhtoj", answer: "Ijrochi savolingizga javob berdi" },
-  en: { question: "Your assistant needs a detail to answer a client", answer: "The vendor answered your question" },
+const COPY: Record<Locale, Record<"question" | "answer" | "broadcast", string>> = {
+  ru: { broadcast: "Новое сообщение от Eventus", question: "ИИ нужна подсказка, чтобы ответить клиенту", answer: "Исполнитель уточнил ответ на ваш вопрос" },
+  ky: { broadcast: "Eventus’тан жаңы билдирүү", question: "Кардарга жооп берүү үчүн ЖИге жардамыңыз керек", answer: "Аткаруучу сурооңузга жооп берди" },
+  uz: { broadcast: "Eventus’dan yangi xabar", question: "Mijozga javob berish uchun AI yordamingizga muhtoj", answer: "Ijrochi savolingizga javob berdi" },
+  en: { broadcast: "New message from Eventus", question: "Your assistant needs a detail to answer a client", answer: "The vendor answered your question" },
 };
 
 type Delivery = {
-  kind: "question" | "answer";
+  kind: "question" | "answer" | "broadcast";
   href: string;
   userId: string;
   subscriptions: (webPush.PushSubscription & { locale: Locale })[];

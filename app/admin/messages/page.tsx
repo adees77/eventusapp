@@ -1,7 +1,9 @@
 "use client";
 
+import { Pencil } from "lucide-react";
 import Link from "next/link";
 import { Empty, PageHeader } from "@/components/panel";
+import { LinkButton } from "@/components/ui/link-button";
 import { Monogram } from "@/components/vendor/badges";
 import { useSupportInbox } from "@/lib/data/views/support";
 import { useI18n } from "@/lib/i18n";
@@ -15,8 +17,13 @@ export default function AdminMessages() {
   const waiting = threads.filter((x) => x.unread > 0).length;
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title={t("acab.messages")} subtitle={waiting ? t("acab.messagesWaiting", { n: waiting }) : t("acab.messagesHint")} />
+    <div className="flex flex-col gap-6 pb-16">
+      <PageHeader title={t("acab.messages")} subtitle={waiting ? t("acab.messagesWaiting", { n: waiting }) : t("acab.messagesHint")}
+        action={<LinkButton href={routes.adminBroadcasts} variant="outline" className="h-9 px-3">{t("broadcast.history")}</LinkButton>} />
+      <LinkButton href={routes.adminBroadcastNew} variant="sun" size="icon" aria-label={t("broadcast.new")} title={t("broadcast.new")}
+        className="bottom-above-tabbar fixed right-4 z-30 size-13 shadow-lift lg:right-8 lg:bottom-8">
+        <Pencil className="size-5" />
+      </LinkButton>
       {threads.length === 0 ? (
         <Empty>{t("acab.messagesEmpty")}</Empty>
       ) : (

@@ -18,6 +18,9 @@ export interface ThreadItem {
   /** an EVENTUS mark next to it (support's or the platform's own messages) */
   brand?: boolean;
   system?: boolean;
+  photos?: React.ReactNode;
+  replyLabel?: string;
+  onReply?: () => void;
 }
 
 /**
@@ -31,6 +34,7 @@ export function ThreadView({
   placeholder,
   empty,
   className,
+  aboveInput,
 }: {
   items: ThreadItem[];
   onSend?: (text: string) => Promise<void> | void;
@@ -38,6 +42,7 @@ export function ThreadView({
   placeholder?: string;
   empty?: React.ReactNode;
   className?: string;
+  aboveInput?: React.ReactNode;
 }) {
   const { t, date, locale } = useI18n();
   const time = new Intl.DateTimeFormat(INTL_LOCALE[locale], { hour: "2-digit", minute: "2-digit" });
@@ -88,7 +93,14 @@ export function ThreadView({
                     )}
                   >
                     {m.author && <div className={cn("mb-0.5 text-xs", m.mine ? "text-white/60" : "text-muted-foreground")}>{m.author}</div>}
-                    {m.text}
+                    {m.replyLabel && <div className={cn("mb-1 border-l-2 pl-2 text-xs", m.mine ? "text-white/70" : "text-muted-foreground")}>{m.replyLabel}</div>}
+                    {m.photos}
+                    <span className="break-words">{m.text}</span>
+                    {m.onReply && (
+                      <button type="button" onClick={m.onReply} className="mt-1 block text-xs font-medium text-primary hover:underline">
+                        {t("broadcast.reply")}
+                      </button>
+                    )}
                     <div className={cn("mt-1 text-right text-[11px] tabular-nums", m.mine ? "text-white/50" : "text-muted-foreground")}>
                       {time.format(new Date(m.createdAt))}
                     </div>
@@ -100,6 +112,7 @@ export function ThreadView({
         })}
         <div ref={end} />
       </div>
+      {aboveInput}
       {onSend && (
         <form
           className="flex shrink-0 items-end gap-2 rounded-[26px] bg-card p-1.5 pl-4"
