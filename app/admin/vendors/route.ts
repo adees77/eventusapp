@@ -1,5 +1,5 @@
 import { routes } from "@/lib/routes";
 
-export function GET(request: Request) {
-  return Response.redirect(new URL(routes.adminUsersForRole("vendor"), request.url), 307);
+export function GET() {
+  return new Response(null, { status: 307, headers: { location: routes.adminUsersForRole("vendor") } });
 }
