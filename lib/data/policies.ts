@@ -74,7 +74,7 @@ export const can = {
   manageInvitation: (a: Actor, ownerId: string) => isAdmin(a) || (a.role === "client" && a.id === ownerId),
 
   viewVendor: (a: Actor | null, v: Vendor, blocked = false) =>
-    (!!a && isAdmin(a)) || (!blocked && (!v.hidden || (!!a && ownsVendor(a, v)))),
+    !blocked && (!v.hidden || (!!a && (isAdmin(a) || ownsVendor(a, v)))),
 
   editVendor: (a: Actor, v: Vendor) => isAdmin(a) || ownsVendor(a, v),
   createVendor: (a: Actor) => isAdmin(a),

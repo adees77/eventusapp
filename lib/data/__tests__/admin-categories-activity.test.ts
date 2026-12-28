@@ -3,6 +3,7 @@ import { addCategory, asActor, removeCategory } from "../actions";
 import { PolicyError } from "../policies";
 import { buildSeed } from "../seed";
 import { getDB, useDataStore } from "../store";
+import type { DB } from "../types";
 import { selectAdminUsers, selectRecentUserActivity } from "../views/admin";
 
 const ADMIN = { id: "panel-admin", role: "admin" as const };
@@ -51,5 +52,21 @@ describe("admin categories & user activity", () => {
     const feed = selectRecentUserActivity(db, 5);
     expect(feed.length).toBeGreaterThan(0);
     expect(feed[0].at >= feed[feed.length - 1].at).toBe(true);
+  });
+
+  it("combines role and push filters without treating unknown status as disabled", () => {
+    const db: DB = {
+      ...getDB(),
+      users: [
+        { id: "v-on", name: "Vendor on", role: "vendor", pushSubscribed: true },
+        { id: "v-off", name: "Vendor off", role: "vendor", pushSubscribed: false },
+        { id: "v-unknown", name: "Vendor unknown", role: "vendor" },
+        { id: "c-on", name: "Client on", role: "client", pushSubscribed: true },
+        { id: "c-off", name: "Client off", role: "client", pushSubscribed: false },
+      ],
+    };
+    expect(selectAdminUsers(db, "", "vendor", "recent", "enabled").rows.map((r) => r.user.id)).toEqual(["v-on"]);
+    expect(selectAdminUsers(db, "", "vendor", "recent", "disabled").rows.map((r) => r.user.id)).toEqual(["v-off"]);
+    expect(selectAdminUsers(db, "", "client", "recent", "disabled").rows.map((r) => r.user.id)).toEqual(["c-off"]);
   });
 });

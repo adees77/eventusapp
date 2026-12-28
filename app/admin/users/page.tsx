@@ -1,12 +1,13 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Bell, BellOff, Search } from "lucide-react";
 import { useState } from "react";
-import { PageHeader, Segmented, inputClass } from "@/components/panel";
+import { Empty, PageHeader, Segmented, inputClass } from "@/components/panel";
 import { Button } from "@/components/ui/button";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Monogram } from "@/components/vendor/badges";
 import { setUserBlocked } from "@/lib/data/actions";
-import { useAdminUsers, type AdminUserSort } from "@/lib/data/views/admin";
+import { useAdminUsers, type AdminPushFilter, type AdminUserSort } from "@/lib/data/views/admin";
 import type { Role } from "@/lib/data/types";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -18,7 +19,8 @@ export default function AdminUsers() {
   const [q, setQ] = useState("");
   const [role, setR] = useState<Role | "all">("all");
   const [sort, setSort] = useState<AdminUserSort>("recent");
-  const { rows, total } = useAdminUsers(q, role, sort);
+  const [push, setPush] = useState<AdminPushFilter>("all");
+  const { rows, total } = useAdminUsers(q, role, sort, push);
 
   return (
     <div className="flex flex-col gap-6">
@@ -43,10 +45,18 @@ export default function AdminUsers() {
           ]}
         />
       </div>
-      <label className="relative block max-w-sm">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.5} />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("admin.search")} className={cn(inputClass, "pl-9")} />
-      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="relative block w-full max-w-sm">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.5} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("admin.search")} className={cn(inputClass, "pl-9")} />
+        </label>
+        <NativeSelect aria-label={t("acab.pushFilter")} value={push} onChange={(e) => setPush(e.target.value as AdminPushFilter)}>
+          <option value="all">{t("acab.pushFilter")}</option>
+          <option value="enabled">{t("acab.pushEnabled")}</option>
+          <option value="disabled">{t("acab.pushDisabled")}</option>
+        </NativeSelect>
+      </div>
+      {!rows.length && <Empty>{t("acab.usersEmpty")}</Empty>}
       <ul className="divide-y divide-border rounded-2xl bg-card">
         {rows.map(({ user: u, bookings, lastActiveAt }) => (
           <li key={u.id} className={cn("flex flex-wrap items-center gap-3 px-4 py-3", u.blocked && "bg-muted/40")}>
@@ -64,6 +74,12 @@ export default function AdminUsers() {
                   ? ` · ${t("acab.lastActive", { time: date(lastActiveAt, lastActiveAt.length > 10 ? "d MMM, HH:mm" : "d MMM yyyy") })}`
                   : ` · ${t("acab.lastActiveNever")}`}
               </div>
+              {u.role !== "admin" && u.pushSubscribed !== undefined && (
+                <div className={cn("mt-1 flex w-fit items-center gap-1.5 text-xs", u.pushSubscribed ? "text-primary" : "text-muted-foreground")}>
+                  {u.pushSubscribed ? <Bell className="size-3.5" /> : <BellOff className="size-3.5" />}
+                  {t(u.pushSubscribed ? "acab.pushEnabled" : "acab.pushDisabled")}
+                </div>
+              )}
             </div>
             {u.role !== "admin" && (
               <div className="flex gap-2">

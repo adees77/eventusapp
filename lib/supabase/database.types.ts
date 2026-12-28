@@ -1637,6 +1637,7 @@ export type Database = {
         Args: { p_blocked: boolean; p_secret: string; p_user: string }
         Returns: boolean
       }
+      admin_panel_profiles_with_push: { Args: { p_secret: string }; Returns: Json[] }
       admin_panel_snapshot: { Args: { p_secret: string }; Returns: Json }
       assistant_context: {
         Args: { p_conversation: string; p_secret: string }

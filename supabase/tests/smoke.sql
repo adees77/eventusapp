@@ -456,6 +456,20 @@ begin
   assert exists (select 1 from public.posts where id = promoted_post and not promoted), 'FAIL: remove promotion changed post visibility';
   perform set_config('role', 'none', true);
 
+  -- Admins see one boolean per account, and turning off the last device changes it.
+  perform set_config('role', 'anon', true);
+  assert not exists (select 1 from public.admin_panel_profiles_with_push(repeat('x', 40))), 'FAIL: push status without panel secret';
+  select profile into res from public.admin_panel_profiles_with_push(panel_secret) profile where profile->>'id' = vo::text;
+  assert res->'push_subscribed' = 'true'::jsonb, 'FAIL: vendor push subscription missing';
+  assert not (res ?| array['endpoint', 'p256dh', 'auth_key']), 'FAIL: admin push report exposes device details';
+  select profile into res from public.admin_panel_profiles_with_push(panel_secret) profile where profile->>'id' = c2::text;
+  assert res->'push_subscribed' = 'false'::jsonb, 'FAIL: unsubscribed client has push enabled';
+  assert not public.eventus_push_preference(panel_secret, c3, 'disable', 'https://fcm.googleapis.com/fcm/send/smoke-client'),
+    'FAIL: client push disable';
+  select profile into res from public.admin_panel_profiles_with_push(panel_secret) profile where profile->>'id' = c3::text;
+  assert res->'push_subscribed' = 'false'::jsonb, 'FAIL: push status did not follow unsubscribe';
+  perform set_config('role', 'none', true);
+
   raise notice 'smoke: all checks passed';
 end $$;
 

@@ -100,26 +100,30 @@ export default function AdminVendors() {
                   <Monogram name={v.name} className="size-9 rounded-lg text-sm" />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <Link
-                        href={routes.adminVendor(v.slug)}
-                        className={cn("truncate text-sm font-medium hover:underline", (blocked || v.hidden) && "text-muted-foreground")}
-                      >
-                        {v.name}
-                      </Link>
-                      {v.verified && <VerifiedSeal />}
+                      {blocked ? (
+                        <span className="truncate text-sm font-medium text-muted-foreground">{v.name}</span>
+                      ) : (
+                        <Link
+                          href={routes.adminVendor(v.slug)}
+                          className={cn("truncate text-sm font-medium hover:underline", v.hidden && "text-muted-foreground")}
+                        >
+                          {v.name}
+                        </Link>
+                      )}
+                      {!blocked && v.verified && <VerifiedSeal />}
                     </div>
-                    {(v.customDirections?.length ?? 0) > 0 && (
+                    {!blocked && (v.customDirections?.length ?? 0) > 0 && (
                       <div className="mt-0.5 truncate text-xs text-primary">{v.customDirections!.join(" · ")}</div>
                     )}
                     <div className="truncate text-xs text-muted-foreground md:hidden">
-                      {catName(v.category)} · {l(CITIES[v.city])} · {status}
+                      {blocked ? status : `${catName(v.category)} · ${l(CITIES[v.city])} · ${status}`}
                     </div>
                   </div>
                 </div>
-                <span className="hidden truncate text-sm text-text-secondary md:block">{catName(v.category)}</span>
-                <span className="hidden text-sm text-text-secondary md:block">{l(CITIES[v.city])}</span>
-                <span className="hidden text-right text-sm tabular-nums md:block">{v.rating ? v.rating.toFixed(1) : "—"}</span>
-                <span className="hidden text-right text-sm tabular-nums md:block">{offers}</span>
+                <span className="hidden truncate text-sm text-text-secondary md:block">{!blocked && catName(v.category)}</span>
+                <span className="hidden text-sm text-text-secondary md:block">{!blocked && l(CITIES[v.city])}</span>
+                <span className="hidden text-right text-sm tabular-nums md:block">{!blocked && (v.rating ? v.rating.toFixed(1) : "—")}</span>
+                <span className="hidden text-right text-sm tabular-nums md:block">{!blocked && offers}</span>
                 <span className="hidden items-center gap-1.5 text-xs text-text-secondary md:flex">
                   <span className={cn("size-1.5 shrink-0 rounded-full", blocked ? "bg-destructive" : v.hidden ? "bg-muted-foreground" : "bg-success")} />
                   {status}
@@ -137,14 +141,18 @@ export default function AdminVendors() {
                     <MoreHorizontal className="size-4" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56">
-                    <DropdownMenuItem render={<Link href={routes.adminVendor(v.slug)} />}>{t("acab.openProfile")}</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setEditing(v)}>{t("admin.edit")}</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => run(() => updateVendor(v.id, { hidden: !v.hidden }))}>
-                      {v.hidden ? t("admin.show") : t("admin.hide")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => run(() => updateVendor(v.id, { verified: !v.verified }))}>
-                      {v.verified ? t("admin.unverify") : t("admin.verify")}
-                    </DropdownMenuItem>
+                    {!blocked && (
+                      <>
+                        <DropdownMenuItem render={<Link href={routes.adminVendor(v.slug)} />}>{t("acab.openProfile")}</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setEditing(v)}>{t("admin.edit")}</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => run(() => updateVendor(v.id, { hidden: !v.hidden }))}>
+                          {v.hidden ? t("admin.show") : t("admin.hide")}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => run(() => updateVendor(v.id, { verified: !v.verified }))}>
+                          {v.verified ? t("admin.unverify") : t("admin.verify")}
+                        </DropdownMenuItem>
+                      </>
+                    )}
                     <DropdownMenuItem className={cn(!blocked && "text-destructive")} onClick={() => setBlocking(v)}>
                       {t(blocked ? "acab.unblockAccount" : "acab.blockAccount")}
                     </DropdownMenuItem>

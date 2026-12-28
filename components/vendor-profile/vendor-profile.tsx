@@ -80,7 +80,7 @@ export function VendorProfile({ slug: rawSlug, panel = false }: { slug: string; 
   if (!vendor || !can.viewVendor(actor, vendor, blocked)) {
     return (
       <div className="mx-auto flex max-w-sm flex-1 flex-col items-center justify-center gap-4 px-4 py-24 text-center">
-        <p className="font-heading tracking-[-0.025em] text-2xl">{t("vendor.notFound")}</p>
+        <p className="font-heading tracking-[-0.025em] text-2xl">{t(panel && blocked ? "acab.accountBlocked" : "vendor.notFound")}</p>
         <LinkButton href={panel ? routes.adminVendors : routes.feed} variant="outline">
           {panel ? t("acab.backToVendors") : t("nav.catalog")}
         </LinkButton>
@@ -165,9 +165,9 @@ export function VendorProfile({ slug: rawSlug, panel = false }: { slug: string; 
           </DropdownMenuItem>
         )}
         {panel && (
-          <DropdownMenuItem onClick={() => setBlocking(true)} className={cn("h-10 rounded-xl px-3", !blocked && "text-destructive")}>
+          <DropdownMenuItem onClick={() => setBlocking(true)} className="h-10 rounded-xl px-3 text-destructive">
             <Ban className="size-4" />
-            {t(blocked ? "acab.unblockAccount" : "acab.blockAccount")}
+            {t("acab.blockAccount")}
           </DropdownMenuItem>
         )}
         {!owner && actor.role !== "admin" && !panel && (
@@ -319,9 +319,6 @@ export function VendorProfile({ slug: rawSlug, panel = false }: { slug: string; 
           </div>
         </header>
 
-        {panel && blocked && (
-          <p className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{t("acab.accountBlocked")}</p>
-        )}
         {vendor.hidden && (
           <p className="mt-4 rounded-lg bg-muted px-3 py-2 text-sm text-text-secondary">{t("vendor.hidden")}</p>
         )}

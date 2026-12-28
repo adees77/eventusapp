@@ -1977,11 +1977,15 @@
     "chatEmpty": "Savolingizni yozing — qo'llab-quvvatlash jamoasi shu chatda javob beradi, siz bildirishnoma olasiz."
   },
   "acab": {
+    "pushFilter": "Push-bildirishnomalar",
+    "pushEnabled": "Push yoqilgan",
+    "pushDisabled": "Push o‘chirilgan",
+    "usersEmpty": "Bu filtrlarga mos foydalanuvchilar topilmadi",
     "blockAccount": "Hisobni bloklash",
     "unblockAccount": "Hisobni blokdan chiqarish",
     "blockedAccounts": "Bloklanganlar",
     "accountBlocked": "Hisob bloklangan",
-    "blockVendorHint": "«{name}» ijrochisi hisobiga kira olmaydi. Profil va nashrlarni faqat administratorlar ko‘radi.",
+    "blockVendorHint": "«{name}» ijrochisi hisobiga kira olmaydi. Hisob blokdan chiqarilguncha profil va nashrlar yashiriladi.",
     "unblockVendorHint": "«{name}» ijrochisi yana kira oladi. Avval ko‘rinib turgan profil va nashrlar qayta ko‘rinadi.",
     "postPromoted": "Nashr maxsus takliflarga qo‘shildi",
     "postUnpromoted": "Nashr maxsus takliflardan olib tashlandi",

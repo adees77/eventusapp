@@ -4,6 +4,7 @@ import { searchPosts } from "../feed";
 import { can } from "../policies";
 import { buildSeed, DEMO_CLIENT_ID, demoVendorOwnerId, nextDate } from "../seed";
 import type { Booking } from "../types";
+import { selectAdminPosts, selectAdminVendors } from "../views/admin";
 
 const db = buildSeed(new Date("2026-11-08T10:00:00"));
 
@@ -91,6 +92,11 @@ describe("policies", () => {
     expect(can.viewVendor(vendorOwner, hidden)).toBe(true);
   });
 
+  it("hides a blocked profile from admins and owners", () => {
+    expect(can.viewVendor(admin, myVendor, true)).toBe(false);
+    expect(can.viewVendor(vendorOwner, myVendor, true)).toBe(false);
+  });
+
   it("booking visibility is limited to participants", () => {
     const b = db.bookings.find((x) => x.id === "b-ak-1")!;
     expect(can.viewBooking(vendorOwner, db, b)).toBe(true);
@@ -102,6 +108,28 @@ describe("policies", () => {
     expect(can.createBooking(client, DEMO_CLIENT_ID)).toBe(true);
     expect(can.createBooking(client, "u-client-2")).toBe(false);
     expect(can.createBooking(vendorOwner, demoVendorOwnerId)).toBe(false);
+  });
+});
+
+describe("blocked vendors in the admin panel", () => {
+  it("removes posts from every tab and keeps the moderation flags for unblock", () => {
+    const post = db.posts[0];
+    const other = db.posts.find((p) => p.vendorId !== post.vendorId)!;
+    const vendor = db.vendors.find((v) => v.id === post.vendorId)!;
+    const snapshot = { ...db, posts: [{ ...post, hidden: true, promoted: true }, other] };
+    const blocked = {
+      ...snapshot,
+      users: snapshot.users.map((u) => u.id === vendor.ownerId ? { ...u, blocked: true } : u),
+    };
+    for (const tab of ["recent", "hidden", "promoted"] as const) {
+      const list = selectAdminPosts(blocked, tab);
+      expect(list.rows.map(({ post: p }) => p.id)).toEqual(tab === "recent" ? [other.id] : []);
+      expect(list).toMatchObject({ total: 1, hiddenCount: 0, promotedCount: 0 });
+    }
+    expect(selectAdminPosts(snapshot, "hidden").rows[0]?.post.id).toBe(post.id);
+    expect(selectAdminPosts(snapshot, "promoted").rows[0]?.post.id).toBe(post.id);
+    expect(selectAdminVendors(blocked, vendor.slug, "all").rows).toHaveLength(0);
+    expect(selectAdminVendors(blocked, vendor.slug, "blocked").rows[0]?.vendor.id).toBe(vendor.id);
   });
 });
 

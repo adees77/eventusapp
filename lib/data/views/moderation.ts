@@ -1,7 +1,7 @@
 "use client";
 
 /** Verification queue, documents and complaints (admin) + the vendor's own papers. */
-import { missingDocs } from "../policies";
+import { isVendorOwnerBlocked, missingDocs } from "../policies";
 import { useDB } from "../store";
 import type { Complaint, DB, LText, VendorDocument } from "../types";
 import { nameOf } from "./_shared";
@@ -51,20 +51,22 @@ export interface ComplaintTargetInfo {
   review?: { author: string; text: LText };
   href?: string;
   hidden: boolean;
+  blocked?: boolean;
   photo?: string;
 }
 
 function targetOf(db: DB, c: Complaint): ComplaintTargetInfo {
+  const p = c.target === "post" ? db.posts.find((x) => x.id === c.targetId) : undefined;
+  const r = c.target === "review" ? db.reviews.find((x) => x.id === c.targetId) : undefined;
+  const vendorId = c.target === "vendor" ? c.targetId : (p ?? r)?.vendorId ?? c.vendorId;
+  const v = db.vendors.find((x) => x.id === vendorId);
+  if (v && isVendorOwnerBlocked(db, v)) return { hidden: false, blocked: true };
   if (c.target === "vendor") {
-    const v = db.vendors.find((x) => x.id === c.targetId);
     return { vendorName: v?.name, href: v ? routes.vendor(v.slug) : undefined, hidden: !!v?.hidden, photo: v?.cover };
   }
   if (c.target === "post") {
-    const p = db.posts.find((x) => x.id === c.targetId);
     return { caption: p?.caption, href: p ? routes.post(p.id) : undefined, hidden: !!p?.hidden, photo: p?.photos[0] };
   }
-  const r = db.reviews.find((x) => x.id === c.targetId);
-  const v = db.vendors.find((x) => x.id === r?.vendorId);
   return {
     review: r && { author: r.author, text: r.text },
     href: v ? routes.vendor(v.slug, "reviews") : undefined,

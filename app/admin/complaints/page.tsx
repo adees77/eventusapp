@@ -58,7 +58,7 @@ export default function AdminComplaints() {
                         {c.target !== "vendor" && vendorName ? ` · ${vendorName}` : ""}
                         {tg.hidden && c.status === "open" ? ` · ${t("mod.autoHidden")}` : ""}
                       </div>
-                      <p className="mt-0.5 line-clamp-2 text-sm">{label(tg)}</p>
+                      <p className="mt-0.5 line-clamp-2 text-sm">{tg.blocked ? t("acab.accountBlocked") : label(tg)}</p>
                     </div>
                   </div>
                   <div className="mt-3 flex flex-col gap-1 text-sm">

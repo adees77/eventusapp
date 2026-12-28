@@ -41,6 +41,8 @@ export interface User {
   onboardedAt?: string;
   /** Last seen / activity timestamp */
   lastActiveAt?: string;
+  /** Admin panel: at least one device registered for web push. */
+  pushSubscribed?: boolean;
   /** admin moderation */
   blocked?: boolean;
   createdAt?: string;
