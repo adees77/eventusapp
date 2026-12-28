@@ -107,3 +107,9 @@ export async function setPostHidden(postId: string, hidden: boolean) {
   if (adminOnServer() && isServerId(postId)) return adminAct("post_hidden", { id: postId, hidden });
   update((d) => ({ ...d, posts: d.posts.map((p) => (p.id === postId ? { ...p, hidden } : p)) }));
 }
+
+export async function setPostPromoted(postId: string, promoted: boolean) {
+  assert(currentActor().role === "admin", "promotePost");
+  if (adminOnServer() && isServerId(postId)) return adminAct("post_promoted", { id: postId, promoted });
+  update((d) => ({ ...d, posts: d.posts.map((p) => (p.id === postId ? { ...p, promoted } : p)) }));
+}

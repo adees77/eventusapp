@@ -17,7 +17,7 @@ declare
   panel_secret text := repeat('smoke', 8);
   unpaid_conv uuid; handoff_message uuid; handoff_reply uuid;
   broadcast uuid := gen_random_uuid();
-  letter uuid; second_letter uuid; report jsonb; draft_booking uuid; draft_offer uuid;
+  letter uuid; second_letter uuid; report jsonb; draft_booking uuid; draft_offer uuid; promoted_post uuid;
   d1 date := current_date + 30;
   d2 date := current_date + 31;
 begin
@@ -90,6 +90,9 @@ begin
   begin update public.vendors set verified = true where id = vid; raise exception 'FAIL: vendor set verified' using errcode = 'T0001';
   exception when insufficient_privilege then null; end;
   begin update public.profiles set role = 'admin' where id = vo; raise exception 'FAIL: user set own role' using errcode = 'T0001';
+  exception when insufficient_privilege then null; end;
+  begin update public.posts set promoted = true where id = pid;
+    raise exception 'FAIL: vendor promoted their own post';
   exception when insufficient_privilege then null; end;
   -- allowed: own offer fields
   update public.offers set total_units = 2, price = 10000 where id = oid;
@@ -405,6 +408,52 @@ begin
   assert not exists (select 1 from public.support_messages where user_id <> c2), 'FAIL: reads another thread';
   perform set_config('role', 'anon', true);
   assert public.admin_panel_support(repeat('x', 40)) is null, 'FAIL: support thread without the panel secret';
+  perform set_config('role', 'none', true);
+
+  -- A block hides the public catalog while retaining all moderation state.
+  select id into vid from public.vendors where owner_id = vo;
+  update public.vendors set hidden = false where id = vid;
+  insert into public.posts (vendor_id, photos, caption, category)
+    select vendor_id, photos, caption, category from public.posts where id = pid returning id into promoted_post;
+  perform set_config('request.jwt.claims', '{}', true);
+  perform set_config('role', 'anon', true);
+  assert exists (select 1 from public.posts where id = promoted_post and not promoted), 'FAIL: new post promoted by default';
+  assert not public.admin_panel_set_post_promoted(repeat('x', 40), promoted_post, true), 'FAIL: promotion without panel secret';
+  assert public.admin_panel_set_post_promoted(panel_secret, promoted_post, true), 'FAIL: admin post promotion';
+  assert exists (select 1 from public.posts where id = promoted_post and promoted), 'FAIL: promotion missing';
+  assert public.admin_panel_set_blocked(panel_secret, vo, true), 'FAIL: admin account block';
+  assert not exists (select 1 from public.vendors where id = vid), 'FAIL: blocked account in guest catalog';
+  assert not exists (select 1 from public.posts where vendor_id = vid), 'FAIL: blocked posts in guest catalog';
+  assert not exists (select 1 from public.offers where vendor_id = vid), 'FAIL: blocked offers visible to guest';
+  res := public.admin_panel_snapshot(panel_secret);
+  assert (res->'vendors') @> jsonb_build_array(jsonb_build_object('id', vid)), 'FAIL: admin lost blocked profile';
+  assert (res->'posts') @> jsonb_build_array(jsonb_build_object('id', pid, 'hidden', true),
+    jsonb_build_object('id', promoted_post, 'promoted', true)), 'FAIL: admin lost posts or moderation state';
+  perform set_config('role', 'none', true);
+  assert (select banned_until from auth.users where id = vo) = 'infinity'::timestamptz, 'FAIL: account can sign in after block';
+
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', c1, 'role', 'authenticated')::text, true);
+  assert not exists (select 1 from public.vendors where id = vid), 'FAIL: blocked profile visible to client';
+  assert not exists (select 1 from public.profile_cards(array[vo])), 'FAIL: blocked account card visible to client';
+  assert not exists (select 1 from public.reviews where vendor_id = vid), 'FAIL: blocked vendor reviews visible to client';
+  begin perform public.create_booking(oid, d1, 1); raise exception 'FAIL: client can book blocked vendor';
+  exception when no_data_found then null; end;
+  begin perform public.ensure_conversation(vid); raise exception 'FAIL: client can start chat with blocked vendor';
+  exception when no_data_found then null; end;
+  perform set_config('request.jwt.claims', json_build_object('sub', vo, 'role', 'authenticated')::text, true);
+  assert not exists (select 1 from public.posts where vendor_id = vid), 'FAIL: blocked vendor still sees posts with old token';
+  perform set_config('request.jwt.claims', json_build_object('sub', ad, 'role', 'authenticated')::text, true);
+  assert exists (select 1 from public.posts where id = promoted_post), 'FAIL: authenticated admin lost blocked posts';
+
+  perform set_config('request.jwt.claims', '{}', true);
+  perform set_config('role', 'anon', true);
+  assert public.admin_panel_set_blocked(panel_secret, vo, false), 'FAIL: admin account unblock';
+  assert exists (select 1 from public.vendors where id = vid), 'FAIL: profile stayed hidden after unblock';
+  assert exists (select 1 from public.posts where id = promoted_post and promoted), 'FAIL: promoted post stayed hidden after unblock';
+  assert not exists (select 1 from public.posts where id = pid), 'FAIL: unblock restored a separately hidden post';
+  assert public.admin_panel_set_post_promoted(panel_secret, promoted_post, false), 'FAIL: remove post promotion';
+  assert exists (select 1 from public.posts where id = promoted_post and not promoted), 'FAIL: remove promotion changed post visibility';
   perform set_config('role', 'none', true);
 
   raise notice 'smoke: all checks passed';

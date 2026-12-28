@@ -3,7 +3,7 @@
  * so the assistant sees exactly what the catalog shows.
  */
 import type { Actor } from "./policies";
-import { can } from "./policies";
+import { can, isVendorOwnerBlocked } from "./policies";
 import { getAvailability, getVendorAvailability, type Availability } from "./availability";
 import type { CategoryId, Conversation, DB, Offer, Vendor } from "./types";
 
@@ -38,12 +38,12 @@ export function minPrice(offers: Offer[]) {
   return offers.length ? Math.min(...offers.map((o) => o.price)) : 0;
 }
 
-export function searchVendors(db: DB, f: VendorFilters, actor: Actor | null = null): VendorResult[] {
+export function searchVendors(db: DB, f: VendorFilters, actor: Actor | null = null, includeWithoutOffers = false): VendorResult[] {
   const q = f.query?.trim().toLowerCase();
   let results: VendorResult[] = [];
 
   for (const vendor of db.vendors) {
-    if (!can.viewVendor(actor, vendor)) continue;
+    if (!can.viewVendor(actor, vendor, isVendorOwnerBlocked(db, vendor))) continue;
     if (f.category && vendor.category !== f.category) continue;
     if (f.city && vendor.city !== f.city) continue;
     let offers = activeOffers(db, vendor.id);
@@ -56,7 +56,7 @@ export function searchVendors(db: DB, f: VendorFilters, actor: Actor | null = nu
     }
     if (f.guests && vendor.category === "halls") offers = offers.filter((o) => !o.capacity || o.capacity >= f.guests!);
     if (f.budgetMax) offers = offers.filter((o) => o.price * (f.qty ?? 1) <= f.budgetMax!);
-    if (!offers.length) continue;
+    if (!offers.length && (!includeWithoutOffers || f.guests || f.budgetMax || f.onlyAvailable)) continue;
 
     let bestOffer: Offer | null = null;
     let bestOfferAvailability: Availability | null = null;

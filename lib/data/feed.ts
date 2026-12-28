@@ -3,13 +3,13 @@
  * vendor filters as the catalog search (so the AI tools and the feed agree).
  */
 import { hash } from "./availability";
-import { isFinishedDeal, type Actor } from "./policies";
+import { can, isFinishedDeal, isVendorOwnerBlocked, type Actor } from "./policies";
 import { searchVendors, type VendorFilters } from "./queries";
 import type { DB, Post, Vendor } from "./types";
-import { audienceOf, isPromoted, promoScore } from "./promo";
+import { audienceOf, promoScore } from "./promo";
 
 export interface FeedFilters extends VendorFilters {
-  /** «Особые предложения»: only promoted vendors (the paid / targeted slot), most relevant to this client first */
+  /** «Особые предложения»: selected posts, most relevant to this client first */
   tab?: "foryou" | "special";
 }
 
@@ -26,7 +26,7 @@ export const likeCount = (db: Pick<DB, "likes">, post: Post) => post.baseLikes +
 
 export function feedItem(db: DB, post: Post, actor: Actor | null): FeedItem | null {
   const vendor = db.vendors.find((v) => v.id === post.vendorId);
-  if (!vendor) return null;
+  if (!vendor || !can.viewVendor(actor, vendor, isVendorOwnerBlocked(db, vendor))) return null;
   return {
     post,
     vendor,
@@ -51,11 +51,12 @@ export function searchPosts(db: DB, f: FeedFilters, actor: Actor | null, now = D
   const vendorFilterActive = Boolean(f.category || f.city || f.date || f.budgetMax || f.guests);
   const q = f.query?.trim().toLowerCase();
   // the vendor set that passes the structured filters (query handled below so captions count too)
-  const allowed = new Map(searchVendors(db, { ...f, query: null, onlyAvailable: !!f.date }, actor).map((r) => [r.vendor.id, r]));
+  const vendors = searchVendors(db, { ...f, query: null, onlyAvailable: !!f.date }, actor, f.tab === "special");
+  const allowed = new Map(vendors.map((r) => [r.vendor.id, r]));
   const boost = interests(db, actor);
 
   let posts = db.posts.filter((p) => !p.hidden && allowed.has(p.vendorId));
-  if (f.tab === "special") posts = posts.filter((p) => isPromoted(allowed.get(p.vendorId)!.vendor));
+  if (f.tab === "special") posts = posts.filter((p) => p.promoted && !allowed.get(p.vendorId)!.vendor.hidden);
   if (q) {
     posts = posts.filter((p) => {
       const v = allowed.get(p.vendorId)!.vendor;
@@ -146,10 +147,11 @@ export function hadDealWith(db: Pick<DB, "bookings">, clientId: string, vendorId
 /** Posts like this one (same category, nearby vendors first), for «show similar» in the viewer */
 export function similarPosts(db: DB, post: Post, exclude: Set<string>): string[] {
   const vendor = db.vendors.find((v) => v.id === post.vendorId);
+  const visible = new Map(db.vendors.filter((v) => can.viewVendor(null, v, isVendorOwnerBlocked(db, v))).map((v) => [v.id, v]));
   return db.posts
-    .filter((p) => !p.hidden && !exclude.has(p.id) && p.category === post.category)
+    .filter((p) => !p.hidden && !exclude.has(p.id) && p.category === post.category && visible.has(p.vendorId))
     .map((p) => {
-      const v = db.vendors.find((x) => x.id === p.vendorId);
+      const v = visible.get(p.vendorId);
       const s = (v && vendor && v.city === vendor.city ? 2 : 0) + (p.vendorId !== post.vendorId ? 1 : 0) + Math.log10(likeCount(db, p) + 10);
       return { id: p.id, s };
     })

@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { invitationStats } from "@/lib/invitations/design";
 import { clientMoney, escrowOf } from "@/lib/payments/escrow";
-import type { Actor } from "../policies";
+import { isVendorOwnerBlocked, type Actor } from "../policies";
 import { feedItem, searchPosts } from "../feed";
 import { activeOffers, minPrice, type VendorResult } from "../queries";
 import { useDB } from "../store";
@@ -110,7 +110,7 @@ export function selectSaved(db: DB, actor: Actor) {
       .reverse()
       .flatMap((f) => {
         const r = vendorCard(db, f.vendorId);
-        return r && !r.vendor.hidden ? [r] : [];
+        return r && !r.vendor.hidden && !isVendorOwnerBlocked(db, r.vendor) ? [r] : [];
       }),
   };
 }
@@ -178,7 +178,7 @@ export function usePublicInvitation(id: string, guestId?: string): { inv?: Invit
 /** Halls from the catalog, suggested when the host types the invitation's venue */
 export const selectVenueNames = (db: DB) =>
   db.vendors
-    .filter((v) => !v.hidden && (v.category === "halls" || v.extraCategories?.includes("halls")))
+    .filter((v) => !v.hidden && !isVendorOwnerBlocked(db, v) && (v.category === "halls" || v.extraCategories?.includes("halls")))
     .map((v) => v.name)
     .sort((a, b) => a.localeCompare(b))
     .join("\n");

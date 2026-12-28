@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowLeft, BarChart3, Flag, ImagePlus, Link2, MessageCircle, MoreHorizontal, Pencil, Share2, Sparkles, Star } from "lucide-react";
+import { ArrowLeft, BarChart3, Ban, Flag, ImagePlus, Link2, MessageCircle, MoreHorizontal, Pencil, Share2, Sparkles, Star } from "lucide-react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { VendorBlockDialog } from "@/components/admin/vendor-block-dialog";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { Monogram, VerifiedSeal } from "@/components/vendor/badges";
@@ -55,7 +56,7 @@ export function VendorProfile({ slug: rawSlug, panel = false }: { slug: string; 
   const planner = usePlanner();
   const date = planner.date;
 
-  const { vendor, offers, posts, orders } = useVendorProfile(slug, actor.id);
+  const { vendor, offers, posts, orders, blocked } = useVendorProfile(slug, actor.id, panel);
   const categories = useCategories();
   const reviews = useVendorReviews(vendor?.id);
   const hiddenSetting = usePricesHidden();
@@ -66,16 +67,17 @@ export function VendorProfile({ slug: rawSlug, panel = false }: { slug: string; 
   const bannerRef = useRef<HTMLInputElement>(null);
   const [openPost, setOpenPost] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
+  const [blocking, setBlocking] = useState(false);
 
   const tracked = useRef<string | null>(null);
   useEffect(() => {
-    if (vendor && !panel && tracked.current !== vendor.id && actor.id !== vendor.ownerId) {
+    if (vendor && !blocked && !panel && tracked.current !== vendor.id && actor.id !== vendor.ownerId) {
       tracked.current = vendor.id;
       background(() => trackView(vendor.id));
     }
-  }, [vendor, actor.id, panel]);
+  }, [vendor, actor.id, blocked, panel]);
 
-  if (!vendor || !can.viewVendor(actor, vendor)) {
+  if (!vendor || !can.viewVendor(actor, vendor, blocked)) {
     return (
       <div className="mx-auto flex max-w-sm flex-1 flex-col items-center justify-center gap-4 px-4 py-24 text-center">
         <p className="font-heading tracking-[-0.025em] text-2xl">{t("vendor.notFound")}</p>
@@ -160,6 +162,12 @@ export function VendorProfile({ slug: rawSlug, panel = false }: { slug: string; 
           <DropdownMenuItem onClick={() => setTab("reviews")} className="h-10 rounded-xl px-3">
             <MessageCircle className="size-4" />
             {t("reviews.title")}
+          </DropdownMenuItem>
+        )}
+        {panel && (
+          <DropdownMenuItem onClick={() => setBlocking(true)} className={cn("h-10 rounded-xl px-3", !blocked && "text-destructive")}>
+            <Ban className="size-4" />
+            {t(blocked ? "acab.unblockAccount" : "acab.blockAccount")}
           </DropdownMenuItem>
         )}
         {!owner && actor.role !== "admin" && !panel && (
@@ -311,6 +319,9 @@ export function VendorProfile({ slug: rawSlug, panel = false }: { slug: string; 
           </div>
         </header>
 
+        {panel && blocked && (
+          <p className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{t("acab.accountBlocked")}</p>
+        )}
         {vendor.hidden && (
           <p className="mt-4 rounded-lg bg-muted px-3 py-2 text-sm text-text-secondary">{t("vendor.hidden")}</p>
         )}
@@ -345,6 +356,7 @@ export function VendorProfile({ slug: rawSlug, panel = false }: { slug: string; 
       {tab === "services" && <ServicesTab vendor={vendor} offers={offers} isOwner={isOwner || panel} onBook={book} onAsk={askPrice} />}
 
       <PostDialog postId={openPost} order={posts.map((p) => p.id)} onOpenChange={(o) => !o && setOpenPost(null)} />
+      {panel && <VendorBlockDialog vendor={blocking ? vendor : null} onClose={() => setBlocking(false)} />}
 
       <Dialog open={reporting} onOpenChange={setReporting}>
         <DialogContent className="sm:max-w-md">

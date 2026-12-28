@@ -1110,6 +1110,14 @@
     "aiContinue": "Continue"
   },
   "acab": {
+    "blockAccount": "Block account",
+    "unblockAccount": "Unblock account",
+    "blockedAccounts": "Blocked",
+    "accountBlocked": "Account blocked",
+    "blockVendorHint": "The vendor “{name}” will lose access to their account. Only admins will be able to see the profile and posts.",
+    "unblockVendorHint": "The vendor “{name}” can sign in again. Previously visible profiles and posts will return.",
+    "postPromoted": "Post added to special offers",
+    "postUnpromoted": "Post removed from special offers",
     "console": "Control panel",
     "groupOps": "Operations",
     "groupModeration": "Moderation",

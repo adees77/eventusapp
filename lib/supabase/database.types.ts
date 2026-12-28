@@ -1066,6 +1066,7 @@ export type Database = {
           id: string
           offer_id: string | null
           photos: string[]
+          promoted: boolean
           ratio: number
           vendor_id: string
         }
@@ -1079,6 +1080,7 @@ export type Database = {
           id?: string
           offer_id?: string | null
           photos: string[]
+          promoted?: boolean
           ratio?: number
           vendor_id: string
         }
@@ -1091,6 +1093,7 @@ export type Database = {
           id?: string
           offer_id?: string | null
           photos?: string[]
+          promoted?: boolean
           ratio?: number
           vendor_id?: string
         }
@@ -1596,6 +1599,10 @@ export type Database = {
       }
       admin_panel_act: {
         Args: { p: Json; p_action: string; p_secret: string }
+        Returns: boolean
+      }
+      admin_panel_set_post_promoted: {
+        Args: { p_post: string; p_promoted: boolean; p_secret: string }
         Returns: boolean
       }
       admin_panel_document_file: {

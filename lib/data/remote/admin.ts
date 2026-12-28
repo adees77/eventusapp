@@ -22,6 +22,7 @@ export const adminOnServer = () => isSupabaseConfigured() && getMode() === "live
 export type AdminAction =
   | "vendor"
   | "post_hidden"
+  | "post_promoted"
   | "review_hidden"
   | "review_document"
   | "decide_verification"

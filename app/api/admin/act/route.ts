@@ -21,6 +21,7 @@ const body = z.discriminatedUnion("action", [
     }),
   }),
   z.object({ action: z.literal("post_hidden"), payload: z.object({ id, hidden: z.boolean() }) }),
+  z.object({ action: z.literal("post_promoted"), payload: z.object({ id, promoted: z.boolean() }) }),
   z.object({ action: z.literal("review_hidden"), payload: z.object({ id, hidden: z.boolean() }) }),
   z.object({
     action: z.literal("review_document"),
@@ -82,7 +83,10 @@ export async function POST(req: Request) {
   if (!(await hasAdminSession(req))) return json({ error: "unauthorized" }, 401);
   const parsed = body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return json({ error: "bad_request" }, 400);
-  const res = await adminRpc<boolean>("admin_panel_act", { p_action: parsed.data.action, p: parsed.data.payload });
+  const { action, payload } = parsed.data;
+  const res = action === "post_promoted"
+    ? await adminRpc<boolean>("admin_panel_set_post_promoted", { p_post: payload.id, p_promoted: payload.promoted })
+    : await adminRpc<boolean>("admin_panel_act", { p_action: action, p: payload });
   if (!res.ok) return json({ error: res.status === 503 ? "not_configured" : "upstream" }, res.status);
   if (!res.data) return json({ error: "not_applied" }, 409);
   return json({ ok: true });

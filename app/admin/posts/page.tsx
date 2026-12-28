@@ -1,20 +1,20 @@
 "use client";
 
-import { Eye, EyeOff, Heart } from "lucide-react";
+import { Eye, EyeOff, Heart, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { PageHeader, Segmented } from "@/components/panel";
-import { setPostHidden } from "@/lib/data/actions";
+import { setPostHidden, setPostPromoted } from "@/lib/data/actions";
 import { useAdminPosts } from "@/lib/data/views/admin";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useAction } from "@/lib/data/use-action";
 
 export default function AdminPosts() {
-  const { run } = useAction();
+  const { run, isPending } = useAction();
   const { t, l, num } = useI18n();
-  const [f, setF] = useState<"recent" | "hidden">("recent");
-  const { rows, total, hiddenCount } = useAdminPosts(f);
+  const [f, setF] = useState<"recent" | "hidden" | "promoted">("recent");
+  const { rows, total, hiddenCount, promotedCount } = useAdminPosts(f);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("profile.tabPosts")} subtitle={t("acab.postsHint", { n: total })} />
@@ -24,6 +24,7 @@ export default function AdminPosts() {
         options={[
           { value: "recent", label: t("acab.recent") },
           { value: "hidden", label: `${t("admin.hidden")} · ${hiddenCount}` },
+          { value: "promoted", label: `${t("feed.special")} · ${promotedCount}` },
         ]}
       />
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
@@ -49,6 +50,22 @@ export default function AdminPosts() {
                   {p.hidden ? t("admin.show") : t("admin.hide")}
                 </button>
               </div>
+              <button
+                type="button"
+                disabled={isPending(p.id)}
+                aria-pressed={!!p.promoted}
+                onClick={() => run(() => setPostPromoted(p.id, !p.promoted), {
+                  key: p.id,
+                  success: t(p.promoted ? "acab.postUnpromoted" : "acab.postPromoted"),
+                })}
+                className={cn(
+                  "mt-2 flex min-h-8 w-full items-center gap-1.5 rounded-lg px-1.5 text-left text-xs hover:bg-muted disabled:opacity-60",
+                  p.promoted ? "text-primary" : "text-text-secondary",
+                )}
+              >
+                <Sparkles className="size-3.5 shrink-0" />
+                {t(p.promoted ? "acab.unpromote" : "acab.promote")}
+              </button>
             </div>
           </li>
         ))}

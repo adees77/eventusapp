@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getAvailability } from "../availability";
+import { searchPosts } from "../feed";
 import { can } from "../policies";
 import { buildSeed, DEMO_CLIENT_ID, demoVendorOwnerId, nextDate } from "../seed";
 import type { Booking } from "../types";
@@ -101,5 +102,24 @@ describe("policies", () => {
     expect(can.createBooking(client, DEMO_CLIENT_ID)).toBe(true);
     expect(can.createBooking(client, "u-client-2")).toBe(false);
     expect(can.createBooking(vendorOwner, demoVendorOwnerId)).toBe(false);
+  });
+});
+
+describe("special offers", () => {
+  it("includes only selected posts and suppresses them when the account is blocked", () => {
+    const post = db.posts.find((p) => !p.hidden)!;
+    const vendor = db.vendors.find((v) => v.id === post.vendorId)!;
+    const snapshot = {
+      ...db,
+      vendors: db.vendors.map((v) => v.id === vendor.id ? { ...v, promoted: true } : v),
+      posts: db.posts.map((p) => ({ ...p, promoted: p.id === post.id })),
+      offers: db.offers.filter((o) => o.vendorId !== vendor.id),
+    };
+    const special = (input: typeof snapshot) => searchPosts(input, { tab: "special" }, null).map((i) => i.post.id);
+    expect(special(snapshot)).toEqual([post.id]);
+    expect(special({
+      ...snapshot,
+      users: snapshot.users.map((u) => u.id === vendor.ownerId ? { ...u, blocked: true } : u),
+    })).toEqual([]);
   });
 });

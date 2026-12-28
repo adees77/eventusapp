@@ -40,6 +40,9 @@ export function assert(allowed: boolean, action: string): asserts allowed {
 const isAdmin = (a: Actor) => a.role === "admin";
 const ownsVendor = (a: Actor, v: Vendor | undefined) => !!v && a.role === "vendor" && v.ownerId === a.id;
 
+export const isVendorOwnerBlocked = (db: Pick<DB, "users">, v: Vendor) =>
+  db.users.some((u) => u.id === v.ownerId && u.blocked);
+
 /** The vendor wrote by hand this recently → their AI assistant stays quiet in that chat */
 export const ASSISTANT_PAUSE_MS = 12 * 60 * 60 * 1000;
 
@@ -70,8 +73,8 @@ export const can = {
   /** Clients design invitations for their own events; admin can moderate */
   manageInvitation: (a: Actor, ownerId: string) => isAdmin(a) || (a.role === "client" && a.id === ownerId),
 
-  /** Public catalog: hidden vendors are visible only to owner and admin */
-  viewVendor: (a: Actor | null, v: Vendor) => !v.hidden || (!!a && (isAdmin(a) || ownsVendor(a, v))),
+  viewVendor: (a: Actor | null, v: Vendor, blocked = false) =>
+    (!!a && isAdmin(a)) || (!blocked && (!v.hidden || (!!a && ownsVendor(a, v)))),
 
   editVendor: (a: Actor, v: Vendor) => isAdmin(a) || ownsVendor(a, v),
   createVendor: (a: Actor) => isAdmin(a),

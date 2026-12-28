@@ -5,6 +5,7 @@ import { slugMatches } from "@/lib/text/slug";
 import { useActor } from "@/lib/session";
 import { vendorBalance } from "@/lib/payments/escrow";
 import { likeCount, ordersDone } from "../feed";
+import { isVendorOwnerBlocked } from "../policies";
 import { activeOffers, vendorOfOwner } from "../queries";
 import { useDB } from "../store";
 import type { DB, Vendor } from "../types";
@@ -90,15 +91,16 @@ export const useIsFavorite = (userId: string, vendorId: string) =>
   useDB((db) => db.favorites.some((f) => f.userId === userId && f.vendorId === vendorId));
 
 /** The public vendor page; the owner also sees switched-off services so they can be edited and turned back on */
-export const useVendorProfile = (slug: string, viewerId: string) =>
+export const useVendorProfile = (slug: string, viewerId: string, panel = false) =>
   useDB((db) => {
     const vendor = db.vendors.find((v) => v.slug === slug) ?? db.vendors.find((v) => slugMatches(v.slug, slug) || v.id === slug);
     if (!vendor) return { vendor: undefined, offers: [], posts: [], orders: 0, favorite: false };
     return {
       vendor,
+      blocked: isVendorOwnerBlocked(db, vendor),
       category: db.categories.find((c) => c.id === vendor.category),
       offers: vendor.ownerId === viewerId ? db.offers.filter((o) => o.vendorId === vendor.id) : activeOffers(db, vendor.id),
-      posts: db.posts.filter((p) => p.vendorId === vendor.id && !p.hidden).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      posts: db.posts.filter((p) => p.vendorId === vendor.id && (panel || !p.hidden)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
       orders: ordersDone(db, vendor),
       favorite: db.favorites.some((f) => f.userId === viewerId && f.vendorId === vendor.id),
     };

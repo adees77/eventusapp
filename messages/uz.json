@@ -1977,6 +1977,16 @@
     "chatEmpty": "Savolingizni yozing — qo'llab-quvvatlash jamoasi shu chatda javob beradi, siz bildirishnoma olasiz."
   },
   "acab": {
+    "blockAccount": "Hisobni bloklash",
+    "unblockAccount": "Hisobni blokdan chiqarish",
+    "blockedAccounts": "Bloklanganlar",
+    "accountBlocked": "Hisob bloklangan",
+    "blockVendorHint": "«{name}» ijrochisi hisobiga kira olmaydi. Profil va nashrlarni faqat administratorlar ko‘radi.",
+    "unblockVendorHint": "«{name}» ijrochisi yana kira oladi. Avval ko‘rinib turgan profil va nashrlar qayta ko‘rinadi.",
+    "postPromoted": "Nashr maxsus takliflarga qo‘shildi",
+    "postUnpromoted": "Nashr maxsus takliflardan olib tashlandi",
+    "promote": "Maxsus takliflarga qo‘shish",
+    "unpromote": "Maxsus takliflardan olib tashlash",
     "prepayDefault": "Oldindan toʻlov, %",
     "prepayHint": "Barcha ijrochilarning yangi bronlari uchun",
     "otherLanguages": "Boshqa tillar",

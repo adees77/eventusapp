@@ -1,6 +1,5 @@
 /**
- * «Особые предложения» — the slot for paid placement and, later, targeting. Today the admin marks a
- * vendor `promoted`; the feed shows only those, ordered by how well they fit the viewer. Targeting rules
+ * «Особые предложения» shows posts selected by the admin, ordered by how well they fit the viewer. Targeting rules
  * (category, city, event date, budget) plug in here without touching the feed screens: the audience is
  * computed once per request from what the client already told us (events, planner city), never from
  * personal data sent anywhere.
@@ -15,13 +14,11 @@ export interface Audience {
   city?: string;
 }
 
-/** A future campaign could carry its own targeting; for now a promoted vendor targets everyone */
+/** A future campaign could carry its own targeting */
 export interface PromoTargeting {
   categories?: CategoryId[];
   cities?: string[];
 }
-
-export const isPromoted = (v: Vendor) => !!v.promoted && !v.hidden;
 
 export function audienceOf(db: DB, actor: Actor | null, needs: Set<string>): Audience {
   const city = actor?.role === "client" ? db.events.find((e) => e.clientId === actor.id && e.city)?.city : undefined;

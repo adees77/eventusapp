@@ -106,6 +106,7 @@ export const postFromRow = (p: PostRow): Post => ({
   baseLikes: p.base_likes,
   ratio: Number(p.ratio),
   hidden: p.hidden,
+  promoted: p.promoted || undefined,
   createdAt: p.created_at,
 });
 

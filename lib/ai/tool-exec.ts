@@ -6,7 +6,7 @@
 import { addDays, format, parseISO } from "date-fns";
 import { getAvailability } from "@/lib/data/availability";
 import type { Actor } from "@/lib/data/policies";
-import { can } from "@/lib/data/policies";
+import { can, isVendorOwnerBlocked } from "@/lib/data/policies";
 import { activeOffers, minPrice, searchVendors, type VendorResult } from "@/lib/data/queries";
 import type { ContentLocale, DB } from "@/lib/data/types";
 import {
@@ -130,7 +130,7 @@ export function executeTool(
     case "check_availability": {
       const i = parsed.data as import("./tool-defs").ToolInput<"check_availability">;
       const v = db.vendors.find((x) => x.id === i.vendor_id || x.slug === i.vendor_id);
-      if (!v || !can.viewVendor(actor, v)) return { error: "Vendor not found" };
+      if (!v || !can.viewVendor(actor, v, isVendorOwnerBlocked(db, v))) return { error: "Vendor not found" };
       return {
         vendor_id: v.id,
         name: v.name,
@@ -144,7 +144,7 @@ export function executeTool(
     case "get_vendor": {
       const i = parsed.data as import("./tool-defs").ToolInput<"get_vendor">;
       const v = db.vendors.find((x) => x.id === i.vendor_id || x.slug === i.vendor_id);
-      if (!v || !can.viewVendor(actor, v)) return { error: "Vendor not found" };
+      if (!v || !can.viewVendor(actor, v, isVendorOwnerBlocked(db, v))) return { error: "Vendor not found" };
       const offers = activeOffers(db, v.id);
       const r: VendorResult = {
         vendor: v,

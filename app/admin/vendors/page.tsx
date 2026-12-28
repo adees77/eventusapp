@@ -3,6 +3,7 @@
 import { MoreHorizontal, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { VendorBlockDialog } from "@/components/admin/vendor-block-dialog";
 import { Field, PageHeader, Segmented, inputClass } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -32,8 +33,9 @@ export default function AdminVendors() {
   const { t, tn, l } = useI18n();
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<Vendor | "new" | null>(null);
+  const [blocking, setBlocking] = useState<Vendor | null>(null);
   const [f, setF] = useState<AdminVendorFilter>("all");
-  const { rows, total, unverified, hidden } = useAdminVendors(q, f);
+  const { rows, total, unverified, hidden, blocked } = useAdminVendors(q, f);
   const categories = useCategories();
   const catName = (id: CategoryId) => l(categories.find((c) => c.id === id)?.name);
 
@@ -61,6 +63,7 @@ export default function AdminVendors() {
             { value: "all", label: `${t("common.all")} · ${total}` },
             { value: "unverified", label: `${t("acab.unverified")} · ${unverified}` },
             { value: "hidden", label: `${t("admin.hidden")} · ${hidden}` },
+            { value: "blocked", label: `${t("acab.blockedAccounts")} · ${blocked}` },
           ]}
         />
       </div>
@@ -83,13 +86,14 @@ export default function AdminVendors() {
           <span />
         </div>
         <ul className="divide-y divide-border">
-          {rows.map(({ vendor: v, activeOffers: offers }) => {
+          {rows.map(({ vendor: v, activeOffers: offers, blocked }) => {
+            const status = t(blocked ? "acab.accountBlocked" : v.hidden ? "admin.hidden" : "admin.visible");
             return (
               <li
                 key={v.id}
                 className={cn(
                   "grid grid-cols-[1fr_40px] items-center gap-x-4 gap-y-1 px-4 py-3 md:grid-cols-[1fr_160px_120px_72px_72px_120px_40px]",
-                  v.hidden && "bg-muted/40",
+                  (blocked || v.hidden) && "bg-muted/40",
                 )}
               >
                 <div className="flex min-w-0 items-center gap-3">
@@ -98,18 +102,17 @@ export default function AdminVendors() {
                     <div className="flex items-center gap-1.5">
                       <Link
                         href={routes.adminVendor(v.slug)}
-                        className={cn("truncate text-sm font-medium hover:underline", v.hidden && "text-muted-foreground")}
+                        className={cn("truncate text-sm font-medium hover:underline", (blocked || v.hidden) && "text-muted-foreground")}
                       >
                         {v.name}
                       </Link>
                       {v.verified && <VerifiedSeal />}
-                      {v.promoted && <span className="rounded-full bg-sun/30 px-2 py-0.5 text-[10px] font-medium text-ink dark:text-sun">{t("acab.promoted")}</span>}
                     </div>
                     {(v.customDirections?.length ?? 0) > 0 && (
                       <div className="mt-0.5 truncate text-xs text-primary">{v.customDirections!.join(" · ")}</div>
                     )}
                     <div className="truncate text-xs text-muted-foreground md:hidden">
-                      {catName(v.category)} · {l(CITIES[v.city])} · {v.hidden ? t("admin.hidden") : t("admin.visible")}
+                      {catName(v.category)} · {l(CITIES[v.city])} · {status}
                     </div>
                   </div>
                 </div>
@@ -118,8 +121,8 @@ export default function AdminVendors() {
                 <span className="hidden text-right text-sm tabular-nums md:block">{v.rating ? v.rating.toFixed(1) : "—"}</span>
                 <span className="hidden text-right text-sm tabular-nums md:block">{offers}</span>
                 <span className="hidden items-center gap-1.5 text-xs text-text-secondary md:flex">
-                  <span className={cn("size-1.5 rounded-full", v.hidden ? "bg-muted-foreground" : "bg-success")} />
-                  {v.hidden ? t("admin.hidden") : t("admin.visible")}
+                  <span className={cn("size-1.5 shrink-0 rounded-full", blocked ? "bg-destructive" : v.hidden ? "bg-muted-foreground" : "bg-success")} />
+                  {status}
                 </span>
                 <DropdownMenu>
                   <DropdownMenuTrigger
@@ -127,7 +130,7 @@ export default function AdminVendors() {
                       <button
                         type="button"
                         className="row-span-1 flex size-9 items-center justify-center justify-self-end rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-                        aria-label={t("admin.edit")}
+                        aria-label={t("common.more")}
                       />
                     }
                   >
@@ -136,14 +139,14 @@ export default function AdminVendors() {
                   <DropdownMenuContent align="end" className="w-56">
                     <DropdownMenuItem render={<Link href={routes.adminVendor(v.slug)} />}>{t("acab.openProfile")}</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => setEditing(v)}>{t("admin.edit")}</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => run(() => updateVendor(v.id, { promoted: !v.promoted }))}>
-                      {v.promoted ? t("acab.unpromote") : t("acab.promote")}
-                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => run(() => updateVendor(v.id, { hidden: !v.hidden }))}>
                       {v.hidden ? t("admin.show") : t("admin.hide")}
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => run(() => updateVendor(v.id, { verified: !v.verified }))}>
                       {v.verified ? t("admin.unverify") : t("admin.verify")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className={cn(!blocked && "text-destructive")} onClick={() => setBlocking(v)}>
+                      {t(blocked ? "acab.unblockAccount" : "acab.blockAccount")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -152,6 +155,8 @@ export default function AdminVendors() {
           })}
         </ul>
       </div>
+
+      <VendorBlockDialog vendor={blocking} onClose={() => setBlocking(null)} />
 
       <Dialog open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="sm:max-w-md">

@@ -1,7 +1,8 @@
 "use client";
 
 /** The feed, a post card in the viewer, reviews. Supabase: a ranked feed RPC + per-post joins. */
-import type { Actor } from "../policies";
+import { useActor } from "@/lib/session";
+import { can, isVendorOwnerBlocked, type Actor } from "../policies";
 import { feedItem, hadDealWith, ordersDone, reviewableBooking, searchPosts, similarPosts, type FeedFilters } from "../feed";
 import { activeOffers, minPrice } from "../queries";
 import { getDB, useDB } from "../store";
@@ -10,7 +11,13 @@ import type { Post, Vendor } from "../types";
 export const useFeed = (filters: FeedFilters, actor: Actor | null) => useDB((db) => searchPosts(db, filters, actor));
 
 /** All posts by id — the viewer keeps its own frozen order over them */
-export const usePostIndex = () => useDB((db) => db.posts);
+export function usePostIndex() {
+  const actor = useActor();
+  return useDB((db) => {
+    const visible = new Set(db.vendors.filter((v) => can.viewVendor(actor, v, isVendorOwnerBlocked(db, v))).map((v) => v.id));
+    return db.posts.filter((p) => visible.has(p.vendorId));
+  });
+}
 
 /** Non-reactive: ids of posts similar to `post` (button handler) */
 export const readSimilarPosts = (post: Post, exclude: Set<string>) => similarPosts(getDB(), post, exclude);

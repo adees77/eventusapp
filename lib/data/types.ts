@@ -331,6 +331,7 @@ export interface Post {
   /** height / width of the first photo, drives the masonry layout */
   ratio: number;
   hidden?: boolean;
+  promoted?: boolean;
   createdAt: string;
 }
 
