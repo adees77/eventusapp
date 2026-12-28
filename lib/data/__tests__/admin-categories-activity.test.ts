@@ -69,4 +69,17 @@ describe("admin categories & user activity", () => {
     expect(selectAdminUsers(db, "", "vendor", "recent", "disabled").rows.map((r) => r.user.id)).toEqual(["v-off"]);
     expect(selectAdminUsers(db, "", "client", "recent", "disabled").rows.map((r) => r.user.id)).toEqual(["c-off"]);
   });
+
+  it("joins a vendor profile to its account even while they use the client cabinet", () => {
+    const seed = getDB();
+    const vendor = seed.vendors.find((v) => seed.users.some((u) => u.id === v.ownerId))!;
+    const db: DB = {
+      ...seed,
+      users: seed.users.map((u) => u.id === vendor.ownerId ? { ...u, role: "client", pushSubscribed: true } : u),
+    };
+    const { rows } = selectAdminUsers(db, vendor.slug, "vendor", "recent", "enabled");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ accountRole: "vendor", user: { id: vendor.ownerId, pushSubscribed: true }, vendor: { id: vendor.id } });
+    expect(selectAdminUsers(db, vendor.slug, "client").rows).toHaveLength(0);
+  });
 });

@@ -4,7 +4,7 @@ import { searchPosts } from "../feed";
 import { can } from "../policies";
 import { buildSeed, DEMO_CLIENT_ID, demoVendorOwnerId, nextDate } from "../seed";
 import type { Booking } from "../types";
-import { selectAdminPosts, selectAdminVendors } from "../views/admin";
+import { selectAdminPosts, selectAdminUsers } from "../views/admin";
 
 const db = buildSeed(new Date("2026-11-08T10:00:00"));
 
@@ -128,8 +128,8 @@ describe("blocked vendors in the admin panel", () => {
     }
     expect(selectAdminPosts(snapshot, "hidden").rows[0]?.post.id).toBe(post.id);
     expect(selectAdminPosts(snapshot, "promoted").rows[0]?.post.id).toBe(post.id);
-    expect(selectAdminVendors(blocked, vendor.slug, "all").rows).toHaveLength(0);
-    expect(selectAdminVendors(blocked, vendor.slug, "blocked").rows[0]?.vendor.id).toBe(vendor.id);
+    expect(selectAdminUsers(blocked, vendor.slug, "vendor").rows).toHaveLength(0);
+    expect(selectAdminUsers(blocked, vendor.slug, "vendor", "recent", "all", "blocked").rows[0]?.vendor?.id).toBe(vendor.id);
   });
 });
 

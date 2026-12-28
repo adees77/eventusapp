@@ -63,7 +63,7 @@ export function VendorProfile({ slug: rawSlug, panel = false }: { slug: string; 
   const params = useSearchParams();
   const tab = TABS.find((k) => k === params.get("tab")) ?? "posts";
   const setTab = (k: (typeof TABS)[number]) =>
-    router.replace(panel ? `${routes.adminVendor(slug)}${k === "posts" ? "" : `?tab=${k}`}` : routes.vendor(slug, k), { scroll: false });
+    router.replace(panel ? routes.adminVendor(slug, k) : routes.vendor(slug, k), { scroll: false });
   const bannerRef = useRef<HTMLInputElement>(null);
   const [openPost, setOpenPost] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
@@ -81,8 +81,8 @@ export function VendorProfile({ slug: rawSlug, panel = false }: { slug: string; 
     return (
       <div className="mx-auto flex max-w-sm flex-1 flex-col items-center justify-center gap-4 px-4 py-24 text-center">
         <p className="font-heading tracking-[-0.025em] text-2xl">{t(panel && blocked ? "acab.accountBlocked" : "vendor.notFound")}</p>
-        <LinkButton href={panel ? routes.adminVendors : routes.feed} variant="outline">
-          {panel ? t("acab.backToVendors") : t("nav.catalog")}
+        <LinkButton href={panel ? routes.adminUsersForRole("vendor") : routes.feed} variant="outline">
+          {panel ? t("acab.backToUsers") : t("nav.catalog")}
         </LinkButton>
       </div>
     );
@@ -214,9 +214,9 @@ export function VendorProfile({ slug: rawSlug, panel = false }: { slug: string; 
     <div className="pb-28 lg:pb-16">
       <div className="container-app pt-4 md:pt-8">
         {panel && (
-          <LinkButton href={routes.adminVendors} variant="ghost" className="mb-4 h-9 px-3">
+          <LinkButton href={routes.adminUsersForRole("vendor")} variant="ghost" className="mb-4 h-9 px-3">
             <ArrowLeft className="size-4" />
-            {t("acab.backToVendors")}
+            {t("acab.backToUsers")}
           </LinkButton>
         )}
         {!isOwner && !panel && (

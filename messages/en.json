@@ -1110,6 +1110,7 @@
     "aiContinue": "Continue"
   },
   "acab": {
+    "availableAccounts": "Available",
     "pushFilter": "Push notifications",
     "pushEnabled": "Push enabled",
     "pushDisabled": "Push disabled",
@@ -1198,7 +1199,7 @@
     "unpromote": "Remove from special offers",
     "suggestedDirections": "Directions from vendors",
     "suggestedDirectionsHint": "In their own words, by hand or via the AI assistant. Frequent ones can be added as a category in settings.",
-    "backToVendors": "Back to vendors",
+    "backToUsers": "Back to users",
     "categoryName": "New category name",
     "categoriesHint": "Tap a category to change its name in each language, its icon and its fee.",
     "categoryFee": "Fee per deal",

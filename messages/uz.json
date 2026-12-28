@@ -1977,6 +1977,8 @@
     "chatEmpty": "Savolingizni yozing — qo'llab-quvvatlash jamoasi shu chatda javob beradi, siz bildirishnoma olasiz."
   },
   "acab": {
+    "availableAccounts": "Mavjud",
+    "backToUsers": "Foydalanuvchilarga qaytish",
     "pushFilter": "Push-bildirishnomalar",
     "pushEnabled": "Push yoqilgan",
     "pushDisabled": "Push o‘chirilgan",

@@ -1711,6 +1711,8 @@
     "notFound": "Макала табылган жок"
   },
   "acab": {
+    "availableAccounts": "Жеткиликтүү",
+    "backToUsers": "Колдонуучуларга кайтуу",
     "pushFilter": "Push-билдирмелер",
     "pushEnabled": "Push күйгүзүлгөн",
     "pushDisabled": "Push өчүрүлгөн",

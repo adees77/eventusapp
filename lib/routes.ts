@@ -5,6 +5,7 @@ import { latinSlug } from "@/lib/text/slug";
  */
 export type VendorTab = "posts" | "details" | "services" | "reviews";
 export type InvitationTab = "design" | "share";
+const ADMIN_USERS = "/admin/users";
 
 const q = (params: Record<string, string | number | undefined | null>) => {
   const s = new URLSearchParams(Object.entries(params).flatMap(([k, v]) => (v === undefined || v === null || v === "" ? [] : [[k, String(v)]])));
@@ -99,12 +100,12 @@ export const routes = {
   adminFinance: "/admin/finance",
   adminVerification: "/admin/verification",
   adminComplaints: "/admin/complaints",
-  adminVendors: "/admin/vendors",
   /** The public profile as the panel sees it (the panel lives on its own host, the main site has no admin session) */
-  adminVendor: (slug: string) => `/admin/vendors/${latinSlug(slug)}`,
+  adminVendor: (slug: string, tab?: VendorTab) => `${ADMIN_USERS}/vendors/${latinSlug(slug)}${q({ tab: tab === "posts" ? undefined : tab })}`,
   /** The short public link a vendor pastes into other social networks: eventusai.app/v/name */
   vendorShort: (slug: string) => `/v/${latinSlug(slug)}`,
-  adminUsers: "/admin/users",
+  adminUsers: ADMIN_USERS,
+  adminUsersForRole: (role: "all" | "client" | "vendor") => `${ADMIN_USERS}${q({ role: role === "all" ? undefined : role })}`,
   /** support chats with clients and vendors */
   adminMessages: "/admin/messages",
   adminBroadcasts: "/admin/messages/broadcasts",

@@ -138,17 +138,46 @@ function effectiveLastActive(db: DB, u: User): string | undefined {
 }
 
 export type AdminPushFilter = "all" | "enabled" | "disabled";
+export type AdminAccountFilter = "available" | "unverified" | "hidden" | "blocked";
 
-export function selectAdminUsers(db: DB, q: string, role: Role | "all", sort: AdminUserSort = "recent", push: AdminPushFilter = "all") {
+export function selectAdminUsers(
+  db: DB,
+  q: string,
+  role: Role | "all",
+  sort: AdminUserSort = "recent",
+  push: AdminPushFilter = "all",
+  status: AdminAccountFilter | "all" = role === "vendor" ? "available" : "all",
+) {
   const needle = q.trim().toLowerCase();
-  const match = (u: User) =>
-    (role === "all" || u.role === role) &&
-    (push === "all" || (u.role !== "admin" && u.pushSubscribed === (push === "enabled"))) &&
-    (!needle || `${u.name} ${u.email ?? ""}`.toLowerCase().includes(needle));
-  const enriched = db.users.filter(match).map((u) => ({
-    user: u,
-    bookings: db.bookings.filter((b) => b.clientId === u.id).length,
-    lastActiveAt: effectiveLastActive(db, u),
+  const byOwner = new Map(db.vendors.map((v) => [v.ownerId, v]));
+  const users = new Map(db.users.map((u) => [u.id, u]));
+  for (const vendor of db.vendors) {
+    if (!users.has(vendor.ownerId)) {
+      users.set(vendor.ownerId, { id: vendor.ownerId, role: "vendor", name: vendor.name, createdAt: vendor.createdAt });
+    }
+  }
+  const accounts = Array.from(users.values(), (user) => {
+    const vendor = byOwner.get(user.id);
+    // An account that uses both cabinets still owns the vendor profile.
+    const accountRole: Role = vendor && user.role !== "admin" ? "vendor" : user.role;
+    return { user, vendor, accountRole };
+  }).filter(({ user, vendor, accountRole }) =>
+    (role === "all" || accountRole === role) &&
+    (push === "all" || (accountRole !== "admin" && user.pushSubscribed === (push === "enabled"))) &&
+    (!needle || [user.name, user.email, vendor?.name, vendor?.slug].some((value) => value?.toLowerCase().includes(needle))),
+  );
+  const available = accounts.filter(({ user }) => !user.blocked);
+  const blocked = accounts.filter(({ user }) => user.blocked);
+  const unverified = available.filter(({ vendor }) => vendor && !vendor.verified);
+  const hidden = available.filter(({ vendor }) => vendor?.hidden);
+  const matching = { all: accounts, available, blocked, unverified, hidden };
+  const enriched = matching[status].map(({ user, vendor, accountRole }) => ({
+    user,
+    vendor,
+    accountRole,
+    bookings: db.bookings.filter((b) => b.clientId === user.id).length,
+    lastActiveAt: effectiveLastActive(db, user),
+    activeOffers: vendor ? db.offers.filter((o) => o.vendorId === vendor.id && o.active).length : 0,
   }));
   enriched.sort((a, b) =>
     sort === "recent"
@@ -157,11 +186,12 @@ export function selectAdminUsers(db: DB, q: string, role: Role | "all", sort: Ad
   );
   return {
     rows: enriched,
-    total: db.users.length,
+    total: users.size,
+    counts: { available: available.length, unverified: unverified.length, hidden: hidden.length, blocked: blocked.length },
   };
 }
-export const useAdminUsers = (q: string, role: Role | "all", sort: AdminUserSort, push: AdminPushFilter) =>
-  useDB((db) => selectAdminUsers(db, q, role, sort, push));
+export const useAdminUsers = (q: string, role: Role | "all", sort: AdminUserSort, push: AdminPushFilter, status: AdminAccountFilter | "all") =>
+  useDB((db) => selectAdminUsers(db, q, role, sort, push, status));
 
 export type UserActivityKind = "booking" | "review" | "post" | "message" | "online" | "signup";
 
@@ -266,35 +296,6 @@ export function selectAdminPosts(db: DB, f: "recent" | "hidden" | "promoted") {
 export const useAdminPosts = (f: "recent" | "hidden" | "promoted") => useDB((db) => selectAdminPosts(db, f));
 
 // ── Vendors ───────────────────────────────────────────────────
-
-export type AdminVendorFilter = "all" | "unverified" | "hidden" | "blocked";
-
-export function selectAdminVendors(db: DB, q: string, f: AdminVendorFilter) {
-  const needle = q.trim().toLowerCase();
-  const blocked = blockedVendorIds(db);
-  const available = db.vendors.filter((v) => !blocked.has(v.id));
-  const vendors = f === "blocked" ? db.vendors.filter((v) => blocked.has(v.id)) : available;
-  return {
-    rows: vendors
-      .filter((v) => !needle || `${v.name} ${v.slug}`.toLowerCase().includes(needle))
-      .filter((v) => {
-        if (f === "unverified") return !v.verified;
-        if (f === "hidden") return v.hidden;
-        return true;
-      })
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map((v) => ({
-        vendor: v,
-        blocked: blocked.has(v.id),
-        activeOffers: db.offers.filter((o) => o.vendorId === v.id && o.active).length,
-      })),
-    total: available.length,
-    unverified: available.filter((v) => !v.verified).length,
-    hidden: available.filter((v) => v.hidden).length,
-    blocked: blocked.size,
-  };
-}
-export const useAdminVendors = (q: string, f: AdminVendorFilter) => useDB((db) => selectAdminVendors(db, q, f));
 
 /** Directions vendors wrote in their own words, most frequent first (case-insensitive) */
 export function selectSuggestedDirections(db: Pick<DB, "vendors">) {

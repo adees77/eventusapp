@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Flag, Gavel, Images, LayoutDashboard, MessageCircle, Receipt, Settings, Star, Store, Users, Wallet } from "lucide-react";
+import { BadgeCheck, Flag, Gavel, Images, LayoutDashboard, MessageCircle, Receipt, Settings, Star, Users, Wallet } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { CabinetShell, RoleGate, type CabinetGroup } from "@/components/layout/cabinet-shell";
@@ -76,7 +76,6 @@ function AdminCabinet({ children }: { children: React.ReactNode }) {
       items: [
         { href: routes.adminVerification, label: "mod.verification", icon: BadgeCheck, badge: waiting },
         { href: routes.adminComplaints, label: "mod.complaints", icon: Flag, badge: complaints },
-        { href: routes.adminVendors, label: "acab.vendors", icon: Store },
         { href: routes.adminUsers, label: "acab.users", icon: Users },
         { href: routes.adminPosts, label: "profile.tabPosts", icon: Images },
         { href: routes.adminReviews, label: "profile.tabReviews", icon: Star },
