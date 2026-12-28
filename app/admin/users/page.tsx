@@ -22,6 +22,8 @@ import { useI18n } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
+const VENDOR_GRID = "@min-[52rem]:grid @min-[52rem]:grid-cols-[minmax(0,1fr)_8rem_5.5rem_4rem_4.5rem_7rem_2.5rem] @min-[52rem]:gap-x-4";
+
 export default function AdminUsersPage() {
   return (
     <Suspense>
@@ -105,97 +107,142 @@ function AdminUsers() {
       </div>
 
       {rows.length ? (
-        <ul className="divide-y divide-border rounded-2xl bg-card">
-          {rows.map(({ user, vendor: profile, accountRole, bookings, lastActiveAt, activeOffers }) => {
-            const vendor = isVendorTab ? profile : undefined;
-            const name = vendor?.name || user.name || user.email || user.id;
-            const showProfile = vendor && !user.blocked;
-            const category = showProfile && l(categories.find((c) => c.id === vendor.category)?.name);
-            const city = showProfile && l(CITIES[vendor.city]);
-            return (
-              <li key={user.id} className={cn("flex flex-wrap items-center gap-3 px-4 py-3", user.blocked && "bg-muted/40")}>
-                <Monogram name={name} className="size-9 rounded-full text-sm" />
-                <div className="min-w-0 flex-1">
-                  <div className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
-                    {showProfile ? (
-                      <Link href={routes.adminVendor(vendor.slug)} className="truncate hover:underline">{name}</Link>
-                    ) : (
-                      <span className={cn("truncate", user.blocked && "text-muted-foreground line-through")}>{name}</span>
-                    )}
-                    {showProfile && vendor.verified && <VerifiedSeal />}
-                  </div>
-                  <div className="truncate text-xs text-muted-foreground">
-                    {t(`roles.${accountRole}`)}
-                    {user.email && ` · ${user.email}`}
-                    {user.createdAt && ` · ${date(user.createdAt.slice(0, 10), "d MMM yyyy")}`}
-                    {accountRole === "client" && ` · ${t("acab.bookingsCount", { n: bookings })}`}
-                    {lastActiveAt
-                      ? ` · ${t("acab.lastActive", { time: date(lastActiveAt, lastActiveAt.length > 10 ? "d MMM, HH:mm" : "d MMM yyyy") })}`
-                      : ` · ${t("acab.lastActiveNever")}`}
-                  </div>
-                  {showProfile && (
-                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-text-secondary">
-                      {category && <span>{category}</span>}
-                      {city && <span>{city}</span>}
-                      <span>{t("admin.rating")} {vendor.rating ? num(vendor.rating) : "—"}</span>
-                      <span>{t("admin.offers")} {num(activeOffers)}</span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className={cn("size-1.5 rounded-full", vendor.hidden ? "bg-muted-foreground" : "bg-success")} />
-                        {t(vendor.hidden ? "admin.hidden" : "admin.visible")}
-                      </span>
-                      {!!vendor.customDirections?.length && <span className="text-primary">{vendor.customDirections.join(" · ")}</span>}
-                    </div>
-                  )}
-                  {vendor && user.blocked && (
-                    <div className="mt-1 text-xs text-destructive">{t("acab.accountBlocked")}</div>
-                  )}
-                  {accountRole !== "admin" && user.pushSubscribed !== undefined && (
-                    <div className={cn("mt-1 flex w-fit items-center gap-1.5 text-xs", user.pushSubscribed ? "text-primary" : "text-muted-foreground")}>
-                      {user.pushSubscribed ? <Bell className="size-3.5" /> : <BellOff className="size-3.5" />}
-                      {t(user.pushSubscribed ? "acab.pushEnabled" : "acab.pushDisabled")}
-                    </div>
-                  )}
-                </div>
-                {accountRole !== "admin" && (
-                  vendor ? (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" aria-label={t("common.more")} />}>
-                        <MoreHorizontal />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-56">
-                        {!user.blocked && (
-                          <>
-                            <DropdownMenuItem render={<Link href={routes.adminVendor(vendor.slug)} />}>{t("acab.openProfile")}</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => setEditing(vendor)}>{t("admin.edit")}</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => run(() => updateVendor(vendor.id, { hidden: !vendor.hidden }))}>
-                              {t(vendor.hidden ? "admin.show" : "admin.hide")}
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => run(() => updateVendor(vendor.id, { verified: !vendor.verified }))}>
-                              {t(vendor.verified ? "admin.unverify" : "admin.verify")}
-                            </DropdownMenuItem>
-                          </>
+        <div className={cn("rounded-2xl bg-card", isVendorTab && "@container overflow-hidden")}>
+          {isVendorTab && (
+            <div aria-hidden="true" className={cn("hidden items-center border-b border-border px-4 py-3 text-xs text-muted-foreground", VENDOR_GRID)}>
+              <span>{t("admin.name")}</span>
+              <span>{t("admin.category")}</span>
+              <span>{t("admin.city")}</span>
+              <span className="text-right">{t("admin.rating")}</span>
+              <span className="text-right">{t("admin.offers")}</span>
+              <span>{t("admin.status")}</span>
+              <span />
+            </div>
+          )}
+          <ul className="divide-y divide-border">
+            {rows.map(({ user, vendor: profile, accountRole, bookings, lastActiveAt, activeOffers }) => {
+              const vendor = isVendorTab ? profile : undefined;
+              const name = vendor?.name || user.name || user.email || user.id;
+              const showProfile = vendor && !user.blocked;
+              const category = showProfile && l(categories.find((c) => c.id === vendor.category)?.name);
+              const city = showProfile && l(CITIES[vendor.city]);
+              const vendorStatus = user.blocked ? t("acab.accountBlocked") : vendor ? t(vendor.hidden ? "admin.hidden" : "admin.visible") : null;
+              const statusDot = user.blocked ? "bg-destructive" : vendor?.hidden ? "bg-muted-foreground" : "bg-success";
+              return (
+                <li key={user.id} className={cn("flex flex-wrap items-center gap-3 px-4 py-3", vendor && VENDOR_GRID, user.blocked && "bg-muted/40")}>
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <Monogram name={name} className="size-9 rounded-full text-sm" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
+                        {showProfile ? (
+                          <Link href={routes.adminVendor(vendor.slug)} className="truncate hover:underline">{name}</Link>
+                        ) : (
+                          <span className={cn("truncate", user.blocked && "text-muted-foreground line-through")}>{name}</span>
                         )}
-                        <DropdownMenuItem className={cn(!user.blocked && "text-destructive")} onClick={() => setBlocking(vendor)}>
-                          {t(user.blocked ? "acab.unblockAccount" : "acab.blockAccount")}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  ) : (
-                    <Button
-                      variant="outline"
-                      className="h-8 px-3 text-xs"
-                      onClick={() => run(() => setUserBlocked(user.id, !user.blocked), {
-                        notice: t(user.blocked ? "acab.unblocked" : "acab.blocked"),
-                      })}
-                    >
-                      {t(user.blocked ? "acab.unblock" : "acab.block")}
-                    </Button>
-                  )
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                        {showProfile && vendor.verified && <VerifiedSeal />}
+                      </div>
+                      <div className={cn("truncate text-xs text-muted-foreground", isVendorTab && "@min-[52rem]:whitespace-normal @min-[52rem]:wrap-break-word")}>
+                        {t(`roles.${accountRole}`)}
+                        {user.email && ` · ${user.email}`}
+                        {user.createdAt && ` · ${date(user.createdAt.slice(0, 10), "d MMM yyyy")}`}
+                        {accountRole === "client" && ` · ${t("acab.bookingsCount", { n: bookings })}`}
+                        {lastActiveAt
+                          ? ` · ${t("acab.lastActive", { time: date(lastActiveAt, lastActiveAt.length > 10 ? "d MMM, HH:mm" : "d MMM yyyy") })}`
+                          : ` · ${t("acab.lastActiveNever")}`}
+                      </div>
+                      {showProfile && (
+                        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-text-secondary @min-[52rem]:hidden">
+                          {category && <span>{category}</span>}
+                          {city && <span>{city}</span>}
+                          <span>{t("admin.rating")} {vendor.rating ? num(vendor.rating) : "—"}</span>
+                          <span>{t("admin.offers")} {num(activeOffers)}</span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className={cn("size-1.5 rounded-full", statusDot)} />
+                            {vendorStatus}
+                          </span>
+                        </div>
+                      )}
+                      {showProfile && !!vendor.customDirections?.length && (
+                        <div className="mt-1 truncate text-xs text-primary">{vendor.customDirections.join(" · ")}</div>
+                      )}
+                      {vendor && user.blocked && (
+                        <div className="mt-1 text-xs text-destructive @min-[52rem]:hidden">{vendorStatus}</div>
+                      )}
+                      {accountRole !== "admin" && user.pushSubscribed !== undefined && (
+                        <div className={cn("mt-1 flex w-fit items-center gap-1.5 text-xs", user.pushSubscribed ? "text-primary" : "text-muted-foreground")}>
+                          {user.pushSubscribed ? <Bell className="size-3.5" /> : <BellOff className="size-3.5" />}
+                          {t(user.pushSubscribed ? "acab.pushEnabled" : "acab.pushDisabled")}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  {vendor && (
+                    <div className="col-span-5 hidden grid-cols-subgrid items-center text-sm text-text-secondary @min-[52rem]:grid">
+                      {showProfile ? (
+                        <>
+                          <span className="truncate" title={category || undefined}>
+                            <span className="sr-only">{t("admin.category")} </span>{category || "—"}
+                          </span>
+                          <span className="truncate" title={city || undefined}>
+                            <span className="sr-only">{t("admin.city")} </span>{city || "—"}
+                          </span>
+                          <span className="text-right tabular-nums">
+                            <span className="sr-only">{t("admin.rating")} </span>{vendor.rating ? num(vendor.rating) : "—"}
+                          </span>
+                          <span className="text-right tabular-nums">
+                            <span className="sr-only">{t("admin.offers")} </span>{num(activeOffers)}
+                          </span>
+                        </>
+                      ) : <span className="col-span-4" />}
+                      {vendorStatus && (
+                        <span className={cn("flex items-center gap-1.5 text-xs", user.blocked && "text-destructive")}>
+                          <span className={cn("size-1.5 shrink-0 rounded-full", statusDot)} />
+                          {vendorStatus}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {accountRole !== "admin" && (
+                    vendor ? (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" aria-label={t("common.more")} />}>
+                          <MoreHorizontal />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-56">
+                          {showProfile && (
+                            <>
+                              <DropdownMenuItem render={<Link href={routes.adminVendor(vendor.slug)} />}>{t("acab.openProfile")}</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => setEditing(vendor)}>{t("admin.edit")}</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => run(() => updateVendor(vendor.id, { hidden: !vendor.hidden }))}>
+                                {t(vendor.hidden ? "admin.show" : "admin.hide")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => run(() => updateVendor(vendor.id, { verified: !vendor.verified }))}>
+                                {t(vendor.verified ? "admin.unverify" : "admin.verify")}
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                          <DropdownMenuItem className={cn(!user.blocked && "text-destructive")} onClick={() => setBlocking(vendor)}>
+                            {t(user.blocked ? "acab.unblockAccount" : "acab.blockAccount")}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        className="h-8 px-3 text-xs"
+                        onClick={() => run(() => setUserBlocked(user.id, !user.blocked), {
+                          notice: t(user.blocked ? "acab.unblocked" : "acab.blocked"),
+                        })}
+                      >
+                        {t(user.blocked ? "acab.unblock" : "acab.block")}
+                      </Button>
+                    )
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       ) : (
         <Empty>{t("acab.usersEmpty")}</Empty>
       )}
