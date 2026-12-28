@@ -17,7 +17,7 @@ declare
   panel_secret text := repeat('smoke', 8);
   unpaid_conv uuid; handoff_message uuid; handoff_reply uuid;
   broadcast uuid := gen_random_uuid();
-  letter uuid; second_letter uuid; report jsonb;
+  letter uuid; second_letter uuid; report jsonb; draft_booking uuid; draft_offer uuid;
   d1 date := current_date + 30;
   d2 date := current_date + 31;
 begin
@@ -221,6 +221,16 @@ begin
   res := public.admin_support_broadcast_audience(panel_secret,'vendor','inactive',30,0,0);
   assert exists(select 1 from jsonb_array_elements(res) x where x->>'id'=beginner::text), 'FAIL: inactive vendor with no posts omitted';
   assert not exists(select 1 from jsonb_array_elements(res) x where x->>'id'=vo::text), 'FAIL: active vendor matched inactive filter';
+  select o.id into strict draft_offer from public.offers o join public.vendors v on v.id=o.vendor_id where v.owner_id=beginner;
+  perform set_config('request.jwt.claims', json_build_object('sub',c3,'role','authenticated')::text,true);
+  perform set_config('role','authenticated',true);
+  draft_booking := (public.create_booking(draft_offer,d1+60,1)).id;
+  perform set_config('role','none',true);
+  res := public.admin_support_broadcast_audience(panel_secret,'vendor','inactive',30,0,0);
+  assert exists(select 1 from jsonb_array_elements(res) x where x->>'id'=beginner::text), 'FAIL: booking draft counted as request';
+  update public.bookings set requested_at=now() where id=draft_booking;
+  res := public.admin_support_broadcast_audience(panel_secret,'vendor','inactive',30,0,0);
+  assert not exists(select 1 from jsonb_array_elements(res) x where x->>'id'=beginner::text), 'FAIL: submitted request ignored';
   assert public.eventus_push_preference(panel_secret,c1,'enable','https://fcm.googleapis.com/fcm/send/smoke-broadcast',
     'client-test-key','client-test-auth','ru');
   assert public.admin_support_broadcast_send(panel_secret,broadcast,array[c1,c2,ad,c2],'Test broadcast',
