@@ -8,9 +8,7 @@ import { PostDialog } from "@/components/feed/post-dialog";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { useAuth } from "@/lib/auth/store";
-import { clientFeedCity } from "@/lib/data/feed";
-import { useDB } from "@/lib/data/store";
-import { useFeed } from "@/lib/data/views/feed";
+import { useClientFeedCity, useFeed } from "@/lib/data/views/feed";
 import { useFeedPrefs } from "@/lib/feed-prefs";
 import type { CategoryId } from "@/lib/data/types";
 import { useI18n } from "@/lib/i18n";
@@ -36,7 +34,7 @@ function Feed() {
   const session = useActor();
   const userId = useAuth((s) => s.userId);
   const actor = userId ? session : null;
-  const city = useDB((db) => clientFeedCity(db, actor));
+  const city = useClientFeedCity(actor);
   const cityScope = actor?.role === "client" ? { city } : undefined;
   const needsCity = !!cityScope && !city;
 

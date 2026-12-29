@@ -3,12 +3,13 @@
 /** The feed, a post card in the viewer, reviews. Supabase: a ranked feed RPC + per-post joins. */
 import { useActor } from "@/lib/session";
 import { can, isVendorOwnerBlocked, type Actor } from "../policies";
-import { feedItem, hadDealWith, ordersDone, reviewableBooking, searchPosts, similarPosts, type FeedFilters } from "../feed";
+import { clientFeedCity, feedItem, hadDealWith, ordersDone, reviewableBooking, searchPosts, similarPosts, type FeedFilters } from "../feed";
 import { activeOffers, minPrice } from "../queries";
 import { getDB, useDB } from "../store";
 import type { Post, Vendor } from "../types";
 
 export const useFeed = (filters: FeedFilters, actor: Actor | null) => useDB((db) => searchPosts(db, filters, actor));
+export const useClientFeedCity = (actor: Actor | null) => useDB((db) => clientFeedCity(db, actor));
 
 /** All posts by id — the viewer keeps its own frozen order over them */
 export function usePostIndex(cityScope?: { city: string | undefined }) {
