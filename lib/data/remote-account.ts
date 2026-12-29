@@ -137,7 +137,8 @@ export async function pullAccount(userId: string): Promise<RemoteAccount | "onbo
   };
 
   if (profile.role !== "admin") {
-    const { data: v } = await db.from("vendors").select("*").eq("owner_id", userId).maybeSingle();
+    const { data: v, error: vendorError } = await db.from("vendors").select("*").eq("owner_id", userId).maybeSingle();
+    if (vendorError && profile.role === "vendor") return null;
     if (v) {
       account.vendor = vendorFromRow(v);
       const [{ data: offers }, { data: posts }] = await Promise.all([

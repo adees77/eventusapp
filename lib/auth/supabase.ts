@@ -6,7 +6,7 @@
  * account (live mode). The `profiles` row is created by the on_auth_user_created trigger and is
  * the source of truth for the admin role.
  */
-import type { User as SupabaseUser } from "@supabase/supabase-js";
+import { isAuthSessionMissingError, type User as SupabaseUser } from "@supabase/supabase-js";
 import { routes } from "@/lib/routes";
 import { supabase } from "@/lib/supabase/client";
 
@@ -20,6 +20,8 @@ export interface LiveUser {
   provider: "google" | "email";
   /** profiles.role = 'admin' (set by hand in the database) */
   isAdmin: boolean;
+  role: "client" | "vendor";
+  needsOnboarding: boolean;
   /** profiles.blocked — set from the admin panel; such an account is signed out at once */
   blocked: boolean;
 }
@@ -44,15 +46,18 @@ function failure(error: { code?: string; status?: number; message?: string }): L
 }
 
 async function toLiveUser(user: SupabaseUser): Promise<LiveUser> {
-  const { data: profile } = await supabase().from("profiles").select("name, role, blocked").eq("id", user.id).maybeSingle();
+  const { data: profile, error } = await supabase().from("profiles").select("name, role, blocked, needs_onboarding").eq("id", user.id).maybeSingle();
+  if (error || !profile) throw new LiveAuthError("network", "Account profile is unavailable");
   const meta = user.user_metadata ?? {};
   return {
     id: user.id,
     email: (user.email ?? "").toLowerCase(),
-    name: profile?.name || String(meta.full_name ?? meta.name ?? ""),
+    name: profile.name || String(meta.full_name ?? meta.name ?? ""),
     provider: user.app_metadata?.provider === "google" ? "google" : "email",
-    isAdmin: profile?.role === "admin",
-    blocked: profile?.blocked === true,
+    isAdmin: profile.role === "admin",
+    role: profile.role === "vendor" ? "vendor" : "client",
+    needsOnboarding: profile.needs_onboarding,
+    blocked: profile.blocked,
   };
 }
 
@@ -108,8 +113,15 @@ export async function startGoogleSignIn(asVendor: boolean): Promise<void> {
 
 /** The signed-in Supabase user, if any (after an OAuth redirect the client has already exchanged the code) */
 export async function currentLiveUser(): Promise<LiveUser | null> {
-  const { data } = await supabase().auth.getSession();
-  return data.session?.user ? toLiveUser(data.session.user) : null;
+  const { data, error } = await supabase().auth.getUser();
+  if (error) {
+    if (isAuthSessionMissingError(error)) return null;
+    const authError = failure(error);
+    if (authError.reason === "blocked") throw authError;
+    if (error.status === 401 || error.status === 403 || error.code === "refresh_token_not_found" || error.code === "refresh_token_already_used") return null;
+    throw authError;
+  }
+  return data.user ? toLiveUser(data.user) : null;
 }
 
 /** Access token of the live session — sent as `Authorization: Bearer` to our own API routes */

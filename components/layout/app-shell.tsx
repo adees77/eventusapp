@@ -2,7 +2,7 @@
 
 import { useUpdateWatcher } from "./update-watcher";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { LogoMark } from "@/components/brand/logo";
 import { ensureSessionBound, PANEL_ADMIN_ID, syncLiveSession, useAuth } from "@/lib/auth/store";
 import { toast } from "sonner";
@@ -12,7 +12,7 @@ import { useSession } from "@/lib/session";
 import { BottomNav } from "./bottom-nav";
 import { GuestBar } from "./guest-bar";
 import { Header } from "./header";
-import { HOME_BY_ROLE } from "./nav-items";
+import { HOME_BY_ROLE, PROFILE_BY_ROLE } from "./nav-items";
 import { routes } from "@/lib/routes";
 import { isInstalledApp } from "@/lib/pwa";
 import { useCaptureInstallPrompt } from "@/components/landing/install-prompt";
@@ -57,12 +57,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const user = useDataStore((s) => s.db?.users.find((u) => u.id === userId));
 
   // a new tab has an empty sessionStorage: wait until it is attached to the account
-  const ready = hydrated && mounted && (!userId || bound);
+  const [restored, setRestored] = useState<boolean | null>(null);
+  const authCallback = pathname === routes.authCallback;
+  const authPage = authCallback || matches(pathname, [routes.admin]);
+  const ready = hydrated && mounted && (authPage || restored === true) && (!userId || bound);
   const isLanding = pathname === "/";
-  const appLaunch = pathname === routes.appStart || (isLanding && mounted && isInstalledApp());
+  const installed = mounted && isInstalledApp();
+  const appLaunch = pathname === routes.appStart || (installed && (isLanding || pathname === routes.landing));
   const isPublic = isLanding || matches(pathname, PUBLIC) || PUBLIC_EXACT.includes(pathname);
   const needsOnboarding = !!userId && !!user?.needsOnboarding;
-  const target = !ready
+  const target = !ready || authCallback
     ? null
     : !userId
       ? appLaunch || !isPublic
@@ -73,10 +77,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ? null
           : routes.onboarding
         : matches(pathname, [routes.onboarding]) && !(pathname === routes.onboardingVendor && role === "client")
-          ? HOME_BY_ROLE[user?.role ?? role]
-          : appLaunch || isLanding || pathname === routes.welcome
-            ? HOME_BY_ROLE[role]
-            : null;
+          ? PROFILE_BY_ROLE[user?.role ?? role]
+          : appLaunch || (installed && pathname === routes.welcome)
+            ? PROFILE_BY_ROLE[role]
+            : isLanding || pathname === routes.welcome
+              ? HOME_BY_ROLE[role]
+              : null;
 
   useEffect(() => {
     if (hydrated && mounted) ensureSessionBound();
@@ -84,8 +90,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // a real account follows its Supabase session (signed out elsewhere or expired → signed out here)
   useEffect(() => {
-    if (hydrated && mounted) return syncLiveSession();
-  }, [hydrated, mounted]);
+    if (hydrated && mounted && !authPage) return syncLiveSession(setRestored);
+  }, [hydrated, mounted, authPage]);
 
   // live mode reads the marketplace from the server (guests too)
   const demo = useIsDemo();
@@ -94,7 +100,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useDealsSync(ready ? userId : null, pathname.startsWith("/messages"), String(demo));
 
   // the account disappeared (demo reset wipes sign-ups) → back to /welcome
-  const orphan = hydrated && !!userId && !user;
+  const orphan = ready && !!userId && !user;
   useEffect(() => {
     if (orphan) useAuth.getState().signOut();
   }, [orphan]);
@@ -115,7 +121,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener(STORAGE_FULL_EVENT, onFull);
   }, [t]);
 
-  if (!ready || target) return <Splash />;
+  if (!ready || target) return <Splash failed={!authPage && restored === false} />;
   if (isLanding || matches(pathname, BARE) || pathname.startsWith(routes.publicInvitationPrefix)) return <>{children}</>;
 
   if (!userId)
@@ -138,14 +144,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
 const noopSubscribe = () => () => {};
 
-function Splash() {
+function Splash({ failed }: { failed: boolean }) {
   const t = useT();
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-6 text-center" aria-busy="true">
       <LogoMark className="h-8 w-auto opacity-80" />
       {/* CSS-only fallback: shows up only if the app hasn't started (old browser / JS blocked) */}
-      <div className="splash-hint flex max-w-xs flex-col items-center gap-3 text-sm text-muted-foreground">
-        <p>{t("common.splashHint")}</p>
+      <div className={(failed ? "" : "splash-hint ") + "flex max-w-xs flex-col items-center gap-3 text-sm text-muted-foreground"}>
+        <p>{t(failed ? "auth.restoreFailed" : "common.splashHint")}</p>
         <a href="" className="rounded-full px-4 py-1.5 text-foreground bg-foreground/[0.045]">
           {t("common.reload")}
         </a>

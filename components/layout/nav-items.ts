@@ -50,6 +50,12 @@ export const HOME_BY_ROLE: Record<Role, string> = {
   admin: routes.admin,
 };
 
+export const PROFILE_BY_ROLE: Record<Role, string> = {
+  client: routes.profile,
+  vendor: routes.me,
+  admin: routes.admin,
+};
+
 export function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);

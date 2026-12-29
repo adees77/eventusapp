@@ -31,7 +31,7 @@ export default function OnboardingPage() {
           <button
             type="button"
             disabled={pending}
-            onClick={() => void run(completeClientSignup, { onSuccess: () => router.replace(routes.assistant) })}
+            onClick={() => void run(completeClientSignup, { onSuccess: () => router.replace(routes.profile) })}
             className="group flex items-center gap-3 rounded-3xl border border-border bg-card p-4 text-start transition-colors hover:border-ink/30 hover:bg-cream disabled:opacity-60 sm:flex-wrap sm:p-5"
           >
             <CalendarHeart aria-hidden="true" className="size-11 shrink-0 rounded-2xl bg-sun p-2.5 text-sun-foreground" />

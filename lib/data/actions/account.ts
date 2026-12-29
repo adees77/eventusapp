@@ -299,16 +299,17 @@ function adoptServerVendor(localId: string, server: VendorSignUpResult, offerId?
  *   set up before the server kept track) → it is told now.
  * Network trouble leaves everything as it was.
  */
-export async function syncAccountWithServer(userId: string): Promise<void> {
+export async function syncAccountWithServer(userId: string): Promise<boolean> {
   const remote = await pullAccount(userId).catch(() => null);
-  if (!remote) return;
+  if (!remote) return false;
   const user = getDB().users.find((u) => u.id === userId);
-  if (!user) return;
+  if (!user) return false;
   if (remote === "onboarding") {
     if (!user.needsOnboarding) await mirrorLocalAccount(userId).catch((e) => console.warn("[account] retry onboarding", e));
-    return;
+  } else {
+    restoreAccount(userId, remote);
   }
-  restoreAccount(userId, remote);
+  return true;
 }
 
 function restoreAccount(userId: string, r: RemoteAccount) {
@@ -324,7 +325,7 @@ function restoreAccount(userId: string, r: RemoteAccount) {
         u.id === userId
           ? {
               ...u,
-              role: r.role,
+              role: r.role === "admin" ? "client" : r.role,
               name: u.name || r.name,
               ...(r.phone && !u.phone && { phone: r.phone }),
               ...(r.city && !u.city && { city: r.city }),

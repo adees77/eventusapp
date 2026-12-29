@@ -645,6 +645,9 @@
     "demoLink": "In the demo, replies are stored in this browser — open the link in another tab to see a guest reply."
   },
   "auth": {
+    "installedTitle": "Sign in to Eventus",
+    "installedHint": "Use the same email or Google account to open your existing profile.",
+    "restoreFailed": "Could not load your account. Check your connection and try again.",
     "title": "Your personal event planner",
     "subtitle": "Tell the assistant what you have in mind — it builds the plan, finds available vendors and helps you book everything.",
     "google": "Continue with Google",

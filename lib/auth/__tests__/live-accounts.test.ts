@@ -18,10 +18,13 @@ import { getDB, useDataStore } from "@/lib/data/store";
 import { getMode } from "@/lib/demo/mode";
 import { useSession } from "@/lib/session";
 import { OTP_MAX_ATTEMPTS } from "../otp";
-import { useAuth } from "../store";
+import { syncLiveSession, useAuth } from "../store";
 
 const ID = "6f1c2a3e-0000-4000-8000-000000000001";
-const liveUser = (over = {}) => ({ id: ID, email: "aigerim@example.kg", name: "Айгерим", provider: "email" as const, isAdmin: false, blocked: false, ...over });
+const liveUser = (over = {}) => ({
+  id: ID, email: "aigerim@example.kg", name: "Айгерим", provider: "email" as const, isAdmin: false,
+  role: "client" as const, needsOnboarding: true, blocked: false, ...over,
+});
 
 describe("real accounts (Supabase Auth)", () => {
   beforeEach(() => {
@@ -61,6 +64,22 @@ describe("real accounts (Supabase Auth)", () => {
     useAuth.getState().signOut();
     expect(live.signOutLive).toHaveBeenCalled();
     expect(useAuth.getState().userId).toBeNull();
+  });
+
+  it("restores an existing account before routing even without a cached Eventus user ID", async () => {
+    live.currentLiveUser.mockResolvedValueOnce(liveUser({ needsOnboarding: false }));
+    vi.stubGlobal("document", new EventTarget());
+    const restored = vi.fn();
+    const cleanup = syncLiveSession(restored);
+    try {
+      await vi.waitFor(() => expect(restored).toHaveBeenCalledWith(true));
+      expect(useAuth.getState().userId).toBe(ID);
+      expect(getDB().users.find((u) => u.id === ID)?.needsOnboarding).toBe(false);
+      expect(live.signOutLive).not.toHaveBeenCalled();
+    } finally {
+      cleanup();
+      vi.unstubAllGlobals();
+    }
   });
 });
 

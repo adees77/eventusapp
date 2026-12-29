@@ -594,6 +594,9 @@
     "demoLink": "Demoda javoblar shu brauzerda saqlanadi — mehmon qanday javob berishini koʻrish uchun havolani qoʻshni oynada oching."
   },
   "auth": {
+    "installedTitle": "Eventus’ga kirish",
+    "installedHint": "Profilingizni ochish uchun avvalgi elektron pochtangiz yoki Google hisobingiz bilan kiring.",
+    "restoreFailed": "Hisobni yuklab bo‘lmadi. Internet aloqasini tekshirib, qayta urinib ko‘ring.",
     "title": "Bayramlar boʻyicha shaxsiy tashkilotchingiz",
     "subtitle": "Yordamchiga nima rejalashtirganingizni aytib bering — u reja tuzadi, boʻsh ijrochilarni topadi va hammasini bron qilishga yordam beradi.",
     "google": "Google bilan davom etish",

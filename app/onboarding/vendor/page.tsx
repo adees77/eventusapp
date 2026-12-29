@@ -74,7 +74,7 @@ export default function VendorSetupPage() {
 
   useEffect(() => {
     // an onboarded vendor has nothing to fill in here; an interrupted sign-up stays and finishes below
-    if (hasVendor && onboarded && !busy) router.replace(actor.role === "vendor" ? routes.vendorHome : routes.dashboard);
+    if (hasVendor && onboarded && !busy) router.replace(actor.role === "vendor" ? routes.me : routes.profile);
   }, [actor.role, hasVendor, onboarded, busy, router]);
 
   // only the vendor's own photos: no stock pictures stand in for their work
@@ -143,7 +143,7 @@ export default function VendorSetupPage() {
       // Keep an introduction ready for when the vendor opens the assistant.
       useChatStore.getState().importThread(actor.id, t("onboarding.vendorThread"), [{ role: "assistant", content: t("onboarding.vendorHandoff") }], "vendor");
       toast.success(t("onboarding.doneVendor"));
-      router.replace(routes.vendorHome);
+      router.replace(routes.me);
     } catch (err) {
       console.error("[vendor-setup] finish failed", err);
       toast.error(t("common.error"));

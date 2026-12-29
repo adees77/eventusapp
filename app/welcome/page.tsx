@@ -23,6 +23,7 @@ import { PHOTOS, unsplash } from "@/lib/data/seed/photos";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
+import { isInstalledApp } from "@/lib/pwa";
 
 export default function WelcomePage() {
   return (
@@ -36,6 +37,7 @@ function Welcome() {
   const { t } = useI18n();
   const router = useRouter();
   const asVendor = useSearchParams().get("as") === "vendor";
+  const installed = isInstalledApp();
   const signInWithGoogle = useAuth((s) => s.signInWithGoogle);
   const signInDemo = useAuth((s) => s.signInDemo);
   const pending = useAuth((s) => s.pending);
@@ -73,9 +75,11 @@ function Welcome() {
           {!pending && (
             <div className="animate-rise">
               <h1 className="font-heading tracking-[-0.025em] text-[34px] leading-[1.05] [text-wrap:balance] md:text-5xl">
-                {t(asVendor ? "auth.vendorTitle" : "auth.title")}
+                {t(installed ? "auth.installedTitle" : asVendor ? "auth.vendorTitle" : "auth.title")}
               </h1>
-              <p className="mt-4 text-md leading-relaxed text-text-secondary">{t(asVendor ? "auth.vendorSubtitle" : "auth.subtitle")}</p>
+              <p className="mt-4 text-md leading-relaxed text-text-secondary">
+                {t(installed ? "auth.installedHint" : asVendor ? "auth.vendorSubtitle" : "auth.subtitle")}
+              </p>
             </div>
           )}
 

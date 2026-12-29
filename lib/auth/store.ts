@@ -15,7 +15,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { syncAccountWithServer, updateEmail, upsertAuthUser } from "@/lib/data/actions";
-import { getDB } from "@/lib/data/store";
+import { getDB, useDataStore } from "@/lib/data/store";
 import { DEMO_CLIENT_ID, TEST_ACCOUNTS } from "@/lib/data/seed";
 import { getMode } from "@/lib/demo/mode";
 import { enterMode } from "@/lib/demo/switch";
@@ -68,6 +68,12 @@ function bindSession(userId: string) {
 /** Ends the Supabase session too; never blocks the local sign-out */
 function endLiveSession() {
   if (realAccounts()) live.signOutLive().catch((e) => console.warn("[auth] sign-out", e));
+}
+
+function clearLocalSignIn(blockedNotice = false) {
+  useAuth.setState({ userId: null, pending: null, blockedNotice });
+  useSession.getState().reset();
+  enterMode("live");
 }
 
 export const useAuth = create<AuthState>()(
@@ -130,17 +136,23 @@ export const useAuth = create<AuthState>()(
 
       completeLiveSignIn: async (u) => {
         if (u.blocked) {
-          // blocked from the admin panel: no account here, the Supabase session ends too
-          await live.signOutLive().catch((e) => console.warn("[auth] sign-out", e));
-          if (get().userId) get().signOut();
-          set({ blockedNotice: true, pending: null });
+          clearLocalSignIn(true);
+          endLiveSession();
           throw new live.LiveAuthError("blocked");
         }
         enterMode("live");
         const user = await upsertAuthUser({ id: u.id, email: u.email, name: u.name, provider: u.provider, serverAdmin: false });
-        // serverAdmin: false — a Supabase profile never makes an admin in the product; the panel has its own password
-        // a returning account set up on another device is restored here instead of going through onboarding again
-        await syncAccountWithServer(user.id);
+        // A completed client account stays completed even if the following catalog/details request fails.
+        if (u.role === "client" && u.needsOnboarding === false) {
+          useDataStore.getState().update((db) => ({
+            ...db,
+            users: db.users.map((entry) => entry.id === u.id ? { ...entry, role: "client", needsOnboarding: false } : entry),
+          }));
+        }
+        const restored = await syncAccountWithServer(user.id);
+        if (!restored && u.role === "vendor" && u.needsOnboarding === false && !getDB().vendors.some((v) => v.ownerId === u.id)) {
+          throw new live.LiveAuthError("network", "Vendor profile is unavailable");
+        }
         set({ userId: user.id, pending: null, blockedNotice: false });
         bindSession(user.id);
       },
@@ -174,9 +186,7 @@ export const useAuth = create<AuthState>()(
 
       signOut: () => {
         if (getMode() === "live") endLiveSession();
-        set({ userId: null, pending: null });
-        useSession.getState().reset();
-        enterMode("live");
+        clearLocalSignIn();
       },
     }),
     {
@@ -191,46 +201,66 @@ export const useAuth = create<AuthState>()(
 export function ensureSessionBound() {
   const { userId } = useAuth.getState();
   const session = useSession.getState();
-  if (!userId || session.bound) return;
+  if (!userId || (session.bound && (session.id === userId || getMode() === "demo"))) return;
   bindSession(userId);
 }
 
 /**
- * Keeps a live account in step with its Supabase session: on load, no session → signed out here too;
- * a session → the admin role is refreshed from the profile. Later sign-outs (another tab, expired
- * refresh token) sign out here as well. Returns the unsubscribe function.
+ * Restore Supabase Auth before routing. A new Home Screen app can have the session cookie
+ * without any local Eventus account data.
  */
-export function syncLiveSession(): () => void {
-  if (!realAccounts()) return () => {};
-  // the password admin has no Supabase session, so the session check must not sign it out
-  const isLiveAccount = () => getMode() === "live" && !!useAuth.getState().userId && useAuth.getState().userId !== PANEL_ADMIN_ID;
+export function syncLiveSession(onRestore: (ready: boolean) => void): () => void {
+  const eligible = () => getMode() === "live" && useAuth.getState().userId !== PANEL_ADMIN_ID;
+  if (!realAccounts() || !eligible()) {
+    onRestore(true);
+    return () => {};
+  }
+  let disposed = false;
+  let checking = false;
   let last = 0;
-  const check = (full: boolean) => {
-    if (!isLiveAccount()) return;
+  const check = async (initial: boolean) => {
+    const userId = useAuth.getState().userId;
+    if (checking || !eligible() || (!initial && !userId)) return;
+    checking = true;
     last = Date.now();
-    live
-      .currentLiveUser()
-      .then((u) => {
-        if (!isLiveAccount()) return;
-        if (!u || u.id !== useAuth.getState().userId) return useAuth.getState().signOut();
-        // a blocked profile is signed out inside completeLiveSignIn
-        if (full || u.blocked) return useAuth.getState().completeLiveSignIn(u);
-      })
-      .catch((e) => {
-        if (!(e instanceof live.LiveAuthError && e.reason === "blocked")) console.warn("[auth] session check", e);
-      });
+    let ready = true;
+    try {
+      const user = await live.currentLiveUser();
+      if (disposed || !eligible() || useAuth.getState().userId !== userId) return;
+      if (user) {
+        if (initial || user.blocked || user.id !== userId) await useAuth.getState().completeLiveSignIn(user);
+      } else if (userId) {
+        clearLocalSignIn();
+      }
+    } catch (error) {
+      if (disposed || !eligible()) return;
+      if (error instanceof live.LiveAuthError && error.reason === "blocked") {
+        if (!useAuth.getState().blockedNotice) {
+          clearLocalSignIn(true);
+          endLiveSession();
+        }
+      } else {
+        // An unavailable server must not turn an existing account into a new signup.
+        ready = !!userId && getDB().users.some((user) => user.id === userId);
+        console.warn("[auth] session check", error);
+      }
+    } finally {
+      checking = false;
+      if (initial && !disposed) onRestore(ready);
+    }
   };
-  check(true);
+  void check(true);
   // a block from the admin panel takes effect when the app comes back to the screen (at most every minute)
   const onVisible = () => {
-    if (document.visibilityState === "visible" && Date.now() - last > 60_000) check(false);
+    if (document.visibilityState === "visible" && Date.now() - last > 60_000) void check(false);
   };
   document.addEventListener("visibilitychange", onVisible);
-  const timer = setInterval(() => check(false), 5 * 60_000);
+  const timer = setInterval(() => void check(false), 5 * 60_000);
   const unwatch = live.watchLiveSession(() => {
-    if (isLiveAccount()) useAuth.getState().signOut();
+    if (eligible() && useAuth.getState().userId) clearLocalSignIn();
   });
   return () => {
+    disposed = true;
     document.removeEventListener("visibilitychange", onVisible);
     clearInterval(timer);
     unwatch();
