@@ -9,9 +9,9 @@ import { Button } from "@/components/ui/button";
 import { reloadApp, useUpdateAvailable } from "@/components/layout/update-watcher";
 import { brand } from "@/config/brand";
 import { useI18n, type MessageKey } from "@/lib/i18n";
-import { appIcon, isInstalledApp } from "@/lib/pwa";
+import { appIcon } from "@/lib/pwa";
 import { cn } from "@/lib/utils";
-import { requestInstall, useInstallPrompt } from "./install-prompt";
+import { requestInstall, useInstallDetected, useInstallPrompt } from "./install-prompt";
 import { EASE, Float, useReduce, type Side } from "./story-kit";
 
 type Platform = "ios" | "android";
@@ -288,7 +288,11 @@ export function InstallControls({ dark = false, detailed = false }: { dark?: boo
   const updateAvailable = useUpdateAvailable();
   const platform = useCurrentPlatform();
   const prompt = useInstallPrompt((s) => s.event);
-  const installed = useInstallPrompt((s) => s.installed);
+  const installed = useInstallDetected();
+  const updateButton = updateAvailable ? (
+    <Button variant="sun" className="h-11 w-fit px-5" onClick={reloadApp}><RefreshCw />{t("install.update")}</Button>
+  ) : null;
+  if (installed) return updateButton;
   return (
     <div className="flex flex-col gap-3">
       <div className={cn("flex w-fit gap-0.5 rounded-full p-1 text-sm", dark ? "bg-white/10" : "bg-foreground/[0.06]")}>
@@ -312,12 +316,9 @@ export function InstallControls({ dark = false, detailed = false }: { dark?: boo
           ))}
         </ol>
       )}
-      {updateAvailable ? (
-        <Button variant="sun" className="h-11 w-fit px-5" onClick={reloadApp}><RefreshCw />{t("install.update")}</Button>
-      ) : prompt && platform === "android" && !isInstalledApp() && (
+      {updateButton ?? (prompt && platform === "android" && (
         <Button variant="sun" className="h-11 w-fit px-5" onClick={() => void requestInstall()}><Download />{t("landing.installNow")}</Button>
-      )}
-      {installed && <p className="text-sm" role="status">{t("install.installed")}</p>}
+      ))}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { NotificationSetup } from "@/components/landing/notification-setup";
 import { InstallControls, InstallScreen } from "@/components/landing/install-demo";
+import { useInstallDetected } from "@/components/landing/install-prompt";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,7 @@ export function InstallGuideDialog({ dark = false, compact = false }: { dark?: b
   const t = useT();
   const [open, setOpen] = useState(false);
   const available = useUpdateAvailable();
+  const installed = useInstallDetected();
   const buttonClass = cn(
     "h-9 shrink-0 gap-1.5 px-2.5 sm:px-3",
     dark && "border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white",
@@ -35,6 +37,7 @@ export function InstallGuideDialog({ dark = false, compact = false }: { dark?: b
       </Button>
     );
   }
+  if (installed) return null;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

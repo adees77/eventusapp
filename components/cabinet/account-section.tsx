@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Info, LogOut, RefreshCw, RotateCcw, Shield, Smartphone, Store, User } from "lucide-react";
+import { Bell, Check, Info, LogOut, RefreshCw, RotateCcw, Shield, Smartphone, Store, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -20,6 +20,7 @@ import { DEFAULT_USER_BY_ROLE, useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
 import { reloadApp, useUpdateAvailable } from "@/components/layout/update-watcher";
+import { useInstallDetected } from "@/components/landing/install-prompt";
 
 const ROLE_ICONS: Record<Role, typeof User> = { client: User, vendor: Store, admin: Shield };
 
@@ -30,6 +31,7 @@ const ROLE_ICONS: Record<Role, typeof User> = { client: User, vendor: Store, adm
 export function AccountSection() {
   const { t, locale, setLocale } = useI18n();
   const updateAvailable = useUpdateAvailable();
+  const installed = useInstallDetected();
   const router = useRouter();
   const { role, id, setRole } = useSession();
   const user = useUser(id);
@@ -72,8 +74,8 @@ export function AccountSection() {
           </button>
         ) : (
           <Link href={routes.install} className="flex w-fit items-center gap-2 text-sm font-medium text-primary hover:underline">
-            <Smartphone className="size-4" />
-            {t("install.title")}
+            {installed ? <Bell className="size-4" /> : <Smartphone className="size-4" />}
+            {t(installed ? "install.pushTitle" : "install.title")}
           </Link>
         )}
         {!isDemo && (

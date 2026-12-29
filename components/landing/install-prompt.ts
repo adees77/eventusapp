@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { create } from "zustand";
+import { isInstalledApp } from "@/lib/pwa";
 
 interface InstallPrompt extends Event {
   prompt: () => Promise<void>;
@@ -9,6 +10,10 @@ interface InstallPrompt extends Event {
 }
 
 export const useInstallPrompt = create<{ event: InstallPrompt | null; installed: boolean }>(() => ({ event: null, installed: false }));
+
+export function useInstallDetected() {
+  return useInstallPrompt((state) => state.installed) || isInstalledApp();
+}
 
 export function useCaptureInstallPrompt() {
   useEffect(() => {
