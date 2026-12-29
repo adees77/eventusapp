@@ -1,6 +1,6 @@
 "use client";
 
-import { Smartphone } from "lucide-react";
+import { RefreshCw, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { NotificationSetup } from "@/components/landing/notification-setup";
@@ -10,10 +10,31 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 import { routes } from "@/lib/routes";
+import { reloadApp, useUpdateAvailable } from "@/components/layout/update-watcher";
 
 export function InstallGuideDialog({ dark = false, compact = false }: { dark?: boolean; compact?: boolean }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const available = useUpdateAvailable();
+  const buttonClass = cn(
+    "h-9 shrink-0 gap-1.5 px-2.5 sm:px-3",
+    dark && "border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white",
+  );
+
+  if (available) {
+    return (
+      <Button
+        variant="outline"
+        aria-label={t("install.update")}
+        title={t("install.update")}
+        className={cn(buttonClass, compact && "max-sm:w-9 max-sm:px-0", !dark && "border-primary/30 text-primary")}
+        onClick={reloadApp}
+      >
+        <RefreshCw aria-hidden className="size-4" />
+        <span className={cn(compact && "hidden sm:inline")}>{t("install.update")}</span>
+      </Button>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -23,9 +44,8 @@ export function InstallGuideDialog({ dark = false, compact = false }: { dark?: b
           <Button
             variant="outline"
             className={cn(
-              "h-9 shrink-0 gap-1.5 px-2.5 sm:px-3",
+              buttonClass,
               compact && "max-sm:w-9 max-sm:px-0",
-              dark && "border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white",
             )}
           />
         }

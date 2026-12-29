@@ -1,11 +1,12 @@
 "use client";
 
-import { Bell, BookOpen, ChevronLeft, ChevronRight, Copy, Download, Ellipsis, EllipsisVertical, History, Pause, Play, Plus, Share, Smartphone, SquarePlus, ToggleRight } from "lucide-react";
+import { Bell, BookOpen, ChevronLeft, ChevronRight, Copy, Download, Ellipsis, EllipsisVertical, History, Pause, Play, Plus, RefreshCw, Share, Smartphone, SquarePlus, ToggleRight } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { create } from "zustand";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
+import { reloadApp, useUpdateAvailable } from "@/components/layout/update-watcher";
 import { brand } from "@/config/brand";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { appIcon, isInstalledApp } from "@/lib/pwa";
@@ -284,6 +285,7 @@ function PhonePreview({ platform, step, reduce }: { platform: Platform; step: In
 
 export function InstallControls({ dark = false, detailed = false }: { dark?: boolean; detailed?: boolean }) {
   const { t } = useI18n();
+  const updateAvailable = useUpdateAvailable();
   const platform = useCurrentPlatform();
   const prompt = useInstallPrompt((s) => s.event);
   const installed = useInstallPrompt((s) => s.installed);
@@ -310,7 +312,9 @@ export function InstallControls({ dark = false, detailed = false }: { dark?: boo
           ))}
         </ol>
       )}
-      {prompt && platform === "android" && !isInstalledApp() && (
+      {updateAvailable ? (
+        <Button variant="sun" className="h-11 w-fit px-5" onClick={reloadApp}><RefreshCw />{t("install.update")}</Button>
+      ) : prompt && platform === "android" && !isInstalledApp() && (
         <Button variant="sun" className="h-11 w-fit px-5" onClick={() => void requestInstall()}><Download />{t("landing.installNow")}</Button>
       )}
       {installed && <p className="text-sm" role="status">{t("install.installed")}</p>}

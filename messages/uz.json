@@ -60,6 +60,7 @@
     "light": "Yorug‘ mavzuni yoqish"
   },
   "install": {
+    "update": "Yangilash",
     "pushTitle": "Bildirishnomalar",
     "pushAbout": "Assistentga yordam kerak bo‘lsa yoki ijrochi javob bersa, Eventus sizga xabar beradi.",
     "pushEnable": "Bildirishnomalarni yoqish",

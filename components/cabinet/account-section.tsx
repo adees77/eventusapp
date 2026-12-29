@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Info, LogOut, RotateCcw, Shield, Smartphone, Store, User } from "lucide-react";
+import { Check, Info, LogOut, RefreshCw, RotateCcw, Shield, Smartphone, Store, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -19,6 +19,7 @@ import { LOCALES, useI18n } from "@/lib/i18n";
 import { DEFAULT_USER_BY_ROLE, useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
+import { reloadApp, useUpdateAvailable } from "@/components/layout/update-watcher";
 
 const ROLE_ICONS: Record<Role, typeof User> = { client: User, vendor: Store, admin: Shield };
 
@@ -28,6 +29,7 @@ const ROLE_ICONS: Record<Role, typeof User> = { client: User, vendor: Store, adm
  */
 export function AccountSection() {
   const { t, locale, setLocale } = useI18n();
+  const updateAvailable = useUpdateAvailable();
   const router = useRouter();
   const { role, id, setRole } = useSession();
   const user = useUser(id);
@@ -63,10 +65,17 @@ export function AccountSection() {
   return (
     <Section title={t("account.title")}>
       <div className="flex flex-col gap-6">
-        <Link href={routes.install} className="flex w-fit items-center gap-2 text-sm font-medium text-primary hover:underline">
-          <Smartphone className="size-4" />
-          {t("install.title")}
-        </Link>
+        {updateAvailable ? (
+          <button type="button" onClick={reloadApp} className="flex w-fit items-center gap-2 text-sm font-medium text-primary hover:underline">
+            <RefreshCw aria-hidden className="size-4" />
+            {t("install.update")}
+          </button>
+        ) : (
+          <Link href={routes.install} className="flex w-fit items-center gap-2 text-sm font-medium text-primary hover:underline">
+            <Smartphone className="size-4" />
+            {t("install.title")}
+          </Link>
+        )}
         {!isDemo && (
           <div className="flex flex-col gap-2">
             {editing ? (

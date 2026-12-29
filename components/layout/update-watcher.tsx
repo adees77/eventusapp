@@ -1,59 +1,64 @@
 "use client";
 
-import { useEffect } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 const BUILD_ID = process.env.NEXT_PUBLIC_BUILD_ID ?? "";
-/** How often an open app asks, besides every return to it */
-const EVERY_MS = 10 * 60_000;
+const EVERY_MS = 60_000;
+const UpdateAvailable = createContext(false);
 
-/**
- * An app added to the home screen (iOS and Android) is not reloaded when it is opened again: it
- * resumes the page it had, with the code of the day it was loaded. So on every return to the app,
- * and now and then while it is open, ask the server which version is live; when it is newer, reload —
- * at once if the app was just brought back, otherwise the next time it is hidden and shown, so nobody
- * loses what they are typing.
- */
-export function useUpdateWatcher() {
+export const useUpdateAvailable = () => useContext(UpdateAvailable);
+export const reloadApp = () => window.location.reload();
+
+/** Check once for the whole app. Home Screen apps can resume an older page for days. */
+export function AppUpdateProvider({ children }: { children: ReactNode }) {
+  const [available, setAvailable] = useState(false);
+
   useEffect(() => {
     if (!BUILD_ID || process.env.NODE_ENV !== "production") return;
+    let active = true;
+    let request: Promise<boolean> | undefined;
     let stale = false;
-    let asking = false;
+    const controller = new AbortController();
 
-    const ask = async () => {
-      if (asking) return stale;
-      asking = true;
-      try {
-        const res = await fetch(`/api/version?t=${Date.now()}`, { cache: "no-store" });
-        if (res.ok) {
-          const { id } = (await res.json()) as { id?: string };
-          if (id && id !== BUILD_ID) stale = true;
+    function check(): Promise<boolean> {
+      request ??= (async () => {
+        const res = await fetch("/api/version", { cache: "no-store", signal: controller.signal });
+        if (!res.ok || !active) return stale;
+        const { id } = (await res.json()) as { id?: string };
+        if (id && active) {
+          stale = id !== BUILD_ID;
+          setAvailable(stale);
         }
-      } catch {
-        /* offline: try again later */
-      } finally {
-        asking = false;
-      }
-      return stale;
-    };
-    const reloadIfStale = async () => {
-      if (stale || (await ask())) window.location.reload();
-    };
+        return stale;
+      })().catch(() => stale).finally(() => { request = undefined; });
+      return request;
+    }
 
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void reloadIfStale();
-    };
-    // a page restored from the back/forward cache is the old page too
-    const onShow = (e: PageTransitionEvent) => e.persisted && void reloadIfStale();
-    document.addEventListener("visibilitychange", onVisible);
+    async function onResume() {
+      if (document.visibilityState !== "visible") return;
+      const update = await check();
+      // The admin panel has no installation control and still updates on resume.
+      if (active && update && /^\/admin(?:\/|$)/.test(window.location.pathname)) reloadApp();
+    }
+
+    const onShow = (event: PageTransitionEvent) => { if (event.persisted) void onResume(); };
+    document.addEventListener("visibilitychange", onResume);
+    window.addEventListener("focus", onResume);
     window.addEventListener("pageshow", onShow);
-    window.addEventListener("focus", onVisible);
-    const timer = setInterval(() => void ask(), EVERY_MS);
-    void ask();
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void check();
+    }, EVERY_MS);
+    void check();
+
     return () => {
-      document.removeEventListener("visibilitychange", onVisible);
+      active = false;
+      controller.abort();
+      document.removeEventListener("visibilitychange", onResume);
+      window.removeEventListener("focus", onResume);
       window.removeEventListener("pageshow", onShow);
-      window.removeEventListener("focus", onVisible);
       clearInterval(timer);
     };
   }, []);
+
+  return <UpdateAvailable.Provider value={available}>{children}</UpdateAvailable.Provider>;
 }

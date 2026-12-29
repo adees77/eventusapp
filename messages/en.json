@@ -60,6 +60,7 @@
     "light": "Switch to light mode"
   },
   "install": {
+    "update": "Update",
     "pushTitle": "Notifications",
     "pushAbout": "Eventus lets you know when the assistant needs a detail or a vendor answers your question.",
     "pushEnable": "Enable notifications",
