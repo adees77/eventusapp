@@ -22,15 +22,17 @@ const STEP = 3;
 export function PostDialog({
   postId,
   order,
+  cityScope,
   onOpenChange,
 }: {
   postId: string | null;
   /** post ids of the list the viewer was opened from, in display order */
   order?: string[];
+  cityScope?: { city: string | undefined };
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useI18n();
-  const posts = usePostIndex();
+  const posts = usePostIndex(cityScope);
   // the order is frozen when a post is opened: a like must not reshuffle what is under the finger
   const [view, setView] = useState<{ id: string | null; seq: string[]; n: number; similar: Record<string, string> }>({
     id: null,
@@ -45,7 +47,7 @@ export function PostDialog({
     return p && (!p.hidden || id === postId) ? [p] : [];
   });
   const shown = seq.slice(0, view.n);
-  const open = !!postId && shown.length > 0;
+  const open = !!postId && shown.length > 0 && (!cityScope || byId.has(postId));
 
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const [active, setActive] = useState(0);
@@ -91,7 +93,7 @@ export function PostDialog({
       const ids = seq.map((p) => p.id);
       const i = ids.indexOf(post.id);
       const head = ids.slice(0, i + 1);
-      const similar = readSimilarPosts(post, new Set(head));
+      const similar = readSimilarPosts(post, new Set(head), cityScope?.city);
       if (!similar.length) return toast(t("feed.similarNone"));
       const rest = ids.slice(i + 1).filter((id) => !similar.includes(id));
       const tag = Object.fromEntries(similar.map((id) => [id, vendorName]));

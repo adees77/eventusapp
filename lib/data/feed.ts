@@ -22,6 +22,11 @@ export interface FeedItem {
   saved: boolean;
 }
 
+/** A client's feed is based on the city saved in their profile. */
+export function clientFeedCity(db: Pick<DB, "users">, actor: Actor | null) {
+  return actor?.role === "client" ? db.users.find((u) => u.id === actor.id)?.city : undefined;
+}
+
 export const likeCount = (db: Pick<DB, "likes">, post: Post) => post.baseLikes + db.likes.filter((l) => l.postId === post.id).length;
 
 export function feedItem(db: DB, post: Post, actor: Actor | null): FeedItem | null {
@@ -48,10 +53,12 @@ function interests(db: DB, actor: Actor | null): Set<string> {
 }
 
 export function searchPosts(db: DB, f: FeedFilters, actor: Actor | null, now = Date.now()): FeedItem[] {
+  const city = clientFeedCity(db, actor);
+  if (actor?.role === "client" && (!city || (f.city && f.city !== city))) return [];
   const vendorFilterActive = Boolean(f.category || f.city || f.date || f.budgetMax || f.guests);
   const q = f.query?.trim().toLowerCase();
   // the vendor set that passes the structured filters (query handled below so captions count too)
-  const vendors = searchVendors(db, { ...f, query: null, onlyAvailable: !!f.date }, actor, f.tab === "special");
+  const vendors = searchVendors(db, { ...f, city: city ?? f.city, query: null, onlyAvailable: !!f.date }, actor, f.tab === "special");
   const allowed = new Map(vendors.map((r) => [r.vendor.id, r]));
   const boost = interests(db, actor);
 
@@ -145,9 +152,11 @@ export function hadDealWith(db: Pick<DB, "bookings">, clientId: string, vendorId
 }
 
 /** Posts like this one (same category, nearby vendors first), for «show similar» in the viewer */
-export function similarPosts(db: DB, post: Post, exclude: Set<string>): string[] {
+export function similarPosts(db: DB, post: Post, exclude: Set<string>, city?: string): string[] {
   const vendor = db.vendors.find((v) => v.id === post.vendorId);
-  const visible = new Map(db.vendors.filter((v) => can.viewVendor(null, v, isVendorOwnerBlocked(db, v))).map((v) => [v.id, v]));
+  const visible = new Map(db.vendors
+    .filter((v) => (!city || v.city === city) && can.viewVendor(null, v, isVendorOwnerBlocked(db, v)))
+    .map((v) => [v.id, v]));
   return db.posts
     .filter((p) => !p.hidden && !exclude.has(p.id) && p.category === post.category && visible.has(p.vendorId))
     .map((p) => {

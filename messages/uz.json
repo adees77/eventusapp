@@ -853,6 +853,9 @@
     "refundPolicy": "Bitim tasdiqlangunga qadar bekor qilish — oldindan toʻlov toʻliq qaytariladi."
   },
   "feed": {
+    "chooseCity": "Shaharni ko‘rsatish",
+    "chooseCityHint": "Mahalliy ijrochilarning nashrlarini ko‘rish uchun profilingizda shaharni ko‘rsating.",
+    "cityEmptyHint": "Shahringizdagi ijrochilarning yangi nashrlari shu yerda chiqadi.",
     "search": "Zallar, kortejlar, bezak, ijrochi nomi…",
     "searchShort": "Qidirish",
     "forYou": "Siz uchun",

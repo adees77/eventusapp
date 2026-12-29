@@ -904,6 +904,9 @@
     "refundPolicy": "Cancel before the deal is confirmed — full refund of the prepayment."
   },
   "feed": {
+    "chooseCity": "Set your city",
+    "chooseCityHint": "Set your city in your profile to see posts from local vendors.",
+    "cityEmptyHint": "New posts from vendors in your city will appear here.",
     "search": "Halls, cars, decor, a vendor's name…",
     "searchShort": "Search",
     "forYou": "For you",

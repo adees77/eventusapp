@@ -6,12 +6,17 @@ import { FeedSearch, type SearchState } from "@/components/feed/feed-search";
 import { Masonry, PostCard } from "@/components/feed/post-card";
 import { PostDialog } from "@/components/feed/post-dialog";
 import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
+import { useAuth } from "@/lib/auth/store";
+import { clientFeedCity } from "@/lib/data/feed";
+import { useDB } from "@/lib/data/store";
 import { useFeed } from "@/lib/data/views/feed";
 import { useFeedPrefs } from "@/lib/feed-prefs";
 import type { CategoryId } from "@/lib/data/types";
 import { useI18n } from "@/lib/i18n";
 import { useActor } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { routes } from "@/lib/routes";
 
 const PAGE = 30;
 
@@ -28,7 +33,12 @@ function Feed() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const actor = useActor();
+  const session = useActor();
+  const userId = useAuth((s) => s.userId);
+  const actor = userId ? session : null;
+  const city = useDB((db) => clientFeedCity(db, actor));
+  const cityScope = actor?.role === "client" ? { city } : undefined;
+  const needsCity = !!cityScope && !city;
 
   const tab = params.get("tab") === "special" ? "special" : "foryou";
   const state: SearchState = {
@@ -44,8 +54,7 @@ function Feed() {
         tab,
         query: state.query,
         category: state.category,
-        city: null,
-        // no date or budget filter: everyone shows, availability is told on the vendor's own page
+        // Availability and prices are shown on the vendor's own page.
         date: null,
         budgetMax: null,
         sort: state.sort,
@@ -84,7 +93,7 @@ function Feed() {
   const reset = useCallback(() => setParams({ q: null, category: null, city: null, budget: null, sort: null }), [setParams]);
 
   // progressive rendering: a page of posts, more when the sentinel scrolls into view
-  const key = `${tab}|${state.query}|${state.category}|${state.sort}`;
+  const key = `${tab}|${state.query}|${state.category}|${state.sort}|${city ?? ""}`;
   const [limit, setLimit] = useState({ key, n: PAGE });
   const n = limit.key === key ? limit.n : PAGE;
   const sentinel = useRef<HTMLDivElement>(null);
@@ -132,7 +141,12 @@ function Feed() {
         </p>
       )}
 
-      {shown.length ? (
+      {needsCity ? (
+        <div className="mx-auto mt-20 flex max-w-sm flex-col items-center gap-3 text-center">
+          <p className="text-sm text-text-secondary">{t("feed.chooseCityHint")}</p>
+          <LinkButton href={routes.profile} variant="outline">{t("feed.chooseCity")}</LinkButton>
+        </div>
+      ) : shown.length ? (
         <Masonry className="-mx-4 mt-4 animate-rise sm:mx-0">
           {shown.map((item, i) => (
             <PostCard key={item.post.id} item={item} onOpen={(id) => setParams({ post: id }, true)} priority={i < 6} />
@@ -142,7 +156,7 @@ function Feed() {
         <div className="mx-auto mt-20 flex max-w-sm flex-col items-center gap-2 text-center">
           <p className="font-heading tracking-[-0.025em] text-2xl">{tab === "special" && !filtered ? t("feed.specialEmpty") : t("feed.empty")}</p>
           <p className="text-sm text-text-secondary">
-            {tab === "special" && !filtered ? t("feed.specialEmptyHint") : t("feed.emptyHint")}
+            {tab === "special" && !filtered ? t("feed.specialEmptyHint") : city && !filtered ? t("feed.cityEmptyHint") : t("feed.emptyHint")}
           </p>
           {filtered ? (
             <Button variant="outline" className="mt-4" onClick={reset}>
@@ -159,7 +173,7 @@ function Feed() {
       )}
       {n < items.length && <div ref={sentinel} className="h-px" aria-hidden />}
 
-      <PostDialog postId={postId} order={order} onOpenChange={(o) => !o && setParams({ post: null })} />
+      <PostDialog postId={postId} order={order} cityScope={cityScope} onOpenChange={(o) => !o && setParams({ post: null })} />
     </div>
   );
 }

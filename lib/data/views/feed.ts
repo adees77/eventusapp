@@ -11,16 +11,18 @@ import type { Post, Vendor } from "../types";
 export const useFeed = (filters: FeedFilters, actor: Actor | null) => useDB((db) => searchPosts(db, filters, actor));
 
 /** All posts by id — the viewer keeps its own frozen order over them */
-export function usePostIndex() {
+export function usePostIndex(cityScope?: { city: string | undefined }) {
   const actor = useActor();
   return useDB((db) => {
-    const visible = new Set(db.vendors.filter((v) => can.viewVendor(actor, v, isVendorOwnerBlocked(db, v))).map((v) => v.id));
+    const visible = new Set(db.vendors
+      .filter((v) => (!cityScope || (cityScope.city && v.city === cityScope.city)) && can.viewVendor(actor, v, isVendorOwnerBlocked(db, v)))
+      .map((v) => v.id));
     return db.posts.filter((p) => visible.has(p.vendorId));
   });
 }
 
 /** Non-reactive: ids of posts similar to `post` (button handler) */
-export const readSimilarPosts = (post: Post, exclude: Set<string>) => similarPosts(getDB(), post, exclude);
+export const readSimilarPosts = (post: Post, exclude: Set<string>, city?: string) => similarPosts(getDB(), post, exclude, city);
 
 /** Everything one slide of the viewer shows next to the post */
 export const usePostCard = (post: Post, actor: Actor) =>
