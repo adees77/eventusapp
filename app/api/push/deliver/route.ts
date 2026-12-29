@@ -11,8 +11,13 @@ export async function POST(req: Request) {
   const parsed = ticketSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return new Response(null, { status: 400 });
   try {
-    await deliverWebPush(parsed.data.ticket);
-    return new Response(null, { status: 204 });
+    const result = await deliverWebPush(parsed.data.ticket);
+    if (!result) return new Response(null, { status: 204 });
+    // pg_net retains the result so a rejected push can be distinguished from provider acceptance.
+    return Response.json(result, {
+      status: result.accepted > 0 ? 200 : 502,
+      headers: { "Cache-Control": "no-store" },
+    });
   } catch {
     return new Response(null, { status: 503 });
   }

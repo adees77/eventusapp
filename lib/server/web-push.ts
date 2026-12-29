@@ -49,18 +49,19 @@ export async function deliverWebPush(ticket: string) {
   const claim = await adminRpc<Delivery | null>("eventus_push_claim", { p_token: ticket });
   if (!claim.ok) throw new Error("Push delivery could not be claimed");
   const job = claim.data;
-  if (!job?.subscriptions.length) return;
+  if (!job?.subscriptions.length) return null;
   const keys = await getWebPushKeys();
   if (!keys) throw new Error("Push delivery keys are unavailable");
 
-  await Promise.all(job.subscriptions.map(async (subscription) => {
-    if (!trustedPushEndpoint(subscription.endpoint)) return;
+  const attempts = await Promise.all(job.subscriptions.map(async (subscription) => {
+    if (!trustedPushEndpoint(subscription.endpoint)) return { failure: "unsupported_endpoint" } as const;
     const copy = COPY[subscription.locale] ?? COPY.ru;
     try {
       await webPush.sendNotification(subscription, JSON.stringify({
         body: copy[job.kind],
         href: job.href,
       }), { TTL: 3600, timeout: 5000, vapidDetails: { subject: "mailto:support@eventusai.app", ...keys } });
+      return { accepted: true } as const;
     } catch (error) {
       const status = error instanceof webPush.WebPushError ? error.statusCode : undefined;
       if (status === 404 || status === 410) {
@@ -72,6 +73,11 @@ export async function deliverWebPush(ticket: string) {
       } else {
         console.warn("[web-push] delivery failed", status ?? "network");
       }
+      return { failure: status ?? "network" } as const;
     }
   }));
+  return {
+    accepted: attempts.filter((attempt) => "accepted" in attempt).length,
+    failures: attempts.flatMap((attempt) => "failure" in attempt ? [attempt.failure] : []),
+  };
 }
