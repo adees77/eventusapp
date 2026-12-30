@@ -37,7 +37,7 @@ export function InstallGuideDialog({ dark = false, compact = false }: { dark?: b
       </Button>
     );
   }
-  if (installed) return null;
+  if (installed) return <NotificationSetup placement="header" compact={compact} />;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -65,12 +65,12 @@ export function InstallGuideDialog({ dark = false, compact = false }: { dark?: b
           <div className="flex">{open && <InstallScreen embedded />}</div>
           <div className="flex flex-col gap-3">
             <InstallControls />
-            {open && <NotificationSetup />}
             <Link href={routes.install} className="w-fit text-sm font-medium text-primary hover:underline">
               {t("install.showSteps")}
             </Link>
           </div>
         </div>
+        {open && <NotificationSetup />}
       </DialogContent>
     </Dialog>
   );

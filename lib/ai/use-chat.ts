@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import { useCallback, useRef, useState } from "react";
 import { getDB } from "@/lib/data/store";
 import { useI18n } from "@/lib/i18n";
+import type { Locale } from "@/lib/data/types";
 import { usePlanner } from "@/lib/planner";
 import { useActor } from "@/lib/session";
 import { useChatStore } from "./chat-store";
@@ -20,9 +21,9 @@ const MAX_STEPS = 6;
 export function useChat(
   threadId: string | null,
   onThreadCreated: (id: string) => void,
-  opts: { persona?: "vendor"; photos?: ChatPhotos } = {},
+  opts: { persona?: "vendor"; photos?: ChatPhotos; assistantLocale?: Locale; assistantName?: string } = {},
 ) {
-  const { persona, photos } = opts;
+  const { persona, photos, assistantLocale, assistantName } = opts;
   const { locale, cl } = useI18n();
   const actor = useActor();
   const { create, append } = useChatStore();
@@ -40,9 +41,9 @@ export function useChat(
       .filter((e) => e.clientId === actor.id && e.date >= today)
       .sort((a, b) => a.date.localeCompare(b.date))[0];
     return {
-      locale,
+      locale: assistantLocale ?? locale,
       today,
-      userName: user?.name.split(" ")[0],
+      userName: assistantName || user?.name.split(" ")[0],
       event: event
         ? { title: event.title, date: event.date, city: event.city, guests: event.guests, budget: event.budget }
         : undefined,
@@ -54,10 +55,10 @@ export function useChat(
         unpostedPhotos: photos ? photos.list.length - photos.posted.size : 0,
       }),
     };
-  }, [actor.id, locale, persona, photos]);
+  }, [actor.id, locale, persona, photos, assistantLocale, assistantName]);
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, messageLocale?: Locale) => {
       const clean = text.trim().slice(0, 4000);
       if (!clean || status === "thinking" || status === "streaming" || status === "tool") return;
 
@@ -76,12 +77,14 @@ export function useChat(
 
       try {
         for (let step = 0; step < MAX_STEPS; step++) {
+          const context = buildContext();
+          if (messageLocale) context.locale = messageLocale;
           const thread = useChatStore.getState().threads.find((t) => t.id === id)!;
           const res = await fetch("/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             // a thread imported from onboarding opens with the assistant's greeting: the API wants the user first
-            body: JSON.stringify({ messages: fromFirstUser(thread.messages), context: buildContext() }),
+            body: JSON.stringify({ messages: fromFirstUser(thread.messages), context }),
             signal: controller.signal,
           });
           const m = res.headers.get("X-Eventus-Mode");

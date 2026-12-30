@@ -15,7 +15,7 @@ import { requestInstall, useInstallDetected, useInstallPrompt } from "./install-
 import { EASE, Float, useReduce, type Side } from "./story-kit";
 
 type Platform = "ios" | "android";
-type Frame = "browser" | "ios-menu" | "share" | "ios-confirm" | "android-menu" | "android-choice" | "android-confirm" | "home" | "push-setup" | "push-permission";
+type Frame = "browser" | "ios-menu" | "share" | "share-expanded" | "ios-confirm" | "android-menu" | "android-choice" | "android-confirm" | "home" | "push-setup" | "push-permission";
 type InstallStep = { label: MessageKey; icon: typeof Smartphone; frame: Frame };
 
 const usePlatform = create<{ platform: Platform | null }>(() => ({ platform: null }));
@@ -23,7 +23,8 @@ const STEPS = {
   ios: [
     { label: "install.iosMenu", icon: Ellipsis, frame: "browser" },
     { label: "install.iosShare", icon: Share, frame: "ios-menu" },
-    { label: "install.iosHome", icon: SquarePlus, frame: "share" },
+    { label: "install.iosShareMore", icon: Ellipsis, frame: "share" },
+    { label: "install.iosHome", icon: SquarePlus, frame: "share-expanded" },
     { label: "install.iosWebApp", icon: ToggleRight, frame: "ios-confirm" },
     { label: "install.iosAdd", icon: Download, frame: "ios-confirm" },
     { label: "install.open", icon: Smartphone, frame: "home" },
@@ -160,14 +161,16 @@ function PhonePreview({ platform, step, reduce }: { platform: Platform; step: In
     return (
       <div className="relative flex h-full flex-col justify-center bg-background px-3">
         <div className="rounded-2xl bg-card p-3 shadow-soft">
-          <SiteIdentity />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SiteIdentity />
+            {step.frame === "push-setup" && (
+              <TapTarget reduce={reduce} className="text-[10px]">
+                <Bell className="size-3 shrink-0" />{t("install.pushEnable")}
+              </TapTarget>
+            )}
+          </div>
           <p className="mt-3 text-xs font-medium">{t("install.pushTitle")}</p>
           <p className="mt-1 text-[10px] leading-relaxed text-text-secondary">{t("install.pushAbout")}</p>
-          {step.frame === "push-setup" && (
-            <TapTarget reduce={reduce} className="mt-3 text-[10px]">
-              <Bell className="size-3 shrink-0" />{t("install.pushEnable")}
-            </TapTarget>
-          )}
         </div>
         {step.frame === "push-permission" && (
           <div className="absolute inset-0 grid place-items-center bg-ink/30 p-3">
@@ -200,7 +203,7 @@ function PhonePreview({ platform, step, reduce }: { platform: Platform; step: In
     const adding = step.label === "install.iosAdd";
     const animateSwitch = !adding && !reduce;
     const webAppSwitch = (
-      <span aria-hidden className="relative flex h-5 w-9 shrink-0 items-center rounded-full bg-primary p-0.5">
+      <span aria-hidden className="relative flex h-5 w-9 shrink-0 items-center rounded-full bg-green-600 p-0.5">
         <motion.span className="size-4 rounded-full bg-white shadow-sm"
           initial={animateSwitch ? { x: 0 } : false} animate={{ x: 16 }}
           transition={{ duration: animateSwitch ? 0.22 : 0, delay: animateSwitch ? 0.55 : 0 }} />
@@ -238,21 +241,37 @@ function PhonePreview({ platform, step, reduce }: { platform: Platform; step: In
       <EventusPreview compact={ios} />
       {step.frame === "ios-menu" && (
         <div className="absolute right-2 bottom-12 z-20 grid min-w-36 gap-2 rounded-2xl bg-card p-2.5 text-left text-[11px] shadow-lift">
-          <span className="flex items-center gap-2 px-2.5 py-1"><BookOpen className="size-3.5" />{t("landing.iosReading")}</span>
           <TapTarget reduce={reduce}><Share className="size-3.5" />{t("install.iosShareLabel")}</TapTarget>
+          <span className="flex items-center gap-2 px-2.5 py-1"><BookOpen className="size-3.5" />{t("landing.iosReading")}</span>
         </div>
       )}
-      {step.frame === "share" && (
-        <div className="absolute inset-x-0 bottom-0 z-20 rounded-t-2xl bg-card p-3 text-ink shadow-lift">
+      {(step.frame === "share" || step.frame === "share-expanded") && (
+        <motion.div className="absolute inset-x-0 bottom-0 z-20 rounded-t-2xl bg-card p-3 text-ink shadow-lift"
+          initial={reduce ? false : { y: 36 }} animate={{ y: 0 }} transition={{ duration: 0.24, ease: EASE }}>
+          <div aria-hidden className="mx-auto mb-3 h-1 w-8 rounded-full bg-foreground/20" />
           <SiteIdentity />
-          <div className="mt-2 flex flex-col gap-2 text-[11px]">
-            <span className="flex items-center gap-2 px-2.5 py-1"><Copy className="size-3.5" />{t("landing.iosCopy")}</span>
-            <TapTarget reduce={reduce}><SquarePlus className="size-3.5 shrink-0" />{t("landing.iosAddHome")}</TapTarget>
+          {step.frame === "share" && (
+            <div aria-hidden className="mt-3 grid grid-cols-4 place-items-center border-y border-foreground/10 py-2">
+              {["bg-sky-500/25", "bg-emerald-500/25", "bg-amber-500/25", "bg-indigo-500/25"].map((color) => (
+                <span key={color} className={cn("size-7 rounded-lg", color)} />
+              ))}
+            </div>
+          )}
+          <div className="mt-3 flex flex-col gap-2 text-[11px]">
+            <span className="flex items-center gap-2 rounded-xl bg-muted/65 px-2.5 py-1.5"><Copy className="size-3.5" />{t("landing.iosCopy")}</span>
+            {step.frame === "share" ? (
+              <TapTarget reduce={reduce}><Ellipsis className="size-3.5 shrink-0" />{t("install.iosShareMoreLabel")}</TapTarget>
+            ) : (
+              <>
+                <span className="flex items-center gap-2 rounded-xl bg-muted/65 px-2.5 py-1.5"><BookOpen className="size-3.5" />{t("landing.iosReading")}</span>
+                <TapTarget reduce={reduce}><SquarePlus className="size-3.5 shrink-0" />{t("landing.iosAddHome")}</TapTarget>
+              </>
+            )}
           </div>
-        </div>
+        </motion.div>
       )}
       {step.frame === "android-menu" && (
-        <div className="absolute top-11 right-2 left-5 z-20 grid gap-2 rounded-2xl bg-card p-2.5 text-left text-[11px] shadow-lift">
+        <div className="absolute top-2 right-2 left-6 z-20 grid gap-2 rounded-xl bg-card p-2.5 text-left text-[11px] shadow-lift">
           <span className="flex items-center gap-2 px-2.5 py-1"><Plus className="size-3.5" />{t("landing.andNewTab")}</span>
           <span className="flex items-center gap-2 px-2.5 py-1"><History className="size-3.5" />{t("landing.andHistory")}</span>
           <TapTarget reduce={reduce}><Smartphone className="size-3.5 shrink-0" />{t("install.androidMenuLabel")}</TapTarget>

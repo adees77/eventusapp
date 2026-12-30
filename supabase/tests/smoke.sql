@@ -15,7 +15,7 @@ declare
   ad uuid := gen_random_uuid();  -- admin
   res jsonb; vid uuid; oid uuid; pid uuid; b1 uuid; b2 uuid; conv uuid; st text; n int; ok boolean; pay uuid; pay2 uuid;
   panel_secret text := repeat('smoke', 8);
-  unpaid_conv uuid; handoff_message uuid; handoff_reply uuid;
+  unpaid_conv uuid; handoff_message uuid; handoff_reply uuid; handoff_ticket uuid;
   broadcast uuid := gen_random_uuid();
   letter uuid; second_letter uuid; report jsonb; draft_booking uuid; draft_offer uuid; promoted_post uuid;
   d1 date := current_date + 30;
@@ -296,6 +296,10 @@ begin
   assert exists (select 1 from public.notifications where user_id=vo and href='/vendor/assistant'), 'FAIL: handoff did not notify vendor';
   assert exists (select 1 from admin_panel.push_deliveries where user_id=vo and kind='question' and href='/vendor/assistant'),
     'FAIL: handoff did not queue vendor push';
+  update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data,'{}') || '{"eventus_assistant_locale":"uz"}' where id=vo;
+  select token into strict handoff_ticket from admin_panel.push_deliveries where user_id=vo and kind='question';
+  assert public.eventus_push_claim(panel_secret,handoff_ticket) #>> '{subscriptions,0,locale}' = 'uz',
+    'FAIL: handoff did not use assistant language';
   insert into public.messages(conversation_id,sender_id,text,created_at) values (unpaid_conv,c3,'Вопрос про контакт',clock_timestamp()) returning id into handoff_message;
   handoff_reply := public.assistant_publish_turn(panel_secret,unpaid_conv,handoff_message,'Уточню', '{}',
     array['Звоните +996 555 123 456'],'ru','Передал вопрос','Не удалось передать');

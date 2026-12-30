@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AppUpdates } from "@/components/chat/app-updates";
+import { NotificationSetup } from "@/components/landing/notification-setup";
 import { AssistantQuestions } from "@/components/vendor-panel/assistant-questions";
 import { Composer } from "@/components/chat/composer";
 import { MessageList } from "@/components/chat/message-list";
@@ -12,15 +13,22 @@ import { Switch } from "@/components/ui/switch";
 import { updateVendor } from "@/lib/data/actions";
 import { useAction } from "@/lib/data/use-action";
 import { useChatStore } from "@/lib/ai/chat-store";
+import { languageClue } from "@/lib/ai/conversation-language";
 import { useChat } from "@/lib/ai/use-chat";
 import type { ChatPhotos } from "@/lib/ai/vendor-self-exec";
 import { assistantKnowledge, useOwnVendor } from "@/lib/data/views/vendor";
-import { useI18n } from "@/lib/i18n";
+import { useUser } from "@/lib/data/views/users";
+import type { Locale } from "@/lib/data/types";
+import { useIsDemo } from "@/lib/demo/mode";
+import { translate, useI18n } from "@/lib/i18n";
+import { LOCALES } from "@/lib/i18n/locales";
 import { readPhoto } from "@/lib/photos";
 import { useActor } from "@/lib/session";
+import { isSupabaseConfigured, supabase } from "@/lib/supabase/client";
 
 const STARTERS = ["fill", "post", "direction"] as const;
 const MAX_PHOTOS = 20;
+const LANGUAGES: Record<Locale, string> = { ru: "Русский", ky: "Кыргызча", uz: "O‘zbekcha", en: "English" };
 
 /**
  * The vendor's own assistant: it reads the profile, asks the questions clients would ask and saves the
@@ -28,8 +36,41 @@ const MAX_PHOTOS = 20;
  * sent right here. Manual publishing in «+» stays as it was.
  */
 export default function VendorAssistantPage() {
-  const { t, tn } = useI18n();
+  const { t, tn, locale } = useI18n();
   const actor = useActor();
+  const account = useUser(actor.id);
+  const demo = useIsDemo();
+  const liveAccount = !demo && isSupabaseConfigured();
+  const [preferences, setPreferences] = useState<{ name?: string; language?: Locale; chosen?: boolean }>();
+  const [nameInput, setNameInput] = useState<string>();
+  const writes = useRef(Promise.resolve());
+  useEffect(() => {
+    if (!liveAccount) return;
+    let active = true;
+    void supabase().auth.getSession().then(({ data }) => {
+      if (!active || data.session?.user.id !== actor.id) return;
+      const metadata = data.session.user.user_metadata;
+      setPreferences((current) => current ?? {
+        name: typeof metadata.eventus_assistant_name === "string" ? metadata.eventus_assistant_name : undefined,
+        language: LOCALES.find((value) => value === metadata.eventus_assistant_locale),
+        chosen: metadata.eventus_assistant_locale_chosen === true,
+      });
+    });
+    return () => { active = false; };
+  }, [actor.id, liveAccount]);
+
+  function savePreferences(data: { eventus_assistant_name?: string; eventus_assistant_locale?: Locale; eventus_assistant_locale_chosen?: boolean }) {
+    if (!liveAccount) return;
+    writes.current = writes.current.then(async () => {
+      const { error } = await supabase().auth.updateUser({ data });
+      if (error) throw error;
+    }).catch(() => { toast.error(t("vassist.preferencesFailed")); });
+  }
+
+  function chooseLanguage(language: Locale, chosen: boolean) {
+    setPreferences((current) => ({ ...current, language, chosen }));
+    savePreferences({ eventus_assistant_locale: language, eventus_assistant_locale_chosen: chosen });
+  }
   const { run, pending } = useAction();
   const vendor = useOwnVendor();
   const threads = useChatStore((s) => s.threads);
@@ -46,7 +87,9 @@ export default function VendorAssistantPage() {
   const [staged, setStaged] = useState<string[]>([]);
   const [input, setInput] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
-  const { send, stop, status, live, tool, mode, busy } = useChat(thread?.id ?? null, () => {}, { persona: "vendor", photos });
+  const { send, stop, status, live, tool, mode, busy } = useChat(thread?.id ?? null, () => {}, {
+    persona: "vendor", photos, assistantLocale: preferences?.language, assistantName: preferences?.name,
+  });
 
   const messages = thread?.messages ?? [];
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -67,7 +110,7 @@ export default function VendorAssistantPage() {
     }
   };
 
-  const submit = (raw: string) => {
+  const submit = (raw: string, inferLanguage = true) => {
     let text = raw.trim();
     if (staged.length) {
       const from = photos.list.length + 1;
@@ -80,7 +123,9 @@ export default function VendorAssistantPage() {
     }
     if (!text) return;
     setInput("");
-    void send(text);
+    const detected = inferLanguage && !preferences?.chosen ? languageClue(raw) : undefined;
+    if (detected && detected !== preferences?.language) chooseLanguage(detected, false);
+    void send(text, detected);
   };
 
   const reset = () => {
@@ -95,6 +140,9 @@ export default function VendorAssistantPage() {
   if (!vendor) return null;
   const knowledge = assistantKnowledge(vendor);
   const empty = messages.length === 0 && !busy;
+  const addressName = nameInput ?? preferences?.name ?? account?.name ?? "";
+  const hasName = !!preferences?.name || !empty;
+  const assistantLocale = preferences?.language ?? locale;
 
   return (
     <div className="flex h-[calc(100dvh-56px-180px)] flex-col lg:h-[calc(100dvh-64px-120px)]">
@@ -138,16 +186,47 @@ export default function VendorAssistantPage() {
       <AppUpdates />
       <AssistantQuestions vendor={vendor} />
       <div ref={scrollRef} className="mt-4 min-h-0 flex-1 overflow-y-auto">
+        <div className="mb-3">
+          {!hasName ? (
+            <form className="rounded-2xl bg-card p-3" onSubmit={(event) => {
+              event.preventDefault();
+              const name = addressName.trim().slice(0, 80);
+              if (!name) return;
+              setPreferences((current) => ({ ...current, name }));
+              savePreferences({ eventus_assistant_name: name });
+            }}>
+              <label htmlFor="assistant-name" className="text-sm font-medium">{t("vassist.addressPrompt")}</label>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <input id="assistant-name" className="min-w-0 flex-1 rounded-xl bg-muted px-3 py-2 text-sm" value={addressName} maxLength={80}
+                  onChange={(event) => setNameInput(event.target.value)} />
+                <button className="rounded-xl bg-cream px-3 py-2 text-sm" disabled={!addressName.trim()}>{t("vassist.continue")}</button>
+              </div>
+            </form>
+          ) : (
+            <label className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card p-3 text-sm">
+              <span>{translate(assistantLocale, preferences?.chosen ? "vassist.languageLabel" : "vassist.languagePrompt")}</span>
+              <select className="rounded-xl bg-muted px-2 py-1.5" value={preferences?.chosen ? preferences.language : ""}
+                onChange={(event) => {
+                  const language = LOCALES.find((value) => value === event.target.value);
+                  if (language) chooseLanguage(language, true);
+                }}>
+                <option value="" disabled>{t("vassist.chooseLanguage")}</option>
+                {LOCALES.map((language) => <option key={language} value={language}>{LANGUAGES[language]}</option>)}
+              </select>
+            </label>
+          )}
+          <NotificationSetup placement="assistant" assistantLocale={assistantLocale} />
+        </div>
         {empty ? (
           <div className="flex flex-wrap gap-2 pt-2">
             {STARTERS.map((k) => (
               <button
                 key={k}
                 type="button"
-                onClick={() => submit(t(`vassist.starter.${k}` as never))}
+                onClick={() => submit(translate(assistantLocale, `vassist.starter.${k}`), false)}
                 className="rounded-full bg-cream px-4 py-2 text-sm transition-colors hover:bg-foreground/10"
               >
-                {t(`vassist.starter.${k}` as never)}
+                {translate(assistantLocale, `vassist.starter.${k}`)}
               </button>
             ))}
           </div>

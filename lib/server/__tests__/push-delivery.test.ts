@@ -24,7 +24,7 @@ describe("Web Push delivery diagnostics", () => {
       ok: true,
       data: method === "eventus_push_claim" ? {
         kind: "question", href: "/vendor/assistant", userId: "test-owner",
-        subscriptions: [{ endpoint, keys: { p256dh: "test-p256dh", auth: "test-auth" }, locale: "ru" }],
+        subscriptions: [{ endpoint, keys: { p256dh: "test-p256dh", auth: "test-auth" }, locale: "uz" }],
       } : { publicKey: "test-public", privateKey: "test-private" },
     }) as never);
   });
@@ -34,6 +34,19 @@ describe("Web Push delivery diagnostics", () => {
     const result = await POST(request());
     expect(result.status).toBe(200);
     expect(await result.json()).toEqual({ accepted: 1, failures: [] });
+    const [, payload] = vi.mocked(webPush.sendNotification).mock.calls[0];
+    expect(JSON.parse(String(payload))).toMatchObject({ body: "Xo‘jayin, yordamingiz kerak" });
+  });
+
+  it("uses custom copy for a targeted Eventus notification", async () => {
+    vi.mocked(adminRpc).mockResolvedValueOnce({ ok: true, data: {
+      kind: "broadcast", href: "/support/chat?reply=test", userId: "test-owner", body: "Test message ;)",
+      subscriptions: [{ endpoint, keys: { p256dh: "test-p256dh", auth: "test-auth" }, locale: "uz" }],
+    } } as never);
+    vi.mocked(webPush.sendNotification).mockResolvedValueOnce({ statusCode: 201, headers: {}, body: "" });
+    await POST(request());
+    const [, payload] = vi.mocked(webPush.sendNotification).mock.calls[0];
+    expect(JSON.parse(String(payload))).toMatchObject({ body: "Test message ;)" });
   });
 
   it("records the provider rejection instead of reporting success", async () => {

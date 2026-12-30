@@ -60,6 +60,8 @@
     "light": "Yorug‘ mavzuni yoqish"
   },
   "install": {
+    "iosShareMore": "Kerakli amal ko‘rinmasa, «Ko‘proq ko‘rsatish» tugmasini bosing",
+    "iosShareMoreLabel": "Ko‘proq ko‘rsatish",
     "update": "Yangilash",
     "pushTitle": "Bildirishnomalar",
     "pushAbout": "Assistentga yordam kerak bo‘lsa yoki ijrochi javob bersa, Eventus sizga xabar beradi.",
@@ -1932,6 +1934,13 @@
     "notFound": "Maqola topilmadi"
   },
   "vassist": {
+    "addressPrompt": "Sizga qanday murojaat qilay?",
+    "languagePrompt": "Sizga qaysi tilda javob beray?",
+    "languageLabel": "Assistent tili",
+    "chooseLanguage": "Tilni tanlang",
+    "continue": "Davom etish",
+    "preferencesFailed": "Assistent sozlamalarini saqlab bo‘lmadi",
+    "pushRecommendation": "Bildirishnomalarni yoqing. Mijozga qanday javob berishni bilmasam, sizdan yordam so‘ray olaman.",
     "title": "AI yordamchi",
     "lead": "Ishingiz haqida aytib bering — yordamchi mijozlar odatda beradigan savollarni soʻraydi va brongacha ularga oʻzi javob beradi. Tavsif bilan rasm yuboring — u post eʼlon qiladi.",
     "placeholder": "Yordamchiga yozing…",

@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth/store";
 import { liveAccessToken } from "@/lib/auth/supabase";
 import { useIsDemo } from "@/lib/demo/mode";
-import { useI18n } from "@/lib/i18n";
+import { translate, useI18n } from "@/lib/i18n";
+import type { Locale } from "@/lib/data/types";
 import { isInstalledApp } from "@/lib/pwa";
 import { routes } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 
 type Setup = {
   registration: ServiceWorkerRegistration;
@@ -38,7 +40,13 @@ async function preference(data: object, token: string) {
   return (await res.json() as { enabled: boolean }).enabled;
 }
 
-export function NotificationSetup() {
+const PREFERENCE_CHANGED = "eventus:push-preference-changed";
+
+export function NotificationSetup({ placement = "panel", compact = false, assistantLocale }: {
+  placement?: "panel" | "header" | "assistant";
+  compact?: boolean;
+  assistantLocale?: Locale;
+}) {
   const { t, locale } = useI18n();
   const userId = useAuth((s) => s.userId);
   const demo = useIsDemo();
@@ -65,10 +73,18 @@ export function NotificationSetup() {
       const { publicKey } = await res.json() as { publicKey: string };
       const existing = await registration.pushManager.getSubscription();
       const enabled = existing ? await preference({ action: "status", endpoint: existing.endpoint }, token) : false;
-      if (active) setSetup({ registration, publicKey, enabled });
+      if (active) {
+        setSetup({ registration, publicKey, enabled });
+        setError(null);
+      }
     }
-    void prepare().catch(() => { if (active) setError("failed"); });
-    return () => { active = false; };
+    const refresh = () => { void prepare().catch(() => { if (active) setError("failed"); }); };
+    refresh();
+    window.addEventListener(PREFERENCE_CHANGED, refresh);
+    return () => {
+      active = false;
+      window.removeEventListener(PREFERENCE_CHANGED, refresh);
+    };
   }, [attempt, demo, userId]);
 
   async function toggle() {
@@ -85,6 +101,7 @@ export function NotificationSetup() {
           await subscription.unsubscribe();
         }
         setSetup({ ...setup, enabled: false });
+        window.dispatchEvent(new Event(PREFERENCE_CHANGED));
         return;
       }
       // Subscribe directly from the click so WebKit can show the permission dialog.
@@ -100,11 +117,36 @@ export function NotificationSetup() {
       }, token);
       if (!enabled) throw new Error("Subscription was not saved");
       setSetup({ ...setup, enabled });
+      window.dispatchEvent(new Event(PREFERENCE_CHANGED));
     } catch {
       setError(Notification.permission === "denied" ? "denied" : "failed");
     } finally {
       setBusy(false);
     }
+  }
+
+  if (placement !== "panel") {
+    if (!userId || demo || setup?.enabled || (!setup && error !== "denied" && error !== "install") || error === "unavailable") return null;
+    const enable = error === "denied" || error === "install" ? (
+      <Link href={routes.install} className="inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-sm text-primary" aria-label={t("install.pushEnable")}>
+        <Bell className="size-4" />
+        <span className={cn(compact && "hidden sm:inline")}>{t("install.pushEnable")}</span>
+      </Link>
+    ) : (
+      <Button type="button" variant={placement === "header" ? "outline" : "sun"}
+        className={cn("h-9 shrink-0", compact && "max-sm:w-9 max-sm:px-0")}
+        title={t("install.pushEnable")} aria-label={t("install.pushEnable")} pending={busy} onClick={() => void toggle()}>
+        <Bell />
+        <span className={cn(compact && "hidden sm:inline")}>{t("install.pushEnable")}</span>
+      </Button>
+    );
+    if (placement === "header") return enable;
+    return (
+      <div className="mt-2 flex flex-wrap items-center gap-2 rounded-2xl bg-card p-3">
+        <p className="flex-1 text-xs text-text-secondary">{translate(assistantLocale ?? locale, "vassist.pushRecommendation")}</p>
+        {enable}
+      </div>
+    );
   }
 
   return (

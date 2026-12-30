@@ -32,16 +32,17 @@ export async function getWebPushKeys(create = false): Promise<Keys | null> {
 }
 
 const COPY: Record<Locale, Record<"question" | "answer" | "broadcast", string>> = {
-  ru: { broadcast: "Новое сообщение от Eventus", question: "ИИ нужна подсказка, чтобы ответить клиенту", answer: "Исполнитель уточнил ответ на ваш вопрос" },
-  ky: { broadcast: "Eventus’тан жаңы билдирүү", question: "Кардарга жооп берүү үчүн ЖИге жардамыңыз керек", answer: "Аткаруучу сурооңузга жооп берди" },
-  uz: { broadcast: "Eventus’dan yangi xabar", question: "Mijozga javob berish uchun AI yordamingizga muhtoj", answer: "Ijrochi savolingizga javob berdi" },
-  en: { broadcast: "New message from Eventus", question: "Your assistant needs a detail to answer a client", answer: "The vendor answered your question" },
+  ru: { broadcast: "Новое сообщение от Eventus", question: "Хозяин, нужна ваша помощь", answer: "Исполнитель уточнил ответ на ваш вопрос" },
+  ky: { broadcast: "Eventus’тан жаңы билдирүү", question: "Кожоюн, жардамыңыз керек", answer: "Аткаруучу сурооңузга жооп берди" },
+  uz: { broadcast: "Eventus’dan yangi xabar", question: "Xo‘jayin, yordamingiz kerak", answer: "Ijrochi savolingizga javob berdi" },
+  en: { broadcast: "New message from Eventus", question: "Boss, I need your help", answer: "The vendor answered your question" },
 };
 
 type Delivery = {
   kind: "question" | "answer" | "broadcast";
   href: string;
   userId: string;
+  body?: string | null;
   subscriptions: (webPush.PushSubscription & { locale: Locale })[];
 };
 
@@ -58,7 +59,7 @@ export async function deliverWebPush(ticket: string) {
     const copy = COPY[subscription.locale] ?? COPY.ru;
     try {
       await webPush.sendNotification(subscription, JSON.stringify({
-        body: copy[job.kind],
+        body: job.body ?? copy[job.kind],
         href: job.href,
       }), { TTL: 3600, timeout: 5000, vapidDetails: { subject: "mailto:support@eventusai.app", ...keys } });
       return { accepted: true } as const;
