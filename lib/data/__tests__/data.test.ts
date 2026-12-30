@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getAvailability } from "../availability";
-import { searchPosts, similarPosts } from "../feed";
+import { searchPosts } from "../feed";
 import { can } from "../policies";
 import { buildSeed, DEMO_CLIENT_ID, demoVendorOwnerId, nextDate } from "../seed";
 import type { Booking } from "../types";
@@ -149,38 +149,5 @@ describe("special offers", () => {
       ...snapshot,
       users: snapshot.users.map((u) => u.id === vendor.ownerId ? { ...u, blocked: true } : u),
     })).toEqual([]);
-  });
-});
-
-describe("city feed", () => {
-  it("keeps recommendations in the client's profile city across tabs, search, and similar posts", () => {
-    const actor = { id: DEMO_CLIENT_ID, role: "client" } as const;
-    const offer = db.offers.find((o) => o.active)!;
-    const vendor = db.vendors.find((v) => v.id === offer.vendorId)!;
-    const post = { ...db.posts[0], hidden: false, promoted: true };
-    const snapshot = {
-      ...db,
-      users: db.users.map((u) => u.id === actor.id ? { ...u, city: "osh" } : u),
-      vendors: [
-        { ...vendor, id: "osh-vendor", city: "osh", hidden: false },
-        { ...vendor, id: "bishkek-vendor", city: "bishkek", hidden: false },
-      ],
-      offers: [
-        { ...offer, id: "osh-offer", vendorId: "osh-vendor" },
-        { ...offer, id: "bishkek-offer", vendorId: "bishkek-vendor" },
-      ],
-      posts: [
-        { ...post, id: "osh-post", vendorId: "osh-vendor" },
-        { ...post, id: "bishkek-post", vendorId: "bishkek-vendor" },
-      ],
-    };
-    for (const tab of ["foryou", "special"] as const) {
-      expect(searchPosts(snapshot, { tab, query: vendor.name }, actor).map((item) => item.post.id)).toEqual(["osh-post"]);
-    }
-    expect(searchPosts(snapshot, { city: "bishkek" }, actor)).toEqual([]);
-    expect(similarPosts(snapshot, snapshot.posts[0], new Set(), "osh")).toEqual(["osh-post"]);
-    expect(searchPosts(snapshot, {}, null)).toHaveLength(2);
-    const users = snapshot.users.map((u) => u.id === actor.id ? { ...u, city: undefined } : u);
-    expect(searchPosts({ ...snapshot, users }, {}, actor)).toEqual([]);
   });
 });

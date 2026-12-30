@@ -3,27 +3,24 @@
 /** The feed, a post card in the viewer, reviews. Supabase: a ranked feed RPC + per-post joins. */
 import { useActor } from "@/lib/session";
 import { can, isVendorOwnerBlocked, type Actor } from "../policies";
-import { clientFeedCity, feedItem, hadDealWith, ordersDone, reviewableBooking, searchPosts, similarPosts, type FeedFilters } from "../feed";
+import { feedItem, hadDealWith, ordersDone, reviewableBooking, searchPosts, similarPosts, type FeedFilters } from "../feed";
 import { activeOffers, minPrice } from "../queries";
 import { getDB, useDB } from "../store";
 import type { Post, Vendor } from "../types";
 
 export const useFeed = (filters: FeedFilters, actor: Actor | null) => useDB((db) => searchPosts(db, filters, actor));
-export const useClientFeedCity = (actor: Actor | null) => useDB((db) => clientFeedCity(db, actor));
 
 /** All posts by id — the viewer keeps its own frozen order over them */
-export function usePostIndex(cityScope?: { city: string | undefined }) {
+export function usePostIndex() {
   const actor = useActor();
   return useDB((db) => {
-    const visible = new Set(db.vendors
-      .filter((v) => (!cityScope || (cityScope.city && v.city === cityScope.city)) && can.viewVendor(actor, v, isVendorOwnerBlocked(db, v)))
-      .map((v) => v.id));
+    const visible = new Set(db.vendors.filter((v) => can.viewVendor(actor, v, isVendorOwnerBlocked(db, v))).map((v) => v.id));
     return db.posts.filter((p) => visible.has(p.vendorId));
   });
 }
 
 /** Non-reactive: ids of posts similar to `post` (button handler) */
-export const readSimilarPosts = (post: Post, exclude: Set<string>, city?: string) => similarPosts(getDB(), post, exclude, city);
+export const readSimilarPosts = (post: Post, exclude: Set<string>) => similarPosts(getDB(), post, exclude);
 
 /** Everything one slide of the viewer shows next to the post */
 export const usePostCard = (post: Post, actor: Actor) =>
