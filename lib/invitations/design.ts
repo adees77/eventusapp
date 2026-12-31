@@ -23,6 +23,10 @@ export const THEMES: InvitationTheme[] = [
   { id: "sage", bg: "#F2F1EA", ink: "#27342A", muted: "#687263", accent: "#7F9172", surface: "#FBFAF6", display: "serif", body: "sans" },
   { id: "rose", bg: "#FAF3F0", ink: "#3A2328", muted: "#8A6E72", accent: "#B07A7F", surface: "#FFFFFF", display: "script", body: "serif" },
   { id: "sky", bg: "#EEF3FA", ink: "#14284A", muted: "#5A6B86", accent: "#2A5FA5", surface: "#FFFFFF", display: "serif", body: "sans" },
+  { id: "pearl", bg: "#F7F2EA", ink: "#302824", muted: "#6D5C53", accent: "#8D6656", surface: "#FFFCF6", display: "script", body: "serif" },
+  { id: "jade", bg: "#12342C", ink: "#FFF4DA", muted: "#C4D4BD", accent: "#E0BD79", surface: "#1B463A", display: "serif", body: "sans" },
+  { id: "clay", bg: "#F8EDE5", ink: "#422622", muted: "#77534B", accent: "#9A5041", surface: "#FFF7F0", display: "serif", body: "sans" },
+  { id: "lilac", bg: "#F2ECF7", ink: "#352442", muted: "#6D5B79", accent: "#76558B", surface: "#FBF7FD", display: "serif", body: "sans" },
 ];
 
 export const themeById = (id: string) => THEMES.find((t) => t.id === id) ?? THEMES[0];

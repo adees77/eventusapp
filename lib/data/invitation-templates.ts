@@ -3,7 +3,7 @@
  * Picking a template copies the texts into a new Invitation in the current
  * locale — after that the invitation is the user's own and edits freely.
  */
-import { designFromLegacy } from "@/lib/invitations/design";
+import { designFromLegacy, themeById } from "@/lib/invitations/design";
 import { PHOTOS, unsplash } from "./seed/photos";
 import type { Invitation, InvitationOccasion, InvitationStyle, LText } from "./types";
 
@@ -18,6 +18,7 @@ export interface InvitationTemplate {
   dressCode?: LText;
   time: string;
   photo?: string;
+  themeId?: string;
 }
 
 export const OCCASIONS: InvitationOccasion[] = ["wedding", "kyzUzatuu", "birthday", "jubilee", "sunnot", "corporate"];
@@ -158,6 +159,103 @@ export const INVITATION_TEMPLATES: InvitationTemplate[] = [
     dressCode: { ru: "Smart casual", en: "Smart casual" },
     time: "19:00",
   },
+  {
+    id: "t-wedding-pearl", occasion: "wedding", style: "arch", themeId: "pearl",
+    name: { ru: "Жемчужная арка", en: "Pearl Arch" },
+    heading: { ru: "День нашей свадьбы", en: "Our wedding day" },
+    names: { ru: "Айгерим и Тимур", en: "Aigerim & Timur" },
+    message: weddingMessage,
+    time: "17:00",
+  },
+  {
+    id: "t-wedding-nikah", occasion: "wedding", style: "ornament", themeId: "jade",
+    name: { ru: "Никах · Нефрит", en: "Nikah in Jade" },
+    heading: { ru: "Приглашение на никах", en: "Nikah invitation" },
+    names: { ru: "Амина и Амир", en: "Amina & Amir" },
+    message: { ru: "Будем рады видеть вас на церемонии никаха и разделить этот день с нашей семьёй и друзьями.", en: "Please join our family and friends to celebrate our nikah ceremony." },
+    time: "14:00",
+  },
+  {
+    id: "t-kyz-pearl", occasion: "kyzUzatuu", style: "classic", themeId: "pearl",
+    name: { ru: "Шёлковая рамка", en: "Silk Frame" },
+    heading: { ru: "Кыз узатуу", en: "Kyz uzatuu" },
+    names: { ru: "Айгерим", en: "Aigerim" },
+    message: { ru: "Приглашаем вас на кыз узатуу нашей дочери. Будем рады провести этот вечер вместе с вами.", en: "Please join us for our daughter’s kyz uzatuu as we celebrate with family and friends." },
+    time: "17:30",
+  },
+  {
+    id: "t-kyz-jade", occasion: "kyzUzatuu", style: "arch", themeId: "jade",
+    name: { ru: "Нефритовая арка", en: "Jade Arch" },
+    heading: { ru: "Проводы невесты", en: "Bride’s farewell" },
+    names: { ru: "Назгуль", en: "Nazgul" },
+    message: { ru: "Ждём вас на проводах Назгуль, чтобы вместе пожелать ей счастья в новой семье.", en: "Join us as we send Nazgul off with warm wishes for her new family." },
+    time: "18:00",
+  },
+  {
+    id: "t-birthday-lilac", occasion: "birthday", style: "arch", themeId: "lilac",
+    name: { ru: "Сиреневый праздник", en: "Lilac Party" },
+    heading: { ru: "Мой день рождения", en: "My birthday" },
+    names: { ru: "София, 7 лет", en: "Sofia turns 7" },
+    message: { ru: "Приходите на день рождения Софии. Будут игры, торт и время поиграть вместе!", en: "Come celebrate Sofia’s birthday with games, cake and time to play together!" },
+    time: "15:00",
+  },
+  {
+    id: "t-birthday-clay", occasion: "birthday", style: "minimal", themeId: "clay",
+    name: { ru: "Терракотовый ужин", en: "Terracotta Dinner" },
+    heading: { ru: "Ужин в честь дня рождения", en: "Birthday dinner" },
+    names: { ru: "Алия", en: "Aliya" },
+    message: { ru: "Буду рада видеть вас за одним столом в честь моего дня рождения.", en: "I’d love to have you around the table to celebrate my birthday." },
+    time: "19:00",
+  },
+  {
+    id: "t-jubilee-jade", occasion: "jubilee", style: "classic", themeId: "jade",
+    name: { ru: "Нефрит и золото", en: "Jade and Gold" },
+    heading: { ru: "Приглашение на юбилей", en: "Milestone celebration" },
+    names: { ru: "Бакыт, 60 лет", en: "Bakyt turns 60" },
+    message: { ru: "Приглашаем отметить юбилей Бакыта в кругу семьи и друзей.", en: "Please join family and friends to celebrate Bakyt’s 60th birthday." },
+    time: "18:00",
+  },
+  {
+    id: "t-jubilee-lilac", occasion: "jubilee", style: "arch", themeId: "lilac",
+    name: { ru: "Сиреневая арка", en: "Lilac Arch" },
+    heading: { ru: "Серебряная свадьба", en: "Silver anniversary" },
+    names: { ru: "Айгуль и Марат", en: "Aigul & Marat" },
+    message: { ru: "Отмечаем 25 лет вместе. Будем рады провести этот день с людьми, которые были рядом все эти годы.", en: "We’re celebrating 25 years together and would love to share the day with you." },
+    time: "17:00",
+  },
+  {
+    id: "t-sunnot-sky", occasion: "sunnot", style: "arch", themeId: "sky",
+    name: { ru: "Голубая арка", en: "Sky Arch" },
+    heading: { ru: "Сүннөт той", en: "Sunnot toi" },
+    names: { ru: "Эмир", en: "Emir" },
+    message: { ru: "Приходите на сүннөт той нашего сына. Будем рады разделить этот семейный праздник с вами.", en: "Please join us for our son’s sunnot toi and celebrate with our family." },
+    time: "13:00",
+  },
+  {
+    id: "t-sunnot-clay", occasion: "sunnot", style: "ornament", themeId: "clay",
+    name: { ru: "Тёплый орнамент", en: "Terracotta Ornament" },
+    heading: { ru: "Семейный той", en: "Family celebration" },
+    names: { ru: "Алихан", en: "Alikhan" },
+    message: { ru: "Ждём родных и друзей на сүннөт тое Алихана. Соберёмся за дасторконом, чтобы поздравить его вместе.", en: "We invite family and friends to share a meal and celebrate Alikhan’s sunnot toi with us." },
+    time: "14:00",
+  },
+  {
+    id: "t-corporate-night", occasion: "corporate", style: "classic", themeId: "night",
+    name: { ru: "Полночь", en: "Midnight" },
+    heading: { ru: "Торжественный вечер", en: "Gala evening" },
+    names: { ru: "Вечер награждения", en: "Awards night" },
+    message: { ru: "Вручим награды коллегам, которые отличились в этом году, и отметим итоги за праздничным ужином.", en: "Join us for dinner as we recognise the colleagues behind this year’s achievements." },
+    dressCode: { ru: "Вечерний", en: "Evening wear" },
+    time: "19:00",
+  },
+  {
+    id: "t-corporate-sky", occasion: "corporate", style: "minimal", themeId: "sky",
+    name: { ru: "Деловое утро", en: "Business Morning" },
+    heading: { ru: "Приглашение на встречу", en: "Meeting invitation" },
+    names: { ru: "Деловой завтрак", en: "Business breakfast" },
+    message: { ru: "Встретимся за завтраком, познакомимся и обсудим планы на следующий год.", en: "Meet us over breakfast to get acquainted and discuss plans for the coming year." },
+    time: "09:30",
+  },
 ];
 
 export function templateById(id: string | undefined) {
@@ -186,7 +284,9 @@ export function draftFromTemplate(
     address: "",
     photo: tpl?.photo ?? (tpl?.style === "photo" ? INVITATION_PHOTOS[0] : undefined),
   };
-  return { ...fields, design: designFromLegacy({ ...fields, contact: undefined }) };
+  const design = designFromLegacy({ ...fields, contact: undefined });
+  if (tpl?.themeId) design.theme = { ...themeById(tpl.themeId) };
+  return { ...fields, design };
 }
 
 /** Photos offered for the "photo" style */

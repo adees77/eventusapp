@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * «+» on the invitations page: first the way to start (a template — first, as most start there — or the
- * blank builder), then, for templates, a gallery swiped sideways. Picking calls `onCreate`.
+ * blank builder), then a filterable template gallery. Picking calls `onCreate`.
  */
 export function CreateInvitationDialog({
   open,
@@ -85,12 +85,11 @@ export function CreateInvitationDialog({
                 ...OCCASIONS.map((o) => ({ value: o, label: t(`invitations.occasions.${o}`) })),
               ]}
             />
-            {/* one row, swiped left and right: the designs stay big enough to judge on a phone */}
-            <ul className="no-scrollbar -mx-5 mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-2 md:-mx-7 md:scroll-px-7 md:px-7">
+            <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-5 pb-2 sm:grid-cols-3 md:grid-cols-4 md:gap-x-4">
               {templates.map((tpl) => {
                 const d = draftFromTemplate(tpl, locale, event);
                 return (
-                  <li key={tpl.id} className="w-40 shrink-0 snap-start sm:w-48">
+                  <li key={tpl.id} className="min-w-0">
                     <button type="button" disabled={busy} onClick={() => onCreate(tpl)} className="group block w-full text-left disabled:opacity-60">
                       <InvitationThumb
                         inv={{ id: tpl.id, design: d.design, date: d.date, time: d.time, venue: "", address: "", names: d.names, contact: undefined }}
