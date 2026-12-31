@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { LogoMark } from "@/components/brand/logo";
-import { InvitationPage } from "@/components/invitation/page/invitation-page";
+import { GuestEnvelope } from "@/components/invitation/page/guest-envelope";
+import { InvitationPage, themeVars } from "@/components/invitation/page/invitation-page";
 import { recordInvitationView } from "@/lib/data/actions";
 import { usePublicInvitation } from "@/lib/data/views/client";
 import { useI18n } from "@/lib/i18n";
@@ -75,10 +76,14 @@ function Guest() {
     );
   }
 
+  const recipient = guest ? { id: guest.id, name: guest.name.split(" ")[0] } : null;
+  const cover = inv.design.blocks.find((block) => block.type === "cover" && !block.style.hidden);
+  const title = cover?.props.title?.trim() || inv.names || inv.heading;
   return (
-    <div className="flex min-h-dvh flex-col" style={{ background: inv.design.theme.bg }}>
-      <main className="mx-auto w-full max-w-[720px] animate-rise">
-        <InvitationPage data={inv} mode="live" guest={guest ? { id: guest.id, name: guest.name.split(" ")[0] } : null} />
+    <GuestEnvelope key={`${id}:${guestId ?? ""}`} title={title} recipient={recipient?.name}
+      print={params.get("print") === "1"} style={themeVars(inv.design.theme)}>
+      <main className="mx-auto w-full max-w-[720px]">
+        <InvitationPage data={inv} mode="live" guest={recipient} />
       </main>
       <footer
         className="mx-auto flex w-full max-w-[720px] flex-col items-center gap-2 px-6 pt-6 pb-10 print:hidden"
@@ -89,6 +94,6 @@ function Guest() {
         </Link>
         <span className="text-2xs">{t("inv.madeWith")}</span>
       </footer>
-    </div>
+    </GuestEnvelope>
   );
 }
