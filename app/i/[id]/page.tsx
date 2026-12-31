@@ -81,7 +81,7 @@ function Guest() {
   const title = cover?.props.title?.trim() || inv.names || inv.heading;
   return (
     <GuestEnvelope key={`${id}:${guestId ?? ""}`} title={title} recipient={recipient?.name}
-      wedding={inv.occasion === "wedding"} print={params.get("print") === "1"} style={themeVars(inv.design.theme)}>
+      print={params.get("print") === "1"} style={themeVars(inv.design.theme)}>
       <main className="mx-auto w-full max-w-[720px]">
         <InvitationPage data={inv} mode="live" guest={recipient} />
       </main>

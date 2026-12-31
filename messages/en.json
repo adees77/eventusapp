@@ -1225,7 +1225,6 @@
     "chatEmpty": "No messages in this chat yet"
   },
   "inv": {
-    "skipOpening": "Skip animation",
     "openInvitation": "Open invitation",
     "dear": "{name}, this invitation is for you",
     "days": "days",
