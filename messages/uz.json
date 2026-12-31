@@ -1065,6 +1065,7 @@
     "aiContinue": "Davom etish"
   },
   "inv": {
+    "skipOpening": "Animatsiyani o‘tkazib yuborish",
     "openInvitation": "Taklifnomani ochish",
     "dear": "{name}, bu taklifnoma siz uchun",
     "days": "kun",

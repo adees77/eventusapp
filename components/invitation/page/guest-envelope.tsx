@@ -1,20 +1,36 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { WeddingOpening } from "./wedding-opening";
 import "./guest-envelope.css";
 
-export function GuestEnvelope({ title, recipient, print, style, children }: {
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+function watchReducedMotion(notify: () => void) {
+  const media = window.matchMedia(reducedMotionQuery);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
+
+export function GuestEnvelope({ title, recipient, wedding, print, style, children }: {
   title: string;
   recipient?: string;
+  wedding: boolean;
   print: boolean;
   style: CSSProperties;
   children: ReactNode;
 }) {
   const { t } = useI18n();
   const [stage, setStage] = useState<"closed" | "opening" | "open">("closed");
+  const [warmReveal, setWarmReveal] = useState(false);
   const invitation = useRef<HTMLDivElement>(null);
+  const reduceMotion = useSyncExternalStore(watchReducedMotion, () => window.matchMedia(reducedMotionQuery).matches, () => false);
+  const showInvitation = stage === "open" || (wedding && reduceMotion);
+  const finishFilm = useCallback((completed: boolean) => {
+    setWarmReveal(completed);
+    setStage("open");
+  }, []);
 
   useEffect(() => {
     if (stage === "open" && !print) invitation.current?.focus();
@@ -22,7 +38,8 @@ export function GuestEnvelope({ title, recipient, print, style, children }: {
 
   return (
     <div className="min-h-dvh" style={style}>
-      {!print && stage !== "open" && (
+      {!print && !showInvitation && wedding && <WeddingOpening onFinish={finishFilm} />}
+      {!print && !showInvitation && !wedding && (
         <section className={cn("guest-invite-intro", stage === "opening" && "guest-invite-opening")}
           onAnimationEnd={(event) => {
             if (event.target === event.currentTarget && stage === "opening") setStage("open");
@@ -49,7 +66,8 @@ export function GuestEnvelope({ title, recipient, print, style, children }: {
       )}
       <div ref={invitation} tabIndex={-1} className={cn(
         "min-h-dvh outline-none print:min-h-0",
-        !print && (stage === "open" ? "guest-invite-reveal" : "hidden print:block"),
+        !print && !showInvitation && "hidden print:block",
+        !print && stage === "open" && (warmReveal ? "guest-invite-warm-reveal" : "guest-invite-reveal"),
       )}>
         {children}
       </div>
