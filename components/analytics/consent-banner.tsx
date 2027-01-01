@@ -42,7 +42,7 @@ function Panel({ startExpanded, initial }: { startExpanded: boolean; initial: bo
       initial={{ opacity: 0, y: reduce ? 0 : 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: reduce ? 0 : 0.4, ease: [0.22, 1, 0.36, 1] }}
-      className="fixed inset-x-3 bottom-24 z-[70] rounded-3xl bg-card p-5 text-foreground shadow-[0_24px_60px_-20px_rgba(13,26,47,0.45)] lg:right-auto lg:bottom-5 lg:left-5 lg:w-[400px]"
+      className="consent-banner fixed inset-x-3 bottom-24 z-[70] rounded-3xl bg-card p-5 text-foreground shadow-[0_24px_60px_-20px_rgba(13,26,47,0.45)] lg:right-auto lg:bottom-5 lg:left-5 lg:w-[400px]"
     >
       <div className="text-md font-medium">{t("legal.cookieTitle")}</div>
       <p className="mt-1.5 text-sm leading-relaxed text-text-secondary">

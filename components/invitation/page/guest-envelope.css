@@ -1,159 +1,132 @@
-.guest-invite-intro {
-  display: grid;
-  min-height: 100svh;
-  place-items: center;
-  padding: 2.25rem 1.25rem;
-  overflow: clip;
-  background: radial-gradient(ellipse at 50% 45%, var(--inv-surface), transparent 74%);
+/* Layers of the opening. Their movement comes from opening/scene.ts; here — only how they rest. */
+.guest-opening {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  height: 100lvh;
+  overflow: hidden;
+  perspective-origin: 50% 47%;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.guest-invite-button {
-  display: grid;
-  justify-items: center;
-  gap: 1.75rem;
-  border-radius: 1rem;
-  padding: 1.25rem 0.5rem 0.5rem;
-  cursor: pointer;
-}
-
-.guest-invite-button:focus-visible {
-  outline: 2px solid var(--inv-accent);
-  outline-offset: 4px;
-}
-
-.guest-invite-envelope {
-  position: relative;
-  isolation: isolate;
-  width: min(72vw, 20rem);
-  aspect-ratio: 1.55;
-  border-radius: 0.65rem;
-  background: color-mix(in srgb, var(--inv-surface) 86%, var(--inv-accent));
-  box-shadow: 0 18px 44px -18px color-mix(in srgb, var(--inv-ink) 34%, transparent);
-  perspective: 900px;
-}
-
-.guest-invite-letter {
-  position: absolute;
-  z-index: 1;
-  inset: 10% 8% 8%;
-  display: grid;
-  align-content: start;
-  justify-items: center;
-  gap: 8%;
-  border: 1px solid color-mix(in srgb, var(--inv-accent) 42%, transparent);
-  border-radius: 0.35rem;
-  background: var(--inv-bg);
-  padding-top: 12%;
-}
-
-.guest-invite-letter span {
-  width: 23%;
-  height: 1px;
-  background: var(--inv-accent);
-  opacity: 0.55;
-}
-
-.guest-invite-letter span + span {
-  width: 15%;
-}
-
-.guest-invite-pocket,
-.guest-invite-flap {
+.guest-opening-layer {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
+  width: 100%;
+  height: 100%;
 }
 
-.guest-invite-pocket {
-  z-index: 2;
-  background: linear-gradient(160deg, var(--inv-surface), color-mix(in srgb, var(--inv-surface) 85%, var(--inv-accent)));
-  clip-path: polygon(0 7%, 50% 58%, 100% 7%, 100% 100%, 0 100%);
-}
+.guest-opening-flap { will-change: transform; }
+.guest-opening-flap[data-side="top"] { transform-origin: 50% 0; }
+.guest-opening-flap[data-side="bottom"] { transform-origin: 50% 100%; }
+.guest-opening-flap[data-side="left"] { transform-origin: 0 50%; }
+.guest-opening-flap[data-side="right"] { transform-origin: 100% 50%; }
 
-.guest-invite-flap {
-  z-index: 3;
-  background: linear-gradient(165deg, color-mix(in srgb, var(--inv-surface) 72%, var(--inv-accent)), var(--inv-surface));
-  clip-path: polygon(0 0, 100% 0, 100% 7%, 50% 63%, 0 7%);
-  transform-origin: center top;
-}
-
-.guest-invite-seal {
+.guest-opening-seal {
   position: absolute;
-  z-index: 4;
-  top: 54%;
+  top: 47%;
   left: 50%;
-  display: grid;
-  width: 15%;
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--inv-accent);
-  box-shadow: 0 2px 7px #0003;
+  width: var(--seal);
+  height: var(--seal);
+  opacity: 0;
+  transform: translate(-50%, -50%);
 }
 
-.guest-invite-seal::before {
-  width: 38%;
-  aspect-ratio: 1;
-  rotate: 45deg;
-  border: 1px solid var(--inv-bg);
+.guest-opening-seal::before {
+  position: absolute;
+  inset: 2% -3% -11%;
+  background: radial-gradient(closest-side, #2b160699 78%, #2b160640 89%, transparent);
   content: "";
 }
 
-.guest-invite-label {
-  min-height: 2.75rem;
+.guest-opening-seal img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.guest-opening[data-phase="closed"] .guest-opening-film,
+.guest-opening[data-phase="opening"] .guest-opening-film { display: none; }
+
+.guest-opening-button {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  cursor: pointer;
+}
+
+.guest-opening-button:focus-visible { outline: none; }
+.guest-opening-button:focus-visible .guest-opening-label { outline: 2px solid var(--env-ink); outline-offset: 3px; }
+
+.guest-opening-words {
+  position: absolute;
+  top: 67svh;
+  right: 1.5rem;
+  bottom: calc(100lvh - 100svh + max(1.5rem, env(safe-area-inset-bottom)));
+  left: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 0.5rem;
+  color: var(--env-ink);
+  text-align: center;
+}
+
+.guest-opening-words > * {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 900ms ease, transform 1100ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.guest-opening[data-phase="closed"] .guest-opening-words > * { opacity: 1; transform: none; }
+.guest-opening[data-phase="closed"] .guest-opening-words > :nth-child(2) { transition-delay: 120ms; }
+.guest-opening[data-phase="closed"] .guest-opening-words > :last-child { transition-delay: 260ms; }
+.guest-opening[data-phase="opening"] .guest-opening-words > * { transition-duration: 260ms; }
+
+.guest-opening-recipient { font-size: 0.875rem; }
+
+.guest-opening-title {
+  max-width: min(100%, 34rem);
+  overflow: hidden;
+  font-family: var(--inv-display);
+  font-size: clamp(1.75rem, min(8vw, 5.4svh), 3.25rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.guest-opening-label {
   display: grid;
+  min-height: 2.75rem;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--inv-accent) 55%, var(--inv-bg));
   border-radius: 99px;
-  background: var(--inv-bg);
-  padding: 0.55rem 1.25rem;
-  color: var(--inv-ink);
-  font-size: 0.875rem;
+  background: var(--env-ink);
+  padding: 0.55rem 1.5rem;
+  color: var(--env-paper);
+  font-size: 0.9375rem;
 }
 
-@media (hover: hover) {
-  .guest-invite-button:not(:disabled):hover .guest-invite-label {
-    background: var(--inv-surface);
-  }
+/* the page comes into focus while the flowers part */
+.guest-opening-page { animation: guest-opening-page 1500ms 2050ms cubic-bezier(0.2, 0.75, 0.2, 1) both; }
+
+@keyframes guest-opening-page {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  to { opacity: 1; transform: none; }
 }
 
-.guest-invite-opening { animation: guest-invite-dismiss 740ms both; }
-.guest-invite-opening .guest-invite-seal { animation: guest-invite-unseal 210ms ease-out both; }
-.guest-invite-opening .guest-invite-flap { animation: guest-invite-unfold 390ms 90ms ease-in-out both; }
-.guest-invite-opening .guest-invite-letter { animation: guest-invite-lift 440ms 250ms cubic-bezier(0.2, 0.75, 0.25, 1) both; }
-.guest-invite-reveal { animation: guest-invite-reveal 360ms ease-out both; }
-
-@keyframes guest-invite-unseal {
-  to { opacity: 0; scale: 0.72; }
-}
-
-@keyframes guest-invite-unfold {
-  0% { transform: rotateX(0); z-index: 3; }
-  49% { z-index: 3; }
-  50%, 100% { z-index: 0; }
-  100% { transform: rotateX(165deg); }
-}
-
-@keyframes guest-invite-lift {
-  to { transform: translateY(-56%); }
-}
-
-@keyframes guest-invite-dismiss {
-  0%, 72% { opacity: 1; }
-  100% { opacity: 0; }
-}
-
-@keyframes guest-invite-reveal {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@media (prefers-reduced-motion: reduce), print {
-  .guest-invite-opening { animation-duration: 1ms; }
-  .guest-invite-opening .guest-invite-seal, .guest-invite-opening .guest-invite-flap, .guest-invite-opening .guest-invite-letter, .guest-invite-reveal { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .guest-opening-page { animation: none; }
+  .guest-opening-words > * { transition: none; }
 }
 
 @media print {
-  .guest-invite-intro { display: none; }
+  .guest-opening { display: none; }
+  .guest-opening-page { animation: none; }
 }
+
+/* the cookie question waits until the invitation is open: nothing is collected before the answer anyway */
+body:has(.guest-opening) .consent-banner { display: none; }

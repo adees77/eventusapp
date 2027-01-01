@@ -6,7 +6,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { LogoMark } from "@/components/brand/logo";
 import { GuestEnvelope } from "@/components/invitation/page/guest-envelope";
-import { InvitationPage, themeVars } from "@/components/invitation/page/invitation-page";
+import { InvitationPage } from "@/components/invitation/page/invitation-page";
 import { recordInvitationView } from "@/lib/data/actions";
 import { usePublicInvitation } from "@/lib/data/views/client";
 import { useI18n } from "@/lib/i18n";
@@ -81,7 +81,7 @@ function Guest() {
   const title = cover?.props.title?.trim() || inv.names || inv.heading;
   return (
     <GuestEnvelope key={`${id}:${guestId ?? ""}`} title={title} recipient={recipient?.name}
-      print={params.get("print") === "1"} style={themeVars(inv.design.theme)}>
+      hands={inv.occasion === "wedding"} print={params.get("print") === "1"} theme={inv.design.theme}>
       <main className="mx-auto w-full max-w-[720px]">
         <InvitationPage data={inv} mode="live" guest={recipient} />
       </main>
